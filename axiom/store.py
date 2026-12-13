@@ -1,12 +1,13 @@
-"""Single-writer local document store. Documents remain on this machine."""
+"""Single-writer local store with an atomically replaced corpus snapshot."""
 import fcntl
 import hashlib
 import json
 import os
 import tempfile
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from .core import ingest, save_chunks, load_chunks
+from .core import Chunk, ingest, load_chunks
 
 MAX_BYTES = 25 * 1024 * 1024
 ALLOWED = {'.pdf', '.txt', '.md'}
@@ -15,63 +16,75 @@ class Store:
     def __init__(self, root='data/knowledge'):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
-        (self.root / 'documents').mkdir(exist_ok=True)
+
+    def snapshot(self):
+        """Read docs and chunks together; old JSON files remain an import fallback."""
+        path = self.root / 'snapshot.json'
+        if path.exists():
+            state = json.loads(path.read_text(encoding='utf-8'))
+            return state['documents'], [Chunk(**c) for c in state['chunks']]
+        manifest, chunks = self.root / 'manifest.json', self.root / 'chunks.json'
+        return (json.loads(manifest.read_text(encoding='utf-8')) if manifest.exists() else [],
+                load_chunks(chunks) if chunks.exists() else [])
 
     def documents(self):
-        path = self.root / 'manifest.json'
-        return json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
+        return self.snapshot()[0]
 
     def chunks(self):
-        path = self.root / 'chunks.json'
-        return load_chunks(path) if path.exists() else []
+        return self.snapshot()[1]
+
+    def version(self):
+        path = self.root / 'snapshot.json'
+        if not path.exists(): path = self.root / 'chunks.json'
+        return path.stat().st_mtime_ns if path.exists() else 0
+
+    def _commit(self, docs, chunks):
+        """An interruption before replace leaves the previous complete snapshot intact."""
+        fd, name = tempfile.mkstemp(prefix='.snapshot-', dir=self.root)
+        try:
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                json.dump({'documents': docs, 'chunks': [asdict(c) for c in chunks]}, f, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(name, self.root / 'snapshot.json')
+        finally:
+            if os.path.exists(name): os.unlink(name)
+
+    def _invalidate_vectors(self):
+        (self.root / 'vectors.npy').unlink(missing_ok=True)
+        (self.root / 'vectors.json').unlink(missing_ok=True)
 
     def add(self, name, content, category='General', description='', size=180, overlap=35):
         name = Path(name).name
-        suffix = Path(name).suffix.lower()
-        if suffix not in ALLOWED:
-            raise ValueError('Supported formats: PDF, TXT, MD')
-        if not content or len(content) > MAX_BYTES:
-            raise ValueError('File is empty or exceeds 25 MiB')
-        if not 0 <= overlap < size <= 2000:
-            raise ValueError('Require 0 <= overlap < size <= 2000')
+        if Path(name).suffix.lower() not in ALLOWED: raise ValueError('Supported formats: PDF, TXT, MD')
+        if not content or len(content) > MAX_BYTES: raise ValueError('File is empty or exceeds 25 MiB')
+        if not 0 <= overlap < size <= 2000: raise ValueError('Require 0 <= overlap < size <= 2000')
         digest = hashlib.sha256(content).hexdigest()
         with (self.root / '.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            docs = self.documents()
-            if any(d['id'] == digest for d in docs):
-                raise ValueError('Document already indexed')
-            # Extract from an isolated temporary file before changing persistent state.
+            docs, existing = self.snapshot()
+            if any(d['id'] == digest for d in docs): raise ValueError('Document already indexed')
+            if any(d['id'][:16] == digest[:16] for d in docs): raise ValueError('Short document identifier collision')
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / name
                 path.write_bytes(content)
                 chunks = ingest(path, size=size, overlap=overlap)
-            if not chunks:
-                raise ValueError('No text extracted; scanned pages may require OCR')
-            doc = {'id': digest, 'name': name, 'category': category[:100],
-                   'description': description[:500], 'created_at': datetime.now(timezone.utc).isoformat(),
-                   'pages_with_text': len({c.page for c in chunks}), 'chunks': len(chunks),
-                   'size_bytes': len(content)}
-            # Write replacement files first; vector data is invalidated when corpus changes.
-            all_chunks = self.chunks() + chunks
-            temp_chunks = self.root / 'chunks.json.tmp'
-            save_chunks(all_chunks, temp_chunks)
-            temp_manifest = self.root / 'manifest.json.tmp'
-            temp_manifest.write_text(json.dumps(docs + [doc], ensure_ascii=False, indent=2), encoding='utf-8')
-            (self.root / 'vectors.npy').unlink(missing_ok=True)
-            (self.root / 'vectors.json').unlink(missing_ok=True)
-            os.replace(temp_chunks, self.root / 'chunks.json')
-            os.replace(temp_manifest, self.root / 'manifest.json')
+            if not chunks: raise ValueError('No text extracted; scanned pages may require OCR')
+            doc = {'id': digest, 'name': name, 'category': category[:100], 'description': description[:500],
+                   'created_at': datetime.now(timezone.utc).isoformat(), 'pages_with_text': len({c.page for c in chunks}),
+                   'chunks': len(chunks), 'size_bytes': len(content)}
+            # Invalidate before commit: interruption can discard vectors, never pair stale ones with new chunks.
+            self._invalidate_vectors()
+            self._commit(docs + [doc], existing + chunks)
             return doc
 
     def build_vectors(self):
-        """Serialize model build with corpus writes and bind vectors to chunk IDs."""
         import numpy as np
         from .core import Dense
         with (self.root / '.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             chunks = self.chunks()
-            if not chunks:
-                raise ValueError('Index documents first')
+            if not chunks: raise ValueError('Index documents first')
             vectors = Dense(chunks).vectors
             tmp = self.root / 'vectors.tmp.npy'
             np.save(tmp, vectors, allow_pickle=False)
@@ -81,15 +94,8 @@ class Store:
     def remove(self, digest):
         with (self.root / '.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            docs = self.documents()
-            if not any(d['id'] == digest for d in docs):
-                raise ValueError('Document not found')
-            chunks = [c for c in self.chunks() if not c.id.startswith(digest[:16] + ':')]
-            tmp = self.root / 'chunks.json.tmp'
-            save_chunks(chunks, tmp)
-            mtmp = self.root / 'manifest.json.tmp'
-            mtmp.write_text(json.dumps([d for d in docs if d['id'] != digest], ensure_ascii=False, indent=2), encoding='utf-8')
-            (self.root / 'vectors.npy').unlink(missing_ok=True)
-            (self.root / 'vectors.json').unlink(missing_ok=True)
-            os.replace(tmp, self.root / 'chunks.json')
-            os.replace(mtmp, self.root / 'manifest.json')
+            docs, chunks = self.snapshot()
+            if not any(d['id'] == digest for d in docs): raise ValueError('Document not found')
+            self._invalidate_vectors()
+            self._commit([d for d in docs if d['id'] != digest],
+                         [c for c in chunks if not c.id.startswith(digest[:16] + ':')])

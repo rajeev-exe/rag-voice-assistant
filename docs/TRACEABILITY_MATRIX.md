@@ -7,3 +7,7 @@
 | Grounded answers | R5 | generate.py | Mocked citation tests; entailment unmeasured |
 | Voice access | R6 | app.py | External integration unverified |
 | Safe product | R9 | Future work | No authorization or tenant tests exist |
+| Document scope | R10 | Retriever.search, app.py | tests/test_regressions.py and Streamlit AppTest |
+| Consistent corpus updates | R11 | Store._commit | simulated replacement-failure test |
+| Voice playback | R12 | voice.speech_controls | escaping test only; browser playback unverified |
+| Source-checked retrieval set | R13 | eval/nasa_reference.json, eval/compare.py | supporting quotes checked against extracted PDF text; no visual review |

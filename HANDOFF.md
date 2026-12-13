@@ -20,3 +20,12 @@ Local source PDFs and generated knowledge are intentionally ignored by Git. Exis
 3. Split UI/query/voice orchestration into testable shared services; implement bounded context, richer traces and speech playback.
 4. Verify external calls with a user-configured free account, and run a real browser accessibility and usability review. Never transmit private documents without authorization.
 5. Complete the interview bank and documentation; provide read-only deployment using explicitly distributable material only.
+
+## Current session update
+
+- No Groq key is configured; real generation and transcription remain blocked. Browser speech controls were added but actual browser execution and audio playback were not verified.
+- Corpus writes now use a single atomic JSON snapshot, with the original files used as an import fallback until the first update. A simulated replace failure preserves the old snapshot; full power-loss and concurrency testing remain. Vectors are invalidated before corpus changes. Existing index and vectors were preserved.
+- Document/category scope, searchable chunks, 11 navigation sections, session-state pipeline cards and Linux memory/disk observability were added. Monitor events and industrial styling remain partial.
+- Added `eval/nasa_reference.json`: 20 answerable cases with excerpts checked against extracted NASA pages and two refusal prompts. Four answerable cases are designated held out, but they were authored in the same session and have not been independently reviewed. See `eval/latest_results.json` and `eval/held_out_results.json`; answer quality/refusal remains unmeasured. The prior `eval/session_results.json` baseline was not changed.
+- Added a 100-question interview bank and demonstration script. Twenty-five unit tests passed; all 11 sections passed AppTest loading; four launcher health checks returned HTTP 200 and test servers were stopped. AppTest peak RSS was 168.1 MiB; the earlier embedding build peaked at 406.1 MiB.
+- Next: real Groq and browser tests with a permitted account/browser; independently review labels and add multi-passage examples; evaluate faithfulness and refusal; improve progress events, ranking trace, vector model/version compatibility and concurrent reader behavior; complete accessibility and visual review. See `docs/FINAL_IMPLEMENTATION_REPORT.md`.

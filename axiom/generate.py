@@ -17,8 +17,16 @@ def generate(question, hits, provider="groq", api_key=None, model=None):
         return REFUSAL
     if provider == "search":
         return "Evidence-only mode (not an LLM-generated answer). Read the retrieved passages below."
-    evidence = [{"id": f"S{i}", "source": c.source, "page": c.page, "text": c.text} for i, (c, _) in enumerate(hits, 1)]
-    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps({"question": question, "evidence": evidence}, ensure_ascii=False)}]
+    # Bound transmitted context even if this function is called outside the UI.
+    evidence = []
+    remaining = 16000
+    for i, (chunk, _) in enumerate(hits, 1):
+        if remaining <= 0:
+            break
+        text = chunk.text[:remaining]
+        remaining -= len(text)
+        evidence.append({"id": f"S{i}", "source": chunk.source, "page": chunk.page, "text": text})
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": json.dumps({"question": question[:2000], "evidence": evidence}, ensure_ascii=False)}]
     if provider == "groq":
         key = api_key or os.environ.get("GROQ_API_KEY")
         if not key:
@@ -40,6 +48,6 @@ def generate(question, hits, provider="groq", api_key=None, model=None):
     if answer.strip() == REFUSAL:
         return REFUSAL
     ids = re.findall(r"\[S(\d+)\]", answer)
-    if not ids or any(not 1 <= int(i) <= len(hits) for i in ids):
+    if not ids or any(not 1 <= int(i) <= len(evidence) for i in ids):
         return REFUSAL
     return answer  # Valid IDs alone do not establish that the claims are supported.

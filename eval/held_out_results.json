@@ -1,0 +1,444 @@
+{
+  "description": "Exploratory; one or more labelled physical pages per question, incomplete relevance labels; page hit equals recall only for these single-page labels. Corpus inspected during authoring; held-out is not independently validated. No answer/refusal metrics.",
+  "split": "held_out",
+  "results": {
+    "bm25": {
+      "sample_count": 4,
+      "page_hit_at_1": 0.5,
+      "page_hit_at_3": 1.0,
+      "page_hit_at_5": 1.0,
+      "mrr_at_5": 0.75,
+      "median_ms": 6.583709498954704,
+      "cases": [
+        {
+          "id": "nasa-17",
+          "question": "What does technical requirements definition transform stakeholder expectations into?",
+          "split": "held_out",
+          "rank": 2,
+          "latency_ms": 6.89230799980578,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 141,
+              "id": "8eeb4887a4dc57a2:141:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 66,
+              "id": "8eeb4887a4dc57a2:66:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-18",
+          "question": "What is the purpose of Phase E?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 6.789945000491571,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 236,
+              "id": "8eeb4887a4dc57a2:236:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 42,
+              "id": "8eeb4887a4dc57a2:42:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 268,
+              "id": "8eeb4887a4dc57a2:268:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 243,
+              "id": "8eeb4887a4dc57a2:243:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-19",
+          "question": "What is the purpose of logical decomposition?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 6.377473997417837,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 73,
+              "id": "8eeb4887a4dc57a2:73:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-20",
+          "question": "What are technical performance measures used to confirm?",
+          "split": "held_out",
+          "rank": 2,
+          "latency_ms": 6.053836001228774,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 71,
+              "id": "8eeb4887a4dc57a2:71:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 168,
+              "id": "8eeb4887a4dc57a2:168:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 65,
+              "id": "8eeb4887a4dc57a2:65:1"
+            }
+          ]
+        }
+      ]
+    },
+    "dense": {
+      "sample_count": 4,
+      "page_hit_at_1": 0.5,
+      "page_hit_at_3": 0.5,
+      "page_hit_at_5": 0.75,
+      "mrr_at_5": 0.5625,
+      "median_ms": 11.869308998939232,
+      "cases": [
+        {
+          "id": "nasa-17",
+          "question": "What does technical requirements definition transform stakeholder expectations into?",
+          "split": "held_out",
+          "rank": null,
+          "latency_ms": 22.246221000386868,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 141,
+              "id": "8eeb4887a4dc57a2:141:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 55,
+              "id": "8eeb4887a4dc57a2:55:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-18",
+          "question": "What is the purpose of Phase E?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 11.123636999400333,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 264,
+              "id": "8eeb4887a4dc57a2:264:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 42,
+              "id": "8eeb4887a4dc57a2:42:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 43,
+              "id": "8eeb4887a4dc57a2:43:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-19",
+          "question": "What is the purpose of logical decomposition?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 11.91287999972701,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 73,
+              "id": "8eeb4887a4dc57a2:73:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-20",
+          "question": "What are technical performance measures used to confirm?",
+          "split": "held_out",
+          "rank": 4,
+          "latency_ms": 11.825737998151453,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 169,
+              "id": "8eeb4887a4dc57a2:169:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 202,
+              "id": "8eeb4887a4dc57a2:202:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 269,
+              "id": "8eeb4887a4dc57a2:269:0"
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "sample_count": 4,
+      "page_hit_at_1": 0.5,
+      "page_hit_at_3": 1.0,
+      "page_hit_at_5": 1.0,
+      "mrr_at_5": 0.7083333333333334,
+      "median_ms": 12.977531499927863,
+      "cases": [
+        {
+          "id": "nasa-17",
+          "question": "What does technical requirements definition transform stakeholder expectations into?",
+          "split": "held_out",
+          "rank": 3,
+          "latency_ms": 12.520508000307018,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 141,
+              "id": "8eeb4887a4dc57a2:141:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 138,
+              "id": "8eeb4887a4dc57a2:138:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-18",
+          "question": "What is the purpose of Phase E?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 12.399310999171576,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 42,
+              "id": "8eeb4887a4dc57a2:42:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 268,
+              "id": "8eeb4887a4dc57a2:268:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 264,
+              "id": "8eeb4887a4dc57a2:264:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-19",
+          "question": "What is the purpose of logical decomposition?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 15.113058001588797,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 73,
+              "id": "8eeb4887a4dc57a2:73:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-20",
+          "question": "What are technical performance measures used to confirm?",
+          "split": "held_out",
+          "rank": 2,
+          "latency_ms": 13.434554999548709,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 71,
+              "id": "8eeb4887a4dc57a2:71:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 169,
+              "id": "8eeb4887a4dc57a2:169:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 168,
+              "id": "8eeb4887a4dc57a2:168:0"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

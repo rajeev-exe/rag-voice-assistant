@@ -116,14 +116,20 @@ class Retriever:
         self.lexical = BM25(chunks)
         self.dense = dense
 
-    def search(self, query, mode="bm25", k=5):
+    def search(self, query, mode="bm25", k=5, document_ids=None):
         if not query.strip():
             return []
-        lexical = self.lexical.search(query, max(k, 15))
+        allowed = None if document_ids is None else {d[:16] for d in document_ids}
+        if allowed is not None and not allowed:
+            return []
+        # Rank within scope before selecting candidates so filtering cannot hide relevant results.
+        limit = len(self.chunks) if allowed is not None else max(k, 15)
+        keep = lambda ranking: [(i, score) for i, score in ranking if allowed is None or self.chunks[i].id.split(":", 1)[0] in allowed][:max(k, 15)]
+        lexical = keep(self.lexical.search(query, limit))
         if mode == "bm25":
             results = lexical
         elif mode in {"dense", "hybrid"} and self.dense is not None:
-            dense = self.dense.search(query, max(k, 15))
+            dense = keep(self.dense.search(query, limit))
             results = dense if mode == "dense" else fuse(lexical, dense)
         else:
             raise ValueError("Build/load the dense index first")

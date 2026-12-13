@@ -16,10 +16,10 @@ def main():
         for name in ['pypdf', 'numpy', 'requests', 'streamlit', 'fastembed']:
             print(f'{name}:', 'available' if importlib.util.find_spec(name) else 'missing')
         print('Groq key:', 'configured' if os.getenv('GROQ_API_KEY') else 'not configured')
-        print('Knowledge store:', 'available' if Path('data/knowledge/chunks.json').exists() else 'not built')
+        print('Knowledge store:', 'available' if (Path('data/knowledge/chunks.json').exists() or Path('data/knowledge/snapshot.json').exists()) else 'not built')
         return 0
     if args.command == 'evaluate':
-        return subprocess.call([sys.executable, '-m', 'eval.run'])
+        return subprocess.call([sys.executable, '-m', 'eval.compare'])
     env = os.environ.copy()
     env['RAG_BRIDGE_MODE'] = args.command
     try:

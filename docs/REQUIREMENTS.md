@@ -13,3 +13,10 @@
 | R9 | Secure multi-user deployment and isolation | Not implemented | Not implemented |
 
 NASA-inspired practice: define stakeholder needs and measurable criteria, select a simple design, verify each component, validate the end-to-end workflow with actual users, record risks and configuration. This project is not NASA certified or affiliated.
+
+| ID | Requirement and acceptance criterion | Component / verification | Status |
+|---|---|---|---|
+| R10 | Restrict query results to selected documents and categories | Retriever scope and UI; regression test | Verified using fixtures and automated scoped UI query; dense scoping not separately tested |
+| R11 | Corpus metadata and chunks commit together | Store snapshot; simulated replacement failure | Verified for simulated interruption; power-loss and concurrent-reader stress not verified |
+| R12 | Audible voice answer with play and stop | Browser speech controls | Implemented; actual browser execution unverified |
+| R13 | At least 20 source-checked evaluation questions | `eval/nasa_reference.json` | 20 answerable plus two refusal prompts; extracted-text review only; held-out labels need independent review |
