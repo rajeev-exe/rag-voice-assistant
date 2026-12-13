@@ -1,0 +1,2 @@
+Synthetic IT support policy — fictional demonstration data.
+Employees must report a suspected phishing email to the internal service desk. Do not open attachments or follow links. Password resets require identity verification. The standard ticket priority for a single-user printer issue is P3. A company-wide network outage is P1. Employees must never share passwords or multifactor authentication codes. New employee accounts are provisioned after manager approval. This sample is not an actual company policy.

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.streamlit/secrets.toml
+data/*.pdf
+data/index/
+data/uploads/
+data/knowledge/
+*.wav
+*.mp3
+*.ogg
+*.webm
+*.log
+.cache/

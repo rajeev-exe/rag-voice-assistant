@@ -1,0 +1,6 @@
+[
+ {"question":"What is the distinction between product verification and product validation?", "pages":[21], "reference":"Verification demonstrates compliance with requirements; validation demonstrates intended purpose and stakeholder expectations in the intended environment."},
+ {"question":"What are the three categories of processes in the systems engineering engine?", "pages":[16], "reference":"System design, product realization, and technical management processes."},
+ {"question":"What is the purpose of logical decomposition?", "pages":[72], "reference":"Decompose top-level requirements into more detailed functional requirements and allocate them to lower levels."},
+ {"question":"What is the purpose of phase E operations and sustainment?", "pages":[19,41], "reference":"Conduct the mission and meet the identified need while maintaining support."}
+]
