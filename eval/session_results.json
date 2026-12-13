@@ -1,0 +1,10 @@
+{
+  "description": "Exploratory existing four-question NASA seed; labels not revalidated in this session. Three-document managed index. Latencies exclude model/index initialization.",
+  "sample_count": 4,
+  "metrics": {
+    "bm25": {"mean_page_recall_at_5": 0.75, "median_retrieval_ms": 7.36},
+    "dense": {"mean_page_recall_at_5": 0.75, "median_retrieval_ms": 13.11},
+    "hybrid": {"mean_page_recall_at_5": 0.75, "median_retrieval_ms": 13.29}
+  },
+  "unmeasured": ["answer correctness", "faithfulness", "refusal rate", "p95 latency"]
+}

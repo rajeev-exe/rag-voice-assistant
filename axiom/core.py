@@ -30,7 +30,7 @@ def chunk_text(text, size=180, overlap=35):
             break
 
 
-def ingest(path):
+def ingest(path, size=180, overlap=35):
     from pypdf import PdfReader
     path = Path(path)
     if path.suffix.lower() not in {".pdf", ".txt", ".md"}:
@@ -43,7 +43,7 @@ def ingest(path):
         pages = [(1, path.read_text(encoding="utf-8"))]
     chunks = []
     for page, text in pages:
-        for i, part in enumerate(chunk_text(text)):
+        for i, part in enumerate(chunk_text(text, size=size, overlap=overlap)):
             chunks.append(Chunk(f"{digest}:{page}:{i}", path.name, page, part))
     return chunks
 

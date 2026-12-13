@@ -1,0 +1,5 @@
+# Concepts in this implementation
+
+BM25 emphasizes informative query terms and normalizes document length. Dense embeddings encode text as numeric vectors; normalized dot products equal cosine similarity. RRF combines ordering rather than incompatible score scales. RAG supplies retrieved context to a pretrained model; it does not train or fine-tune that model. GPT-OSS 20B is an open-weight pretrained model selected as a hosted default: Groq runs inference remotely so the laptop need not load it. BGE-small is a separate model optimized for embedding passages and queries. These choices require actual evaluation rather than assuming quality.
+
+Prompt injection is an instruction embedded in untrusted material. Instructions in the system prompt and citation checks reduce some risks but do not guarantee resistance. Evaluation should separately measure retrieval, correctness, factual support and refusal. STT transcribes audio; TTS generates audio and is not yet implemented. ANN indexes and agentic orchestration are future design options, not current features.

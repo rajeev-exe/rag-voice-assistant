@@ -1,62 +1,50 @@
-# Axiom RAG — interview starter
+# RAG Bridge — Enterprise Knowledge Intelligence Platform
 
-A small CPU-first document intelligence prototype. The existing design blueprint and NASA Systems Engineering Handbook are inputs; raw PDFs are deliberately not included in this repository. This is not a production service.
+Bridging Enterprise Knowledge and Artificial Intelligence. Developed with Rajeev Gandhi as a CPU-first, local single-user prototype. NASA is a demonstration corpus; the same ingestion code accepts other PDF, TXT and Markdown documents. This is not a production SaaS system.
 
-## Quick start (Fedora, Python 3.11 or 3.12 recommended)
+## Start locally
 
-```bash
-python3 --version
+```sh
+cd ~/Documents/'Project current'/'RAG Model'
 python3 -m venv .venv
-source .venv/bin/activate
+. .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
-python build_index.py data/demo_it_policy.txt
-python -m streamlit run app.py --server.address 127.0.0.1
+python run.py doctor
+python run.py all
 ```
 
-The UI starts in evidence-only mode without an API key. The local handbook is at `doc/nasa_systems_engineering_handbook.pdf`. Stop the UI and build its index with:
+Open http://127.0.0.1:8501. Use `python run.py ingest`, `python run.py query`, or `python run.py voice` to open a focused workspace. `./start.sh` provides a menu. `--port 8502` changes the port. Only one process is needed for the full dashboard. `python run.py evaluate` runs the original four-question BM25 seed against `data/index`; it does not evaluate generated answers.
 
-```bash
-python build_index.py doc/nasa_systems_engineering_handbook.pdf data/demo_it_policy.txt
-python -m eval.run
-```
+Knowledge Studio accepts multiple PDF/TXT/Markdown files or pasted text, creates a local `data/knowledge` index and provides a chunk explorer. Document removal changes the searchable index; it does not delete the original file. Files are held in memory during ingestion. Category and description are stored, but filtering by them is not yet implemented. Extraction can omit or scramble tables, diagrams and scanned text. Page numbers refer to physical PDF pages. Editing the corpus invalidates vectors.
 
-For semantic and hybrid search, stop the UI, install the optional dependencies and rebuild the index (model downloads on first run):
+BM25 and evidence-only mode require no model or key. For semantic/hybrid retrieval, install `python -m pip install -r requirements-dense.txt`, then select **Build semantic vectors** in Knowledge Studio. This downloads BAAI/bge-small-en-v1.5 and may take time and memory. Do not run parallel embedding jobs on limited RAM.
 
-```bash
-python -m pip install -r requirements-dense.txt
-python build_index.py doc/nasa_systems_engineering_handbook.pdf data/demo_it_policy.txt --dense
-python -m eval.run --mode dense
-python -m eval.run --mode hybrid
-```
+## Hosted generation and voice
 
-For hosted generation use a Groq Free plan key, never in Git. Use Bash to enter it without putting the value into shell history:
+Configure a Groq API key in the environment without placing it in history:
 
-```bash
+```sh
 read -rsp 'Groq key: ' GROQ_API_KEY; echo
 export GROQ_API_KEY
 export GROQ_MODEL=openai/gpt-oss-20b
-python -m streamlit run app.py --server.address 127.0.0.1
+python run.py all
 ```
 
-Select `groq` in Answer mode. Confirm the model and quota in your account. Only send authorized/public passages. If you already have Ollama installed and have adequate spare memory, `ollama pull qwen2.5:1.5b` then `AXIOM_LOCAL_OLLAMA=1 python -m streamlit run app.py --server.address 127.0.0.1` enables an optional local provider (not tested here).
+The `read -s` example requires Bash. A ChatGPT subscription is not a Groq API key. Confirm your Groq account is on an appropriate free plan and that the model is available; do not enable billing. In the UI, choose Groq explicitly to send the question and selected passages to Groq. Without a key or after a request failure, use evidence-only mode. Citation-ID validation does not verify factual support.
 
-## Free cloud demo
+The voice workspace offers recording or upload and an explicit **Transcribe with Groq** button. Audio is sent to Groq only when clicked; review the provider's data practices before using sensitive recordings. Transcription requires a key; TTS, streaming and continuous conversation are not implemented. A text question can be entered directly.
 
-Push the code to your GitHub repository, then deploy `app.py` in Streamlit Community Cloud. The repository contains a tiny prebuilt synthetic policy index at `data/demo_index` used when no private local index exists. No model download or key is needed for the evidence-only demo. For a private hosted LLM demo, add `GROQ_API_KEY` to Streamlit app secrets and restrict access. Do not expose a public endpoint with an unrestricted API key. To demo NASA publicly, check redistribution rights first, generate a separate index of authorized documents, commit only that authorized index, and set `AXIOM_INDEX` to its path via the deployment environment or change the default fallback path. Do not force-add a private local index. Free services sleep or impose quotas. Do not enable billing.
+## Verify
 
-## How it works
+```sh
+python -m unittest discover -s tests -v
+python run.py evaluate
+```
 
-- `axiom/core.py`: page-aware text extraction, overlapping word windows, BM25 (lexical ranking), optional FastEmbed 384-dimensional vectors, cosine search, and reciprocal rank fusion (RRF). NumPy is a simple exact search baseline, not a vector database.
-- `axiom/generate.py`: hosted and local HTTP provider adapters; evidence-only fallback; generation prompt and citation-ID validation.
-- `build_index.py`: offline ingestion and local persistence. Rebuild rather than append; content hashes deduplicate identical chunks.
-- `app.py`: read-only Streamlit UI. No arbitrary user file uploads in the cloud demo.
-- `eval/`: four manually specified NASA questions, reference answers and page labels, and a page-recall evaluation CLI. This tiny seed is not a sufficient test set.
+See [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), [risk register](docs/RISK_REGISTER.md), [verification](docs/VERIFICATION_VALIDATION.md), [interview guide](docs/INTERVIEW_GUIDE.md), and [handoff](HANDOFF.md). The four-question seed and any current measurements are exploratory, not proof of answer quality or generalization.
 
-## Actual verification in the authoring environment
+## Deployment and security
 
-Six unit tests passed. The 297-page NASA PDF produced 911 chunks (180 words, 35 overlap). On the four-question seed, BM25 mean page recall@5 = 0.50, median retrieval ~11 ms on the authoring environment (not the laptop, excludes parsing/generation). Questions 1 and 2 missed their annotated reference pages; questions 3 and 4 retrieved their annotated pages. Other relevant pages may exist; expand gold labels after inspection. No hosted LLM, embedding model, Streamlit UI or deployment was executed here. The dense and generation adapters must be verified in the target environment.
+For an authorized public demonstration set `RAG_BRIDGE_READ_ONLY=1`, deploy only a synthetic or explicitly authorized index, and keep API keys in server-side Streamlit secrets. The demo has no authentication or tenant isolation; read-only mode does not make data private. Never publish confidential documents, private indexes or unrestricted credentials. The local PDFs, generated indexes, recordings, `.env` and virtual environment are ignored by Git. Check source and model licenses before redistribution or commercial reuse. Free hosting availability, limits, and deployment have not been verified.
 
-## Limitations / next milestones
-
-Text extraction is not layout-aware; no OCR, table/figure understanding or section-aware chunking. Citation-ID validation cannot verify factual entailment or fully prevent prompt injection. Refusal is not calibrated yet. No persistent cloud database, tenant isolation, login, rate limiting, voice or FastAPI endpoints. Exact vector search is appropriate for the small corpus; evaluate Qdrant before migrating. Pin verified dependency versions before a release. Create 20 labelled questions for the interview and 40–60 for a more meaningful benchmark; include unanswerable questions and report answer faithfulness, source correctness, refusal and latency. Use NASA handbook sections 2.4, 4.1–4.4, 5.3–5.4 and 6.4–6.8 to guide requirements, trade studies, verification/validation and risk management.
+The local store uses a single-writer lock and individually atomic file replacement, but its manifest and chunks are not updated as one transaction. Back up important data and rebuild after interruption. This is not an audit-grade or multi-user store.
