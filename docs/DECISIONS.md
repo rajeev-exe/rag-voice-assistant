@@ -10,3 +10,9 @@
 - Replace the two-file mutable corpus with a single atomic JSON snapshot. Legacy files remain a read-only fallback for an existing corpus. Vectors are invalidated before corpus commits; durable model identity metadata remains outstanding.
 - Restrict result rankings by selected document ID before taking top K. BM25 statistics remain corpus-wide, so scoped ranking is not equivalent to recomputing BM25 over only the chosen scope.
 - Use optional browser speech synthesis to avoid local model installation. Browser execution remains unverified in the development environment.
+
+## Three-workspace interface update
+
+- Retain Streamlit and the existing Python core for a low-memory single-process prototype. Keep `legacy_app.py` as a fallback. Native Streamlit callbacks provide observable page and embedding events but do not supply browser-native interim speech recognition or full custom streaming UX. A separate frontend should only be introduced when those requirements justify its cost and can be tested.
+- Profiles Low/Medium/High/High Precision are fixed chunking configurations for new uploads and are recorded per document. They have not been comparatively evaluated.
+- External providers require a global flag and separate provider authorization; OpenRouter is limited to explicitly free routes and a zero-price ceiling. Live integration remains unverified and actual account pricing must be checked.

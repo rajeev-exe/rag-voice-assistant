@@ -20,3 +20,11 @@ NASA-inspired practice: define stakeholder needs and measurable criteria, select
 | R11 | Corpus metadata and chunks commit together | Store snapshot; simulated replacement failure | Verified for simulated interruption; power-loss and concurrent-reader stress not verified |
 | R12 | Audible voice answer with play and stop | Browser speech controls | Implemented; actual browser execution unverified |
 | R13 | At least 20 source-checked evaluation questions | `eval/nasa_reference.json` | 20 answerable plus two refusal prompts; extracted-text review only; held-out labels need independent review |
+
+| ID | Requirement and acceptance criterion | Component / verification | Status |
+|---|---|---|---|
+| R14 | Three primary knowledge, assistant and voice workspaces | app.py, Streamlit AppTest | Implemented; visual browser review pending |
+| R15 | External evidence stays local until explicitly authorized per provider | routing.py, mocked tests | Verified with mocks; live integration not tested |
+| R16 | Show real page and embedding progress | ingestion and embedding callbacks | Implemented; NASA integration run recorded in HANDOFF.md |
+| R17 | Genuine live interim transcription, audio-reactive orb and continuous voice conversation | Browser voice service | Not implemented |
+| R18 | Actual screenshots of running application and voice flows | Browser QA | Blocked: browser unavailable |

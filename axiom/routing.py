@@ -1,0 +1,50 @@
+"""Bounded external provider routing with explicit per-provider authorization."""
+import json
+import os
+import re
+import time
+import requests
+from .config import enabled
+from .generate import SYSTEM, REFUSAL
+
+EVIDENCE_ONLY = 'Evidence-only mode. Read the retrieved passages below.'
+
+def answer(question, hits):
+    trace = {'requested_provider': 'groq', 'actual_provider': None, 'actual_model': None, 'attempts': [], 'fallback': True}
+    if not hits: return REFUSAL, trace
+    remaining = 12000
+    evidence = []
+    for i, (chunk, _) in enumerate(hits, 1):
+        if remaining <= 0: break
+        text = chunk.text[:remaining]
+        remaining -= len(text)
+        evidence.append({'id': f'S{i}', 'source': chunk.source, 'page': chunk.page, 'text': text})
+    messages = [{'role':'system','content':SYSTEM}, {'role':'user','content':json.dumps({'question':question[:2000], 'evidence':evidence}, ensure_ascii=False)}]
+    providers = [('groq','ALLOW_GROQ','GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','openai/gpt-oss-20b')),
+                 ('openrouter','ALLOW_OPENROUTER','OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openrouter/free'))]
+    if not enabled('ALLOW_EXTERNAL_INFERENCE'): return EVIDENCE_ONLY, trace
+    for name, permission, key_name, url, model in providers:
+        if not enabled(permission) or not os.getenv(key_name): continue
+        if name == 'groq' and model != 'openai/gpt-oss-20b':
+            trace['attempts'].append({'provider':name,'error':'model_not_allowed'}); continue
+        if name == 'openrouter' and model != 'openrouter/free' and not model.endswith(':free'):
+            trace['attempts'].append({'provider':name,'error':'model_not_free'}); continue
+        payload = {'model':model, 'messages':messages, 'max_tokens':800}
+        if name == 'openrouter': payload['provider'] = {'max_price': {'prompt':0, 'completion':0}}
+        start=time.perf_counter()
+        try:
+            response=requests.post(url, headers={'Authorization':f'Bearer {os.environ[key_name]}'}, json=payload, timeout=30)
+            response.raise_for_status()
+            data=response.json()
+            text=data['choices'][0]['message']['content'] or ''
+            ids=re.findall(r'\[S(\d+)\]', text)
+            if text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
+                text=REFUSAL
+            trace.update({'actual_provider':name, 'actual_model':data.get('model') or model, 'usage':data.get('usage'), 'fallback':False})
+            trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1), 'status':'completed'})
+            return text, trace
+        except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
+            status = getattr(getattr(exc,'response',None),'status_code',None)
+            trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1),'error':f'http_{status}' if status else type(exc).__name__})
+            # Authentication errors are not retried; another explicitly authorized provider may be tried.
+    return EVIDENCE_ONLY, trace

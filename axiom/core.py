@@ -30,7 +30,7 @@ def chunk_text(text, size=180, overlap=35):
             break
 
 
-def ingest(path, size=180, overlap=35):
+def ingest(path, size=180, overlap=35, on_progress=None):
     from pypdf import PdfReader
     path = Path(path)
     if path.suffix.lower() not in {".pdf", ".txt", ".md"}:
@@ -38,13 +38,17 @@ def ingest(path, size=180, overlap=35):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
     if path.suffix.lower() == ".pdf":
         reader = PdfReader(path)
+        total = len(reader.pages)
         pages = ((i, page.extract_text() or "") for i, page in enumerate(reader.pages, 1))
     else:
+        total = 1
         pages = [(1, path.read_text(encoding="utf-8"))]
     chunks = []
     for page, text in pages:
         for i, part in enumerate(chunk_text(text, size=size, overlap=overlap)):
             chunks.append(Chunk(f"{digest}:{page}:{i}", path.name, page, part))
+        if on_progress:
+            on_progress({'stage':'extraction', 'page':page, 'total_pages':total, 'chunks':len(chunks)})
     return chunks
 
 
@@ -88,11 +92,17 @@ def normalize(matrix):
 class Dense:
     model_name = "BAAI/bge-small-en-v1.5"
 
-    def __init__(self, chunks, vectors=None):
+    def __init__(self, chunks, vectors=None, on_progress=None):
         import numpy as np
         from fastembed import TextEmbedding
         self.model = TextEmbedding(model_name=self.model_name, threads=2)
-        self.vectors = normalize(vectors if vectors is not None else list(self.model.passage_embed([c.text for c in chunks], batch_size=8, parallel=None)))
+        if vectors is None:
+            vectors = []
+            for vector in self.model.passage_embed([c.text for c in chunks], batch_size=8, parallel=None):
+                vectors.append(vector)
+                if on_progress and (len(vectors) % 8 == 0 or len(vectors) == len(chunks)):
+                    on_progress({'stage':'embedding', 'completed':len(vectors), 'total':len(chunks)})
+        self.vectors = normalize(vectors)
         if self.vectors.shape != (len(chunks), 384):
             raise ValueError("Index shape does not match corpus / embedding model")
 

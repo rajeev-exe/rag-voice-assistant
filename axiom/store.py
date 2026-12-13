@@ -38,6 +38,21 @@ class Store:
         if not path.exists(): path = self.root / 'chunks.json'
         return path.stat().st_mtime_ns if path.exists() else 0
 
+    @staticmethod
+    def _chunk_fingerprint(chunks):
+        return hashlib.sha256('\n'.join(c.id for c in chunks).encode('utf-8')).hexdigest()
+
+    def vectors_valid(self):
+        path = self.root / 'vectors.npy'
+        if not path.exists(): return False
+        metadata = self.root / 'vectors.json'
+        if not metadata.exists(): return True  # Existing legacy index; shape is checked when loaded.
+        try:
+            data = json.loads(metadata.read_text(encoding='utf-8'))
+            return data['model'] == 'BAAI/bge-small-en-v1.5' and data['chunk_fingerprint'] == self._chunk_fingerprint(self.chunks())
+        except (OSError, ValueError, KeyError):
+            return False
+
     def _commit(self, docs, chunks):
         """An interruption before replace leaves the previous complete snapshot intact."""
         fd, name = tempfile.mkstemp(prefix='.snapshot-', dir=self.root)
@@ -54,7 +69,7 @@ class Store:
         (self.root / 'vectors.npy').unlink(missing_ok=True)
         (self.root / 'vectors.json').unlink(missing_ok=True)
 
-    def add(self, name, content, category='General', description='', size=180, overlap=35):
+    def add(self, name, content, category='General', description='', size=180, overlap=35, on_progress=None, profile=None):
         name = Path(name).name
         if Path(name).suffix.lower() not in ALLOWED: raise ValueError('Supported formats: PDF, TXT, MD')
         if not content or len(content) > MAX_BYTES: raise ValueError('File is empty or exceeds 25 MiB')
@@ -68,27 +83,32 @@ class Store:
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / name
                 path.write_bytes(content)
-                chunks = ingest(path, size=size, overlap=overlap)
+                chunks = ingest(path, size=size, overlap=overlap, on_progress=on_progress)
             if not chunks: raise ValueError('No text extracted; scanned pages may require OCR')
             doc = {'id': digest, 'name': name, 'category': category[:100], 'description': description[:500],
                    'created_at': datetime.now(timezone.utc).isoformat(), 'pages_with_text': len({c.page for c in chunks}),
-                   'chunks': len(chunks), 'size_bytes': len(content)}
+                   'chunks': len(chunks), 'size_bytes': len(content), 'profile': profile,
+                   'chunk_size': size, 'overlap': overlap}
             # Invalidate before commit: interruption can discard vectors, never pair stale ones with new chunks.
             self._invalidate_vectors()
             self._commit(docs + [doc], existing + chunks)
+            if on_progress: on_progress({'stage':'indexed', 'chunks':len(chunks)})
             return doc
 
-    def build_vectors(self):
+    def build_vectors(self, on_progress=None):
         import numpy as np
         from .core import Dense
         with (self.root / '.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             chunks = self.chunks()
             if not chunks: raise ValueError('Index documents first')
-            vectors = Dense(chunks).vectors
+            vectors = Dense(chunks, on_progress=on_progress).vectors
             tmp = self.root / 'vectors.tmp.npy'
             np.save(tmp, vectors, allow_pickle=False)
+            metadata = self.root / 'vectors.json.tmp'
+            metadata.write_text(json.dumps({'model':Dense.model_name,'dimensions':vectors.shape[1], 'chunk_fingerprint':self._chunk_fingerprint(chunks)}), encoding='utf-8')
             os.replace(tmp, self.root / 'vectors.npy')
+            os.replace(metadata, self.root / 'vectors.json')
             return vectors.shape
 
     def remove(self, digest):

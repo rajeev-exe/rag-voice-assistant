@@ -52,3 +52,9 @@ For 20 answerable cases, each has one annotated relevant physical page. Page hit
 ```
 
 See `docs/PROJECT_DEMO_SCRIPT.md` for the two-minute explanation and three-minute demonstration, and `docs/INTERVIEW_GUIDE.md` for 100 project-specific questions and a 25-question priority set. Configure `GROQ_API_KEY` through the shell or Streamlit secrets as documented in README only after confirming your account plan; never commit it. Hosted calls transmit selected evidence or explicitly submitted audio. Do not publish private documents or a private index.
+
+## Voice Assistant interface update
+
+The new primary interface has Knowledge Studio, AI Assistant and Voice Intelligence; the former interface is retained as `legacy_app.py`. Added processing profiles, actual extraction/embedding callbacks, opt-in Groq/OpenRouter routing, local `.env` configuration, a recorded-audio workflow, and source cards. Browser play/stop code exists but has not been executed in a real browser. Live interim transcription, a real audio-reactive orb, streaming, complete agentic retrieval and provider integration remain unverified or unimplemented. UI styling and accessibility have not undergone visual review.
+
+The isolated NASA ingestion and new exploratory retrieval measurements are recorded in HANDOFF.md and `eval/session_voice_ui_results.json`. No screenshots or recording were captured because no browser automation or browser executable was available. See `docs/API_SETUP.md` and `docs/HOW_RAG_BRIDGE_WORKS.md` for current configuration and code behavior. The `run.py test-providers` command uses synthetic evidence only after explicit authorization.

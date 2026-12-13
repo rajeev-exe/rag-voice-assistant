@@ -40,7 +40,7 @@ def main():
     cases = json.loads(Path('eval/nasa_reference.json').read_text())
     if args.split != 'all': cases = [row for row in cases if row['split'] == args.split]
     vector_path = store.root / 'vectors.npy'
-    dense = Dense(chunks, np.load(vector_path, allow_pickle=False)) if vector_path.exists() else None
+    dense = Dense(chunks, np.load(vector_path, allow_pickle=False)) if store.vectors_valid() else None
     retriever = Retriever(chunks, dense)
     results = {}
     for mode in ['bm25'] + (['dense','hybrid'] if dense else []):
