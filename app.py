@@ -396,7 +396,8 @@ if page in {'Knowledge Studio','RAG Assistant'}:
             last=next((m for m in reversed(st.session_state.messages) if m['role']=='assistant'),None)
             if last and not microphone_active:
                 matches=last['trace'].get('match',[])
-                score=round(max(matches)*100) if matches else None
+                available_matches=[value for value in matches if value is not None]
+                score=round(max(available_matches)*100) if available_matches else None
                 from axiom.voice import speech_for_answer
                 supported=bool(last['evidence']) and not last['trace']['fallback'] and '[S' in last['text'] and last['text']!=REFUSAL
                 spoken=speech_for_answer(last['text'],score,supported)
