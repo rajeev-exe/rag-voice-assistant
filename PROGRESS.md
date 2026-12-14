@@ -187,3 +187,10 @@ Added a full-screen voice view with animated orb, live captions and End. The voi
 Chromium verified consent, cloud-ready status, the full-screen view, End and transcript insertion into chat. The configured Gemini key connected to `gemini-4-live`; the server setup and tool grounding tests passed. Physical microphone capture, speakers and natural conversation remain Unverified, so this item is Partial rather than Working. Full suite: 62 passed. Code commit: `56a8473`.
 
 Learning questions: Which Live event signals an interruption? How can tool results stay untrusted in a voice system prompt? Why must a voice transcript remain editable before it becomes chat history?
+
+## Current request · item 5 privacy and failures
+The browser never receives `GEMINI_API_KEY`; cloud dictation and voice use the local relay. Added `ALLOW_GEMINI_LIVE=false` and a shared authorization gate that requires both `ALLOW_EXTERNAL_INFERENCE` and `ALLOW_GEMINI_LIVE`. The server refuses cloud voice when disabled and falls back to local speech for dictation. The one-time voice consent explains Google audio/document transmission and free-tier product improvement.
+
+Verified clear messages for missing key, denied microphone, rate-limit parsing, authorization-disabled fallback and lost-connection handling. Typed chat remains available because voice failures do not change the chat route. Physical microphone and real speakers remain Unverified. Full suite: 64 passed. Code commit: `2c0009a`.
+
+Learning questions: Which authorization setting should gate a local relay? Why is a browser-side key check insufficient? How can typed chat remain available when a live connection fails?
