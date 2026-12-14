@@ -36,10 +36,18 @@ def main():
         return subprocess.call([sys.executable, '-m', 'eval.compare'])
     env = os.environ.copy()
     env['RAG_BRIDGE_MODE'] = args.command
+    relay = subprocess.Popen([sys.executable, '-m', 'axiom.dictation_server', '--port', '8502'], env=env)
     try:
         return subprocess.call([sys.executable, '-m', 'streamlit', 'run', 'app.py', '--server.address', '127.0.0.1', '--server.port', str(args.port), '--server.headless', 'true'], env=env)
     except KeyboardInterrupt:
         return 0
+    finally:
+        relay.terminate()
+        try:
+            relay.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            relay.kill()
+            relay.wait()
 
 if __name__ == '__main__':
     raise SystemExit(main())

@@ -35,6 +35,7 @@
     }
     button:hover, button:focus-visible { background: #2b2b31; outline: none; }
     button:disabled { opacity: .35; cursor: default; }
+    button.active { background: #82afff; color: #101012; }
     #plus { font-size: 25px; font-weight: 300; }
     #send { background: #82afff; color: #101012; font-weight: 750; }
     #send:hover, #send:focus-visible { background: #aac9ff; }
@@ -83,6 +84,8 @@
     .file span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; color: #c9c9cf; }
     .file button { flex: 0 0 32px; width: 32px; height: 32px; color: #b8b8bf; }
     .empty { padding: 10px 4px; color: #8f8f98; font-size: .78rem; }
+    .status { margin: 7px 12px 0; color: #a1a1aa; font-size: .78rem; }
+    .status:not(:empty) { padding: 6px 10px; border-radius: 10px; background: #19191d; }
     @media (max-width: 620px) {
       .composer { gap: 4px; padding: 7px; border-radius: 18px; }
       button { flex-basis: 34px; width: 34px; height: 34px; }
@@ -95,9 +98,21 @@
   <div id="root"></div>
   <script>
     const root = document.getElementById("root");
-    let current = { documents: [], profile: "Medium", read_only: false };
+    let current = { documents: [], hints: [], profile: "Medium", read_only: false };
     let filesOpen = false;
     let draft = "";
+    let statusText = "";
+    let listening = false;
+    let stopping = false;
+    let socket = null;
+    let stream = null;
+    let audioContext = null;
+    let processor = null;
+    let source = null;
+    let finalTimer = null;
+    let fallbackMessage = "";
+    let baseDraft = "";
+    let committed = "";
 
     function post(type, value) {
       window.parent.postMessage({ type, value, dataType: "json", isStreamlitMessage: true }, "*");
@@ -127,9 +142,181 @@
       textarea.style.height = Math.min(textarea.scrollHeight, 160) + "px";
       frameHeight();
     }
+    function setStatus(text) {
+      statusText = text;
+      const status = document.getElementById("status");
+      if (status) {
+        status.textContent = text;
+        status.hidden = !text;
+      }
+      frameHeight();
+    }
+    function updateMic() {
+      const mic = document.getElementById("mic");
+      if (!mic) return;
+      mic.classList.toggle("active", listening);
+      mic.setAttribute("aria-label", listening ? "Stop dictation" : "Dictation");
+      mic.title = listening ? "Stop dictation" : "Dictation";
+      mic.disabled = stopping;
+    }
+    function stopAudio() {
+      if (processor) {
+        processor.onaudioprocess = null;
+        processor.disconnect();
+      }
+      if (source) source.disconnect();
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      if (audioContext && audioContext.state !== "closed") audioContext.close();
+      processor = source = stream = audioContext = null;
+    }
+    function stopDictation() {
+      if (!listening) return;
+      stopping = true;
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ action: "stop" }));
+      }
+      stopAudio();
+      setStatus("Finalizing transcript…");
+      updateMic();
+      clearTimeout(finalTimer);
+      finalTimer = setTimeout(() => {
+        setStatus("Dictation finished.");
+        listening = false;
+        stopping = false;
+        if (socket) socket.close();
+        updateMic();
+      }, 5000);
+    }
+    function pcmBase64(samples) {
+      const buffer = new ArrayBuffer(samples.length * 2);
+      const view = new DataView(buffer);
+      for (let i = 0; i < samples.length; i++) {
+        const value = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(i * 2, value < 0 ? value * 0x8000 : value * 0x7fff, true);
+      }
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+    async function startDictation() {
+      if (listening) {
+        stopDictation();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("Microphone capture is unavailable in this browser.");
+        return;
+      }
+      listening = true;
+      stopping = false;
+      baseDraft = draft;
+      committed = "";
+      fallbackMessage = "";
+      setStatus("Connecting…");
+      updateMic();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            channelCount: 1,
+            echoCancellation: true,
+            noiseSuppression: true,
+          },
+          video: false,
+        });
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioContextClass({ sampleRate: 16000 });
+        await audioContext.resume();
+        source = audioContext.createMediaStreamSource(stream);
+        processor = audioContext.createScriptProcessor(2048, 1, 1);
+        processor.onaudioprocess = event => {
+          if (!socket || socket.readyState !== WebSocket.OPEN) return;
+          socket.send(JSON.stringify({
+            action: "audio",
+            data: pcmBase64(event.inputBuffer.getChannelData(0)),
+          }));
+        };
+        source.connect(processor);
+        processor.connect(audioContext.destination);
+        socket = new WebSocket("ws://127.0.0.1:8502");
+        socket.onopen = () => socket.send(JSON.stringify({
+          action: "start",
+          hints: current.hints || [],
+          source_text: baseDraft,
+        }));
+        socket.onmessage = event => {
+          let data;
+          try {
+            data = JSON.parse(event.data);
+          } catch (_) {
+            setStatus("Dictation response was invalid.");
+            return;
+          }
+          if (data.type === "fallback") {
+            fallbackMessage = data.message;
+            setStatus(data.message);
+          }
+          if (data.type === "ready") {
+            setStatus(data.mode === "local"
+              ? fallbackMessage || "Listening · local"
+              : "Listening · cloud");
+          }
+          if (data.type === "interim") {
+            draft = baseDraft + committed + data.text;
+            const textarea = document.getElementById("text");
+            if (textarea) {
+              textarea.value = draft;
+              resize(textarea);
+            }
+          }
+          if (data.type === "final") {
+            clearTimeout(finalTimer);
+            committed += data.text.trim() + " ";
+            draft = baseDraft + committed;
+            const textarea = document.getElementById("text");
+            if (textarea) {
+              textarea.value = draft;
+              resize(textarea);
+            }
+            if (stopping && socket) {
+              setStatus("Dictation finished.");
+              socket.close();
+            }
+          }
+          if (data.type === "error") {
+            clearTimeout(finalTimer);
+            setStatus(data.message);
+            stopAudio();
+            listening = false;
+            stopping = false;
+            if (socket) socket.close();
+            updateMic();
+          }
+        };
+        socket.onerror = () => setStatus("Connection failed. Typed chat still works.");
+        socket.onclose = () => {
+          clearTimeout(finalTimer);
+          if (listening && !stopping) setStatus("Connection lost. Typed chat still works.");
+          stopAudio();
+          listening = false;
+          stopping = false;
+          updateMic();
+        };
+      } catch (error) {
+        stopAudio();
+        listening = false;
+        updateMic();
+        setStatus(error.name === "NotAllowedError"
+          ? "Microphone access denied."
+          : error.name === "NotFoundError"
+          ? "No microphone is available."
+          : "Microphone setup failed.");
+      }
+    }
     function sendText(textarea) {
       const text = textarea.value.trim();
       if (!text) return;
+      if (listening) stopDictation();
       emit({ action: "send", text });
       textarea.value = "";
       draft = "";
@@ -172,7 +359,8 @@
                 <button class="remove" data-id="${escapeHtml(doc.id)}" aria-label="Remove ${escapeHtml(doc.name)}" ${current.read_only ? "disabled" : ""}>×</button>
               </div>`).join("") : '<div class="empty">No files added.</div>'}
           </div>
-        </div>`;
+        </div>
+        <div id="status" class="status" role="status" ${statusText ? "" : "hidden"}>${escapeHtml(statusText)}</div>`;
 
       const textarea = document.getElementById("text");
       textarea.value = draft;
@@ -194,7 +382,10 @@
       document.getElementById("profile").addEventListener("change", event => {
         emit({ action: "profile", profile: event.target.value });
       });
-      document.getElementById("mic").addEventListener("click", () => emit({ action: "dictation" }));
+      document.getElementById("mic").addEventListener("click", () => {
+        if (listening) stopDictation();
+        else startDictation();
+      });
       document.getElementById("voice").addEventListener("click", () => emit({ action: "voice" }));
       document.getElementById("send").addEventListener("click", () => sendText(textarea));
       document.getElementById("choose").addEventListener("click", () => document.getElementById("file").click());
@@ -215,6 +406,7 @@
       document.querySelectorAll(".remove").forEach(button => {
         button.addEventListener("click", () => emit({ action: "remove", id: button.dataset.id }));
       });
+      updateMic();
       resize(textarea);
       requestAnimationFrame(frameHeight);
     }

@@ -16,6 +16,7 @@ import streamlit.components.v1 as components
 from axiom.config import PROFILES, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks, select_evidence
 from axiom.chat_component import chat_composer
+from axiom.dictation import dictation_hints
 from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
@@ -475,6 +476,7 @@ elif page=='RAG Assistant':
         render_minimal_message(message)
     action=chat_composer(
         documents=[{'id':d['id'],'name':d['name']} for d in store.documents()],
+        hints=dictation_hints(store.documents(),store.chunks()),
         profile=st.session_state.processing_profile,
         read_only=read_only,
         key='chat_composer',

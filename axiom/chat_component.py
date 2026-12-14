@@ -9,9 +9,10 @@ _CHAT_COMPONENT = declare_component(
 )
 
 
-def chat_composer(*, documents, profile, read_only=False, key=None):
+def chat_composer(*, documents, hints, profile, read_only=False, key=None):
     return _CHAT_COMPONENT(
         documents=documents,
+        hints=hints,
         profile=profile,
         read_only=read_only,
         key=key,
