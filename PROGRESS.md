@@ -201,3 +201,35 @@ Learning questions: Which authorization setting should gate a local relay? Why i
 Verified from clean ports: the command started the app and relay, both health checks passed, and a second `run.py all --port 8501` reused the running services. Full suite: 64 passed.
 
 Learning questions: Which process owns an occupied local port? Why can a health probe distinguish reuse from a stale process? How does a relay readiness check avoid a race after subprocess launch?
+
+## Current request · Step 1 real answers
+
+Fixed `.env` loading when the process environment contains an empty provider-key
+variable: the loader now fills only absent or empty values from `.env`, preserving
+existing non-empty environment precedence.
+
+Added Gemini generation routing behind `ALLOW_GEMINI` with the current free
+Flash model `gemini-3.8-flash`. The existing `GEMINI_MODEL=gemini-2.5-flash`
+setting is treated as deprecated and replaced by the current model. Groq remains
+the first provider, Gemini is the second fallback, and OpenRouter remains the
+third fallback. Provider readiness now recognizes Gemini in the UI.
+
+Verified with the configured account:
+
+- A synthetic Gemini request returned `gemini-3.8-flash`.
+- The live resume profile question returned a short profile.
+- The experience question listed only experience.
+- An unsupported Bitcoin-price question returned the exact refusal.
+- A follow-up question answered from the prior resume topic.
+- A two-file synthetic question combined the project manager and budget.
+- The running Chromium app did not show a missing-key banner.
+
+The live browser used Groq because it was the first available provider; Gemini
+was verified separately with Groq and OpenRouter disabled. Full suite: 68 tests.
+The current app is still the existing Streamlit interface; chat UI work remains
+for the next step.
+
+Learning questions: Why must an empty environment variable be distinguished
+from an explicitly configured non-empty value? What is the safe fallback when
+an existing Gemini model string is deprecated? How can provider fallback retain
+the same grounded evidence contract?
