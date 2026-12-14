@@ -15,3 +15,6 @@
 ## Proposed next milestone
 
 Verify the lexical baseline against the NASA seed questions, inspect misses, and add meaningful retrieval tests before changing retrieval logic. Expand the evaluation set and validate page labels before treating results as representative.
+
+## Resume decisions
+Retained fixed page windows after the sentence-boundary BM25 trial tied the baseline. Kept the lightweight term-overlap reranker on development improvement with unchanged four-question held-out MRR. Both experiments and the display thresholds are recorded in PROGRESS.md. Streaming uses local WebRTC and CPU tiny.en with VAD. Installed distribution metadata identifies faster-whisper, CTranslate2 and streamlit-webrtc as MIT, and aiortc and PyAV as BSD-3-Clause. Playwright for browser verification is Apache-2.0. Review the model card, bundled codec libraries, transitive dependencies and corpus terms before commercial redistribution.

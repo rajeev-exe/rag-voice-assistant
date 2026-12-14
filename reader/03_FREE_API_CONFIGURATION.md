@@ -9,3 +9,8 @@ Read the existing detailed reference: [Free API configuration](../docs/API_SETUP
 **Practical exercise:** Run test-providers with authorization disabled and verify no request is sent.
 
 **Interview question:** Why does a key alone not authorize external data transfer?
+
+1. Sign in and create a key in the intended account. Check its plan before using it. [Groq keys](https://console.groq.com/keys) and [OpenRouter keys](https://openrouter.ai/settings/keys).
+2. Open the existing project-root `.env` in your editor. Set `GROQ_API_KEY` or `OPENROUTER_API_KEY` there. The allowed Groq generation model is `openai/gpt-oss-20b`. The default OpenRouter route is `openrouter/free`.
+3. Set the authorization flags above only for the providers you want to receive questions and passages. Restart the launcher after editing the file. Run `.venv/bin/python run.py doctor` and then `.venv/bin/python run.py test-providers`. To exercise an already authorized OpenRouter without trying Groq first, run `ALLOW_GROQ=false .venv/bin/python run.py test-providers`.
+4. Check request and token limits in your account. Groq applies organization-level limits and audio quotas. OpenRouter free routes can hit request caps even when the requested token price is zero. [Groq limits](https://console.groq.com/docs/rate-limits) and [OpenRouter limits](https://openrouter.ai/docs/api-reference/limits).

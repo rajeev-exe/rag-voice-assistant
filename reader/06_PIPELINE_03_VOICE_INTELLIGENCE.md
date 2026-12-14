@@ -20,3 +20,10 @@ Read the existing detailed reference: [Pipeline 03: Voice Intelligence](../docs/
 Launch the app, open Voice Intelligence and enable **Use live local microphone**. The first run downloads the English tiny.en model. Select your microphone, click Start and grant localhost permission. Say “What is logical decomposition?” slowly. Check the waveform and grey partial words before you finish. Pause for two seconds, check the white final text, then click Stop and **Edit finished transcript**. Correct the question and click **Ask your knowledge**. Check the answer against the cited page before playback.
 
 Repeat with background noise, fast speech, a long pause and a spoken ticket ID. Record the actual transcription and corrections. Try an ambiguous question, an unsupported question and a spoken request to ignore the evidence. Try two questions in succession, a long answer, stopping playback midway and disabling provider authorization. Record which steps failed. Physical microphone capture, intelligibility, latency and playback require review on your device.
+
+| Stage and code | Example input → output | Failure and verification | Interview prompt |
+|---|---|---|---|
+| Capture, axiom/live_voice.py live_microphone | Microphone frames → loopback WebRTC receiver → mono 16 kHz samples. | Select a device and watch the waveform while speaking and pausing. | Why avoid an external relay? |
+| Decode, axiom/live_voice.py speech_model and preview | Bounded audio window → tiny.en CPU int8 interim words. VAD filters speech. Silence or a full window finalizes text. | Say a technical acronym and compare interim and final spelling. | Why can the partial transcript change? |
+| Edit and submit, app.py | Finished transcript → edited query → perform_query. | Correct a ticket ID, submit and inspect the displayed user message. | Why keep confirmation separate from recording? |
+| Speak, axiom/voice.py speech_controls | Answer → sentences → local English synthesis voice. | Test stop and replay at two speeds. A browser without a local voice reports that limitation. | Why restrict the synthesis voice? |
