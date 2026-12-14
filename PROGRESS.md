@@ -49,3 +49,7 @@ Learning questions: Which conflicts escape literal comparison? What happens with
 ## Phase 4
 Updated the Reader with stage-by-stage tables, provider setup, blueprint differences, failure analysis, local voice verification and a 100-question interview bank with expanded spoken answers and 25 priority questions. Chromium verified Previous, Next and an allowlisted chapter deep link. At 390 px viewport width the Observatory had no horizontal page overflow. Startup loading appeared in a browser animation frame. The physical Chromium microphone request returned NotSupportedError; the file-backed stream verified edit and submit through to cited results. Re-running the historical 0687f84 tree produced exactly 34 passing tests. Current suite: 44 passing.
 Learning questions: When does a source link provide evidence? Which answers require a human reviewer? Why separate device verification from browser simulation?
+
+## Display verification
+Default source previews now use at most two matching sentences and prefer complete sentences. The local reranker trial retained the same MRR after common-word cleanup. Added actual vector write progress, explicit semantic retry, sampled chunk motion and a timed journey display. A fresh isolated end-to-end upload verified ready status, evidence-only routing, match display and source rendering.
+Learning questions: Why keep counts visible after a short stage? Which phrase needs the full chunk? Why distinguish writing vectors from computing them?

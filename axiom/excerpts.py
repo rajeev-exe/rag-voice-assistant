@@ -1,7 +1,7 @@
 """Extract display passages while preserving the original citation text."""
 import re
 
-STOP = set("what which could would should where when who why does did how the and for are was were from with about that this have tell give explain according document handbook nasa systems engineering".split())
+STOP = set("a an of in on to it at as is be or by do me my i we us if than then they their please can you your many much have has had what which could would should where when who why does did how the and for are was were from with about that this have tell give explain according document handbook".split())
 
 
 def terms(text):
@@ -15,8 +15,9 @@ def excerpts(question, text):
     cleaned = " ".join(cleaned.split())
     sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9“])", cleaned)
     query = terms(question)
-    ranked = sorted(enumerate(sentences), key=lambda pair: -len(query & terms(pair[1])))
-    return [s for _, s in sorted([(i,s) for i,s in ranked if query & terms(s)][:3])]
+    complete = [(i,s) for i,s in enumerate(sentences) if re.search(r'[.!?]["”)]?$',s)]
+    ranked = sorted(complete or list(enumerate(sentences)), key=lambda pair: -len(query & terms(pair[1])))
+    return [s for _, s in sorted([(i,s) for i,s in ranked if query & terms(s)][:2])]
 
 
 def numeric_disagreements(question, evidence):

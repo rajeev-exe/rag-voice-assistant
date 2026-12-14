@@ -106,6 +106,8 @@ class Store:
             if not chunks: raise ValueError('Index documents first')
             vectors = Dense(chunks, on_progress=on_progress).vectors
             tmp = self.root / 'vectors.tmp.npy'
+            if on_progress:
+                on_progress({'stage':'indexing', 'completed':len(chunks), 'total':len(chunks)})
             np.save(tmp, vectors, allow_pickle=False)
             metadata = self.root / 'vectors.json.tmp'
             metadata.write_text(json.dumps({'model':Dense.model_name,'dimensions':vectors.shape[1], 'chunk_fingerprint':self._chunk_fingerprint(chunks)}), encoding='utf-8')

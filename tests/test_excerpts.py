@@ -18,7 +18,7 @@ class ExcerptTests(unittest.TestCase):
     def test_sentence_limit_and_order(self):
         passage = "Launch begins Monday. Launch review follows. Review votes count. Launch concludes."
         self.assertEqual(excerpts("Launch review", passage), [
-            "Launch begins Monday.", "Launch review follows.", "Review votes count."])
+            "Launch begins Monday.", "Launch review follows."])
 
     @patch.dict("os.environ", {"ALLOW_EXTERNAL_INFERENCE":"false"}, clear=True)
     def test_global_authorization_banner(self):

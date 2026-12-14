@@ -71,6 +71,9 @@ h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @supports(backdrop-filter:blur(12px)){[data-testid="stChatMessage"],.bridge-card{background:rgba(22,32,49,.76);backdrop-filter:blur(12px)}}
+@keyframes bridge-reveal{from{opacity:.1;transform:translateY(6px)}to{opacity:1;transform:none}}
+.bridge-step,.bridge-sample{animation:bridge-reveal .28s ease-out both;background:#192638;border:1px solid #3a506d;border-radius:10px;padding:8px 12px;margin:5px 0}
+[data-testid="stProgress"] [role="progressbar"]>div{transition:width .25s ease}
 a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2px}
 </style>''', unsafe_allow_html=True)
 store=Store()
@@ -196,7 +199,11 @@ def render_message(message, message_key):
                         cols[i].caption(f'[S{i+1}] {source} · page {pg}')
                         cols[i].text(' '.join(excerpts(message.get('question',''),text)))
             with st.expander('Retrieval journey'):
-                st.write(trace.get('stages',{}))
+                timings=trace.get('stages',{})
+                steps=[('Question',None),*timings.items(),('Final chunks',None),('Answer ms',trace['generation_ms'])]
+                for n,(label,duration) in enumerate(steps):
+                    detail=f' · {duration:.2f} ms' if duration is not None else ''
+                    st.markdown(f'<div class="bridge-step" style="animation-delay:{n*55}ms">{html.escape(label.removesuffix(" ms"))}{detail}</div>',unsafe_allow_html=True)
                 st.button('Inspect embedding map',key=f'map-{message_key}',on_click=switch_to,args=('Developer Observatory',))
                 st.caption(f"Selected {len(message['evidence'])} chunks · answer {trace['generation_ms']:.1f} ms")
             st.feedback("thumbs",key=f"rating-{message_key}-{message.get('question','')}")
@@ -223,6 +230,8 @@ if page=='Knowledge Studio':
             st.session_state.ingest_failed=False
             start=time.perf_counter(); total_chunks=0; completed=0
             stage=st.empty(); progress=st.progress(0, text='Preparing documents')
+            extraction=st.empty()
+            chunking=st.empty()
             for file in uploads:
                 def on_progress(event):
                     if event['stage'] in ('extraction','chunking'):
@@ -230,7 +239,11 @@ if page=='Knowledge Studio':
                         remaining=(elapsed/done*(total-done)) if done>=3 else None
                         eta=f' · estimated {remaining:.0f}s remaining for current document' if remaining is not None and len(uploads)==1 else ''
                         if event.get('sample') and (done<=3 or done==total or done%25==0):
-                            stage.text(f"Chunk {event['chunks']} · {event['sample']}")
+                            stage.markdown(f"<div class='bridge-sample'><strong>Chunk {event['chunks']}</strong><p>{html.escape(event['sample'])}</p></div>",unsafe_allow_html=True)
+                        if event['stage']=='extraction':
+                            extraction.caption(f'Extracted: {file.name} · {done}/{total} physical pages')
+                        else:
+                            chunking.caption(f"Chunked: {file.name} · {event['chunks']} segments")
                         stage_name = 'Extracted' if event['stage']=='extraction' else 'Chunked'
                         progress.progress(done/total,text=f"{stage_name}: {file.name} · page {done}/{total} · {event['chunks']} segments · {elapsed:.1f}s elapsed{eta}")
                     else: stage.info(f"Indexed {event['chunks']} segments from {file.name}.")
@@ -247,16 +260,31 @@ if page=='Knowledge Studio':
                 with st.spinner('Loading local embedding model and building vectors…'):
                     try:
                         def embedding_progress(event):
+                            if event['stage']=='indexing':
+                                stage.info(f"Writing the local vector index · {event['completed']} vectors")
+                                return
                             progress.progress(event['completed']/event['total'], text=f"Embedding · {event['completed']}/{event['total']} segments · {time.perf_counter()-start:.1f}s elapsed")
                         count,dimensions=store.build_vectors(on_progress=embedding_progress)
                         st.success(f'Your knowledge is ready. {completed} documents · {total_chunks} new segments · {time.perf_counter()-start:.1f}s · {count} vectors ({dimensions} dimensions).')
                     except Exception as exc:
-                        st.info(f'Lexical search is ready. Semantic indexing failed ({type(exc).__name__}); retry from Developer Observatory.')
+                        st.session_state.vector_retry=True
+                        st.error(f'Lexical search is ready. Semantic indexing failed ({type(exc).__name__}).')
+                    else:
+                        st.session_state.vector_retry=False
                 get_retriever.clear()
                 a,b=st.columns(2)
                 a.button('Ask your documents',on_click=switch_to,args=('AI Assistant',),type='primary')
                 b.button('Start a voice conversation',on_click=switch_to,args=('Voice Intelligence',))
             st.caption('Scanned pages, tables and diagrams may not be extracted correctly. Progress counts reflect actual extraction and embedding events.')
+        if st.session_state.get('vector_retry') and st.button('Retry semantic indexing'):
+            try:
+                with st.spinner('Rebuilding the local vector index…'):
+                    count,dimensions=store.build_vectors()
+                get_retriever.clear()
+                st.session_state.vector_retry=False
+                st.success(f'Index ready · {count} vectors of {dimensions} dimensions.')
+            except Exception as exc:
+                st.error(f'Indexing failed ({type(exc).__name__}).')
     st.divider(); st.subheader('Knowledge library')
     docs=store.documents()
     if not docs: st.info('Your library is empty. Add a document to get started.')
