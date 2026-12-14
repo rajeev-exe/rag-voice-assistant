@@ -10,7 +10,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 from axiom.config import PROFILES, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks
-from axiom.routing import answer
+from axiom.excerpts import excerpts
+from axiom.routing import answer, fallback_reason
 from axiom.store import Store
 from axiom.voice import speech_controls, transcribe_audio
 from axiom.reader import FILES as READER_FILES, read_document
@@ -125,7 +126,7 @@ def perform_query(question):
     started=time.perf_counter()
     scope=st.session_state.active_scope or None
     with st.status('Searching your knowledge…',expanded=False) as status:
-        hits=retrieve(retrieval_query,scope)
+        hits=[(c, score) for c, score in retrieve(retrieval_query,scope) if excerpts(retrieval_query,c.text)][:3]
         retrieval_ms=(time.perf_counter()-started)*1000
         st.write(f'Found {len(hits)} passages.')
         status.update(label='Preparing your answer…',state='running')
@@ -134,7 +135,7 @@ def perform_query(question):
         response,trace=answer(retrieval_query,hits)
         trace.update({'retrieval_ms':round(retrieval_ms,1),'generation_ms':round((time.perf_counter()-generated)*1000,1), 'strategy':'hybrid' if model_ready() else 'BM25','passages':len(hits)})
         status.update(label='Search complete',state='complete')
-    st.session_state.messages.append({'role':'assistant','text':response,'evidence':[(c.source,c.page,c.text,float(score)) for c,score in hits], 'trace':trace})
+    st.session_state.messages.append({'role':'assistant','text':response,'evidence':[(c.source,c.page,c.text,float(score)) for c,score in hits], 'trace':trace, 'question':retrieval_query})
     st.session_state.messages=st.session_state.messages[-20:]
     st.session_state.last_trace=trace
 
@@ -145,9 +146,13 @@ def render_message(message, message_key):
         if trace:
             st.caption(('Evidence only' if trace['fallback'] else f"{trace['actual_provider']} · {trace['actual_model']}")+' · citation IDs do not prove factual support')
         if message.get('evidence'):
-            with st.expander('Sources · '+str(len(message['evidence']))):
-                for i,(source,pg,text,score) in enumerate(message['evidence'],1):
-                    st.markdown(f'**[S{i}] {source} · physical page {pg}**')
+            if trace and trace['fallback']:
+                st.info(fallback_reason(trace))
+            for i,(source,pg,text,score) in enumerate(message['evidence'],1):
+                st.markdown(f'**[S{i}] {source} · physical page {pg}**')
+                for sentence in excerpts(message.get('question',''),text):
+                    st.text(sentence)
+                with st.expander('Show full chunk'):
                     st.text(text)
             export=message['text']+'\n\nSources\n'+'\n\n'.join(f'[S{i}] {source} — physical page {pg}\n{text}' for i,(source,pg,text,_) in enumerate(message['evidence'],1))
             st.download_button('Download answer and sources',export,file_name='rag-bridge-answer.txt',mime='text/plain',key=f'export-{message_key}')

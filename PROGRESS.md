@@ -1,6 +1,21 @@
 # Resume ledger
 
 ## Phase 0
-Resumed main at c748112. The working tree already contained Reader, evaluation, UI, screenshots and regression changes. HANDOFF.md records the historical isolated 897-chunk build and later 734-chunk managed corpus. The only requested fixture found here was the NASA PDF. Preserve existing artifacts and keep evaluation labels out of ingestion.
+Resumed `main` at `24e05cb`. The worktree already contained uncommitted Reader, evaluation, UI, screenshots and regression changes; they were preserved rather than reverted. `HANDOFF.md` records the historical isolated 897-chunk build and later 734-chunk managed corpus. The only requested fixture found in the repository was `nasa_systems_engineering_handbook.pdf`; the resort handbook, answer sheet and `test_set.jsonl` were absent.
+
+Existing resume evidence:
+
+- `HANDOFF.md` records 38 unit tests passed, four launcher health endpoints returning HTTP 200, and a prior evidence-only query/Reader AppTest check.
+- `HANDOFF.md` also records that real Groq/OpenRouter generation, browser playback, real microphone capture and live transcription remain unverified.
+- `reader/` contains 18 allowlisted documents and `axiom/reader.py` supplies the app reader.
+- Current managed index differs from the historical baseline: `HANDOFF.md` records one NASA document and 734 chunks, while the isolated historical run recorded 897 chunks.
+- The worktree is dirty before this run (`HANDOFF.md`, `README.md`, `app.py`, `axiom/core.py`, `docs/FINAL_IMPLEMENTATION_REPORT.md`, regression/routing tests, new reader modules, screenshots and test files).
+
+Phase 0 completed: repository state, diff, recent commits and progress notes were inspected. Existing work is retained. The next checkpoint will contain only this progress update.
 
 Learning questions: Why checkpoint local changes? Why isolate test indexes? Why compare only like-for-like corpora?
+
+## P1 partial
+Display at most three passages with query-term matches, extract up to three matching sentences, retain raw text in expanders and report routing fallback reasons. A lexical gate can miss paraphrases. Fixed word windows respect page boundaries. Header removal and structure-aware chunk comparison remain open. Baseline tests passed (38). Live synthetic provider probe succeeded on Groq.
+
+Learning questions: What does a valid citation prove? Which paraphrases can lexical filtering miss? Why preserve raw chunks?

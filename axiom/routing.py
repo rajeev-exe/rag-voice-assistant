@@ -48,3 +48,18 @@ def answer(question, hits):
             trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1),'error':f'http_{status}' if status else type(exc).__name__})
             # Authentication errors are not retried; another explicitly authorized provider may be tried.
     return EVIDENCE_ONLY, trace
+
+
+def fallback_reason(trace):
+    if trace['attempts']:
+        return 'Evidence only · ' + ', '.join(
+            f"{attempt['provider']} ({attempt['error']})" for attempt in trace['attempts'])
+    if not enabled('ALLOW_EXTERNAL_INFERENCE'):
+        return 'Evidence only · external inference is disabled.'
+    reasons = []
+    for name in ('GROQ', 'OPENROUTER'):
+        if not enabled('ALLOW_' + name):
+            reasons.append(name + ' authorization disabled')
+        elif not os.getenv(name + '_API_KEY'):
+            reasons.append(name + ' key missing')
+    return 'Evidence only · ' + ', '.join(reasons)
