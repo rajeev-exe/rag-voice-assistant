@@ -54,15 +54,6 @@ def answer(question, hits):
             response.raise_for_status()
             data=response.json()
             text=data['choices'][0]['message']['content'] or ''
-            if text.strip() == REFUSAL:
-                query_terms = _answer_terms(question)
-                for index, passage in enumerate(evidence, 1):
-                    sentences = excerpts(question, passage['text'])
-                    supported = [sentence for sentence in sentences
-                                 if query_terms and query_terms <= _answer_terms(sentence)]
-                    if supported and query_terms:
-                        text = supported[0] + f' [S{index}]'
-                        break
             ids=re.findall(r'\[S(\d+)\]', text)
             if text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
                 text=REFUSAL

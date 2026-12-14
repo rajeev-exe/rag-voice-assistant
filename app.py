@@ -142,10 +142,14 @@ def perform_query(question):
             query_terms=terms(retrieval_query)
             candidates.sort(key=lambda hit:-len(query_terms & terms(hit[0].text)))
             stages['Local rerank ms']=round((time.perf_counter()-ranked_at)*1000,2)
-        hits=[(c, score) for c,score in candidates
-              if excerpts(retrieval_query,c.text) and cosine.get(c.id,1) >= 0.677][:3]
-        weak=[(c.source,c.page,cosine.get(c.id)) for c,_ in candidates
-              if not excerpts(retrieval_query,c.text) or cosine.get(c.id,1)<0.677]
+        corpus=store.chunks() if root==store.root else load_chunks(root/'chunks.json')
+        if scope:
+            corpus=[c for c in corpus if c.id.split(':',1)[0] in {d[:16] for d in scope}]
+        if corpus and sum(len(c.text) for c in corpus)<=12000:
+            hits=[(c,0.0) for c in corpus]
+        else:
+            hits=candidates[:5]
+        weak=[]
         retrieval_ms=(time.perf_counter()-started)*1000
         st.write(f'Found {len(hits)} passages.')
         status.update(label='Preparing your answer…',state='running')

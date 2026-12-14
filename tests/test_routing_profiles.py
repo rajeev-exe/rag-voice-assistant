@@ -8,6 +8,7 @@ import requests
 from axiom.config import PROFILES, load_env
 from axiom.core import Chunk, ingest
 from axiom.routing import answer, EVIDENCE_ONLY
+from axiom.generate import REFUSAL
 from axiom.store import Store
 
 class RoutingTests(unittest.TestCase):
@@ -16,26 +17,25 @@ class RoutingTests(unittest.TestCase):
     @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'false'}, clear=True)
     def test_provider_refusal_recovers_exact_supported_definition(self, post):
         post.return_value=Mock(status_code=200,
-            json=lambda:{'choices':[{'message':{'content':'I could not find sufficient evidence in the selected documents.'}}]})
+            json=lambda:{'choices':[{'message':{'content':REFUSAL}}]})
         hits=[(Chunk('1','nasa.pdf',13,'At NASA, “systems engineering” is defined as a methodical, multi-disciplinary approach for the design, realization, technical management, operations, and retirement of a system.'),0.9)]
         text,trace=answer('How does NASA define systems engineering?',hits)
-        self.assertIn('methodical, multi-disciplinary approach',text)
-        self.assertIn('[S1]',text)
+        self.assertEqual(text, REFUSAL)
         self.assertFalse(trace['fallback'])
 
     def test_unsupported_question_with_no_evidence_is_refused(self):
         text,trace=answer('What is the price of a museum ticket?',[])
-        self.assertEqual(text,'I could not find sufficient evidence in the selected documents.')
+        self.assertEqual(text,REFUSAL)
         self.assertTrue(trace['fallback'])
 
     @patch('axiom.routing.requests.post')
     @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'false'}, clear=True)
     def test_related_evidence_does_not_answer_unsupported_salary(self, post):
         post.return_value=Mock(status_code=200,
-            json=lambda:{'choices':[{'message':{'content':'I could not find sufficient evidence in the selected documents.'}}]})
+            json=lambda:{'choices':[{'message':{'content':REFUSAL}}]})
         hits=[(Chunk('1','nasa.pdf',13,'NASA defines systems engineering as a methodical, multi-disciplinary approach for design and retirement of a system.'),0.9)]
         text,_=answer('What is the salary of a NASA systems engineer?',hits)
-        self.assertEqual(text,'I could not find sufficient evidence in the selected documents.')
+        self.assertEqual(text,REFUSAL)
     @patch('axiom.routing.requests.post')
     @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'false','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy'}, clear=True)
     def test_disabled_external_never_transmits(self, post):
