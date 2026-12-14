@@ -20,41 +20,41 @@ from axiom.inspection import shared_boundary, chunk_length_histogram
 load_env()
 st.set_page_config(page_title='RAG Bridge — Voice Assistant', page_icon='◈', layout='wide')
 st.markdown('''<style>
-.stApp{background:radial-gradient(circle at 50% -20%,#2b211d 0,#101012 42%,#101012 100%);color:#f4f4f5}
+.stApp{background:radial-gradient(circle at 50% -20%,#18273e 0,#101012 42%,#101012 100%);color:#f4f4f5}
 [data-testid="stHeader"],#MainMenu,footer{visibility:hidden;height:0}
 .block-container{max-width:1180px;padding-top:6.8rem;padding-bottom:5rem}
 h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
 [data-testid="stSidebar"]{background:#18181b}
 [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{border-color:#343438;border-radius:18px;background:rgba(24,24,27,.86);box-shadow:0 16px 42px #00000024}
 .stButton>button,.stDownloadButton>button{border-radius:12px;border-color:#343438;background:#1d1d21;color:#f4f4f5;transition:transform .18s,border-color .18s,background .18s}
-.stButton>button:hover{transform:translateY(-1px);border-color:#ff7133}
-.stButton>button[kind="primary"],.stDownloadButton>button{background:#ff7133;border:0;color:#101012;font-weight:700;box-shadow:0 8px 26px #ff713329}
-[data-testid="stFileUploader"]{background:rgba(24,24,27,.72);border:1px dashed #705044;padding:28px;border-radius:22px}
+.stButton>button:hover{transform:translateY(-1px);border-color:#82afff}
+.stButton>button[kind="primary"],.stDownloadButton>button{background:#82afff;border:0;color:#101012;font-weight:700;box-shadow:0 8px 26px #82afff29}
+[data-testid="stFileUploader"]{background:rgba(24,24,27,.72);border:1px dashed #475b79;padding:28px;border-radius:22px}
 [data-testid="stChatMessage"]{background:rgba(24,24,27,.88);border:1px solid #2f2f33;border-radius:18px}
 [data-testid="stChatInput"] textarea{border-radius:18px!important;border-color:#343438!important;background:#18181b!important}
-[data-testid="stFileUploaderDropzone"]{background:#18181b!important;border-color:#705044!important;color:#f4f4f5!important}
+[data-testid="stFileUploaderDropzone"]{background:#18181b!important;border-color:#475b79!important;color:#f4f4f5!important}
 [data-testid="stFileUploaderDropzoneInstructions"]{color:#a1a1aa!important}
-[data-testid="stFileUploaderDropzone"] button{background:#ff7133!important;border:0!important;color:#101012!important}
+[data-testid="stFileUploaderDropzone"] button{background:#82afff!important;border:0!important;color:#101012!important}
 .bridge-nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1000;width:min(1120px,calc(100vw - 32px));height:66px;display:grid;grid-template-columns:210px 1fr 210px;align-items:center;padding:7px 10px 7px 17px;border:1px solid #ffffff14;border-radius:18px;background:rgba(24,24,27,.82);box-shadow:0 16px 50px #00000055;backdrop-filter:blur(22px)}
 .bridge-brand,.bridge-nav a{color:#f4f4f5;text-decoration:none}
 .bridge-brand{display:flex;align-items:center;gap:9px;font-weight:750;letter-spacing:-.025em}
-.bridge-brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#ff7133;color:#101012;font-size:.9rem}
+.bridge-brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#82afff;color:#101012;font-size:.9rem}
 .bridge-links{position:relative;height:52px;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;border-radius:14px;background:#10101266}
 .bridge-link{position:relative;z-index:2;display:grid;place-items:center;height:52px;color:#a1a1aa;font-size:.84rem;font-weight:650;transition:color .18s}
 .bridge-link:hover,.bridge-link.active{color:#f4f4f5}
-.bridge-indicator{position:absolute;z-index:1;left:0;bottom:5px;width:33.333%;height:2px;border-radius:2px;background:#ff7133;transform:translateX(calc(var(--active-index)*100%));transition:transform .32s cubic-bezier(.22,.8,.2,1)}
+.bridge-indicator{position:absolute;z-index:1;left:0;bottom:5px;width:33.333%;height:2px;border-radius:2px;background:#82afff;transform:translateX(calc(var(--active-index)*100%));transition:transform .32s cubic-bezier(.22,.8,.2,1)}
 .bridge-meta{display:flex;justify-content:flex-end;align-items:center;gap:10px}
 .bridge-ready{color:#a1a1aa;font-size:.72rem;white-space:nowrap}
 .bridge-ready b{color:#34d399;font-weight:650}
 .bridge-observatory{display:grid;place-items:center;width:38px;height:38px;border:1px solid #343438;border-radius:12px;color:#a1a1aa!important;font-size:1rem}
-.bridge-observatory.active{color:#ff934f!important;border-color:#ff7133}
+.bridge-observatory.active{color:#aac9ff!important;border-color:#82afff}
 .bridge-mobile-observatory{display:none!important}
-.bridge-kicker{color:#ff934f;font-size:.72rem;letter-spacing:.19em;font-weight:700;text-transform:uppercase}
+.bridge-kicker{color:#aac9ff;font-size:.72rem;letter-spacing:.19em;font-weight:700;text-transform:uppercase}
 .bridge-title{font-size:clamp(2.35rem,5vw,4.25rem);font-weight:750;letter-spacing:-.06em;line-height:1.04;color:#f4f4f5}
 .bridge-subtitle{max-width:720px;color:#a1a1aa;font-size:1.05rem;line-height:1.65}
 .bridge-card{padding:22px;border:1px solid #343438;border-radius:20px;background:rgba(24,24,27,.72);box-shadow:0 18px 48px #00000022}
-.bridge-orb{width:150px;height:150px;margin:28px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc391,#ff7133 35%,#8d2c16 68%,#251713);box-shadow:0 0 65px #ff713347;animation:bridge-breathe 3.4s ease-in-out infinite}
-@keyframes bridge-breathe{50%{transform:scale(1.035);box-shadow:0 0 82px #ff713355}}
+.bridge-orb{width:150px;height:150px;margin:28px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cee1ff,#82afff 35%,#19416e 68%,#101f38);box-shadow:0 0 65px #82afff47;animation:bridge-breathe 3.4s ease-in-out infinite}
+@keyframes bridge-breathe{50%{transform:scale(1.035);box-shadow:0 0 82px #82afff55}}
 @media(max-width:760px){
  .block-container{padding-top:7.6rem}
  .bridge-nav{top:10px;width:calc(100vw - 20px);grid-template-columns:1fr;height:auto;padding:8px}
@@ -65,6 +65,8 @@ h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
  .bridge-link{height:48px;font-size:.74rem}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@supports(backdrop-filter:blur(12px)){[data-testid="stChatMessage"],.bridge-card{background:rgba(22,32,49,.76);backdrop-filter:blur(12px)}}
+a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2px}
 </style>''', unsafe_allow_html=True)
 startup=st.empty()
 if 'workspace' not in st.session_state:

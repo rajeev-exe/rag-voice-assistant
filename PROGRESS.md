@@ -22,3 +22,6 @@ Learning questions: What does a valid citation prove? Which paraphrases can lexi
 
 ## P2 partial
 Show startup library access, file reads and expanded question status. Visual verification pending. Learning questions: Can startup finish before a repaint? Why count completed pages? When does the embedding model load?
+
+## P3 styling
+Replaced orange CSS and set the framework dark theme. Added focus rings and blur with opaque fallback. Learning questions: Which colors come from Streamlit? Which panels remain readable without blur? How is reduced motion respected?
