@@ -166,3 +166,10 @@ Extracted the small-library evidence selector into `axiom/core.py`: a corpus at 
 Learning questions: Why can a hot server keep old answer behavior? What is the cost of sending a whole small corpus? Why should retrieved text remain untrusted?
 
 Item 1 follow-up: small-library context can include passages that were not among dense candidates. The voice score display now ignores missing cosine values instead of attempting to compare `None` with a number. Compilation passed. This does not verify playback.
+
+## Current request · item 2 minimal chat UI
+Replaced the visible Documents, Conversation and Voice sections with one clean chat page and a custom bottom composer. The composer has add/manage files, a growing text box, Medium/High processing selection, dictation and voice controls, and send. Enter sends; Shift+Enter adds a line. The plus popover lists and removes indexed files, and upload adds files to the shared library and rebuilds the local index.
+
+Chromium verified the current app at 390 px with no horizontal overflow, a growing borderless text box, Enter submission, answer rendering, collapsed source chips without percentages, the Medium/High selector, plus-list upload/remove, and the settings popover with Developer tools and Reader. The live resume answer remained correct after the UI change. Full suite: 56 passed. Code commit: `b7dba03`.
+
+Learning questions: How should a custom component communicate events without exposing a key? Which Streamlit component message fields must be present for a ready event? How can fixed composer positioning preserve narrow-window usability?
