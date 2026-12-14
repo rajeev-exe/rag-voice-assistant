@@ -164,20 +164,23 @@ def perform_query(question):
 
 def render_message(message, message_key):
     with st.chat_message(message['role']):
-        st.write(message['text'])
         trace=message.get('trace')
+        if trace and trace['fallback'] and message.get('evidence'):
+            st.markdown('#### Matching passages')
+        else:
+            st.write(message['text'])
         if trace and not message.get('evidence'):
             st.caption('Not Found · no passage met the evidence filter.')
-        if trace:
-            st.caption(('Evidence only' if trace['fallback'] else f"{trace['actual_provider']} · {trace['actual_model']}")+' · citation IDs do not prove factual support')
+        if trace and not trace['fallback']:
+            st.caption(f"{trace['actual_provider']} · {trace['actual_model']}")
         if trace and trace.get('weak'):
             with st.expander('Weak matches · excluded from the answer'):
                 for source,pg,similarity in trace['weak']:
                     match=f' · match score {max(0,min(100,round(similarity*100)))}%' if similarity is not None else ''
                     st.caption(f'{source} · physical page {pg}{match}')
         if message.get('evidence'):
-            if trace and trace['fallback']:
-                st.caption(fallback_reason(trace))
+            if trace and trace['fallback'] and (trace['attempts'] or page=='Voice Intelligence'):
+                st.info(fallback_reason(trace))
             for i,(source,pg,text,score) in enumerate(message['evidence'],1):
                 st.markdown(f'**[S{i}] {source} · physical page {pg}**')
                 matches=trace.get('match',[])
@@ -234,12 +237,15 @@ if page=='Knowledge Studio':
         profile=st.select_slider('Processing intensity',options=list(PROFILES),value='Medium',help='Higher intensity uses smaller segments and can take longer. Accuracy is not guaranteed.')
         st.caption('Profiles apply to newly uploaded documents. Existing indexes are not silently changed.')
         if st.button('Retry ingestion' if st.session_state.get('ingest_failed') else 'Prepare knowledge',type='primary',disabled=not uploads):
+            already_added=st.session_state.get('completed_uploads',set()) if st.session_state.get('ingest_failed') else set()
             st.session_state.ingest_failed=False
             start=time.perf_counter(); total_chunks=0; completed=0
             stage=st.empty(); progress=st.progress(0, text='Preparing documents')
             extraction=st.empty()
             chunking=st.empty()
             for file in uploads:
+                if file.file_id in already_added:
+                    continue
                 def on_progress(event):
                     if event['stage'] in ('extraction','chunking'):
                         done=event['page']; total=event['total_pages']; elapsed=time.perf_counter()-start
@@ -258,10 +264,12 @@ if page=='Knowledge Studio':
                     size,overlap=PROFILES[profile]
                     stage.info(f'Reading {file.name}…')
                     doc=store.add(file.name,file.getvalue(),size=size,overlap=overlap,profile=profile,on_progress=on_progress)
+                    already_added.add(file.file_id)
                     total_chunks+=doc['chunks']; completed+=1
                 except Exception as exc:
                     st.session_state.ingest_failed=True
                     st.error(f'{file.name}: {type(exc).__name__}: {exc}')
+            st.session_state.completed_uploads=already_added if st.session_state.ingest_failed else set()
             if completed:
                 get_retriever.clear()
                 with st.spinner('Loading local embedding model and building vectors…'):
@@ -331,9 +339,10 @@ else:
     st.markdown('<div class="bridge-kicker">03 / VOICE INTELLIGENCE</div>',unsafe_allow_html=True)
     st.header('A conversation with your knowledge.')
     scope_selector()
+    microphone_active=False
     if st.toggle('Use live local microphone'):
         from axiom.live_voice import live_microphone
-        live_microphone()
+        microphone_active=live_microphone()
     st.caption('Recorded-file transcription sends audio to Groq when authorized. Live microphone transcription uses local CPU inference.')
     if 'pending_transcript' in st.session_state:
         st.session_state.transcript=st.session_state.pop('pending_transcript')
@@ -349,16 +358,24 @@ else:
                 t=time.perf_counter(); st.session_state.transcript=transcribe_audio(sound.getvalue(),sound.name,sound.type,os.environ['GROQ_API_KEY'])
                 st.session_state.voice_ms=round((time.perf_counter()-t)*1000,1)
             except (requests.RequestException,ValueError,KeyError) as exc: st.error(f'Transcription failed ({type(exc).__name__}).')
-    transcript=st.text_area('Transcript · editable',key='transcript',max_chars=2000)
-    confirmed=True
-    if st.session_state.get('confirm_speech'):
-        confirmed=st.checkbox('I reviewed and corrected the unclear transcript.')
-    if st.button('Ask your knowledge',type='primary',disabled=not transcript.strip() or not confirmed):
-        try:
-            perform_query(transcript)
-            st.session_state.confirm_speech=False
-            st.rerun()
-        except Exception as exc: st.error(f'Search failed ({type(exc).__name__}).')
+    with st.form('review_voice_question',border=False):
+        transcript=st.text_area('Transcript · editable',key='transcript',max_chars=2000)
+        confirmed=True
+        if st.session_state.get('confirm_speech'):
+            confirmed=st.checkbox('I reviewed and corrected the unclear transcript.')
+        submit_voice=st.form_submit_button('Ask your knowledge',type='primary')
+    if submit_voice:
+        if not transcript.strip():
+            st.info('Enter or record a question first.')
+        elif not confirmed:
+            st.info('Review the unclear transcript and confirm it before submitting.')
+        else:
+            try:
+                perform_query(transcript)
+                st.session_state.confirm_speech=False
+                st.rerun()
+            except Exception as exc:
+                st.error(f'Search failed ({type(exc).__name__}).')
     if st.session_state.messages:
         last=next((m for m in reversed(st.session_state.messages) if m['role']=='assistant'),None)
         if last:
@@ -367,7 +384,8 @@ else:
             if last['trace']['fallback'] and last.get('evidence'):
                 spoken=' '.join(sentence for _,_,text,_ in last['evidence']
                                 for sentence in excerpts(last.get('question',''),text))
-            components.html(speech_controls(spoken),height=145)
+            if not microphone_active:
+                components.html(speech_controls(spoken),height=145)
             st.caption('Playback requires an installed local English voice.')
 
 if page=='Developer Observatory':

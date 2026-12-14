@@ -12,3 +12,5 @@ RAG Bridge defaults to local evidence-only operation. External inference sends t
 8. If a key is exposed, revoke it in the relevant provider console, create a replacement, update `.env`, and check Git history and logs. `.env` is ignored by Git, but that cannot remove a key already committed elsewhere.
 
 Gemini is not integrated; its availability and terms must be reviewed before any implementation. Browser text-to-speech may use browser-supplied voices and its data handling depends on the browser and voice configuration.
+
+Resume verification supersedes the historical readiness note above. Both authorized providers responded to synthetic generation probes. The current playback component restricts synthesis to a local English voice. The recorded Groq audio route has a separate authorization flag.

@@ -57,3 +57,43 @@ Learning questions: Why keep counts visible after a short stage? Which phrase ne
 ## Additional voice and source checks
 An isolated two-document run verified numerical disagreement display, extraction and chunk counts, retrieval journey rendering and answer/source export. Broader semantic disagreements require manual review. The local decoder recognized the museum ticket and spoken-injection test phrases and misheard a ticket ID, an ambiguous question and “verification.” See the voice chapter for actual output. A direct file decoder test exposed PyAV 19 incompatibility with faster-whisper's metadata_errors argument. PyAV 16.1.0 decoded the same file and the file-backed browser microphone again reached edited submission and a cited answer. Runtime and browser-test dependencies are recorded separately.
 Learning questions: What changed when noise was added? How can a dependency satisfy pip but fail at runtime? Why distinguish a decoded instruction from an executed instruction?
+
+## Verification scope and files
+
+Plain-language generated answers, source extracts, local streaming speech, real progress, the Explorer and Reader are present. Recognition quality, physical audio and out-of-domain match scores remain open. The resort handbook, expected-answer PDF and 38-question JSONL are absent. No resort per-question scores, mixed-corpus results or planted-page-7 results are available. An isolated public probe covers a similar instruction only.
+
+The first full NASA UI probe missed the transient extraction label and timed out even though the persisted index and a separate query succeeded. Extraction and chunk counts are now retained in separate visible elements. An isolated two-source browser test verified both retained counts. An actual browser playback-control test with a simulated voice exercised sentence progression, stop, replay and speed. The browser did not emit verified audible speech.
+
+### Absolute document paths
+
+- `/home/rajeev/Documents/Project current/RAG Model/reader`
+- `/home/rajeev/Documents/Project current/RAG Model/PROGRESS.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/00_START_HERE.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/01_PROJECT_OVERVIEW.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/02_INSTALLATION_AND_EXECUTION.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/03_FREE_API_CONFIGURATION.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/04_PIPELINE_01_KNOWLEDGE_STUDIO.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/05_PIPELINE_02_AI_ASSISTANT.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/06_PIPELINE_03_VOICE_INTELLIGENCE.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/07_PYTHON_CODE_WALKTHROUGH.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/08_AI_MODELS_AND_ALGORITHMS.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/09_SYSTEM_DESIGN_AND_ARCHITECTURE.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/10_AI_ORCHESTRATION_AND_AGENTIC_RAG.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/11_AI_EVALUATION_AND_TESTING.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/12_INTERVIEW_QUESTIONS_AND_ANSWERS.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/13_PROJECT_DEMONSTRATION_SCRIPT.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/14_CURRENT_STATUS_AND_LIMITATIONS.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/15_TROUBLESHOOTING.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/16_FUTURE_PRODUCT_ROADMAP.md`
+- `/home/rajeev/Documents/Project current/RAG Model/reader/17_LEARNING_CHECKLIST.md`
+- `/home/rajeev/Documents/Project current/RAG Model/eval/session_current_nasa.json`
+- `/home/rajeev/Documents/Project current/RAG Model/eval/resume_nasa.json`
+- `/home/rajeev/Documents/Project current/RAG Model/requirements-browser-test.txt`
+
+## Final isolated NASA browser run
+
+The repeat upload after retaining the extraction label showed extraction and embedding in Chromium. Ready reported 734 chunks, 734 × 384 vectors and 126.6 seconds. The isolated Streamlit server process had a 553,072 KiB RSS high-water mark (540.1 MiB) at ready, including the UI server. A question about logical decomposition then displayed the sources. This measurement uses the Medium profile; the earlier 110.8 seconds and 383.2 MiB belong to the separate historical run.
+
+Learning questions: What work is included in end-to-end ingestion time? How does server RSS differ from total machine memory? Why can a smaller index still take longer in another run?
+
+The current session first inspected c748112 and created the inventory checkpoint 24e05cb. The broader Phase 0 handoff above also describes the view after that first inventory commit. Existing screenshots and VS Code settings were left outside the commits.

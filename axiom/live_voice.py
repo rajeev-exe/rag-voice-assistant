@@ -54,8 +54,13 @@ def live_microphone():
         samples = state["samples"]
         finish = not ctx.state.playing or state["quiet"] >= 12000 or len(samples) >= 160000
         if len(samples) and (finish or len(samples)-state["decoded"] >= 16000):
-            segments, _ = model.transcribe(samples, language="en", beam_size=1, vad_filter=True)
-            segments = list(segments)
+            try:
+                segments, _ = model.transcribe(samples, language="en", beam_size=1, vad_filter=True)
+                segments = list(segments)
+            except (RuntimeError, ValueError, OSError) as exc:
+                state.update(samples=np.empty(0,dtype=np.float32),partial="",decoded=0,quiet=0)
+                st.error(f"Speech decoding failed ({type(exc).__name__}). Stop and restart the microphone to retry.")
+                return
             state["partial"] = " ".join(s.text.strip() for s in segments)
             if finish and any(segment.avg_logprob < -1 for segment in segments):
                 state["unclear"] = True
@@ -73,3 +78,4 @@ def live_microphone():
             del st.session_state["speech_window"]
             st.rerun()
     preview()
+    return ctx.state.playing

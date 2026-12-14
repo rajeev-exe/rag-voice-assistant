@@ -1,5 +1,4 @@
 """Exercise the three workspaces in an isolated, local evidence-only session."""
-import argparse
 import os
 from pathlib import Path
 import socket
@@ -23,19 +22,23 @@ def exercise(browser, url):
     page.get_by_role("button", name="Prepare knowledge").click()
     page.get_by_text("Your knowledge is ready.", exact=False).wait_for()
     page.get_by_text("Chunked: late.txt", exact=False).first.wait_for()
+    print("Isolated index ready.",flush=True)
     page.get_by_role("button", name="Ask your documents").click()
     question = page.get_by_placeholder("Ask anything about your knowledge base...")
     question.fill("When does breakfast start?")
     question.press("Enter")
     page.get_by_text("Sources give different numbers", exact=True).wait_for()
     assert page.get_by_text("Show full chunk", exact=True).count() == 2
+    print("Conflicting values displayed.",flush=True)
     with page.expect_download() as exported:
         page.get_by_text("Download answer and sources", exact=True).click()
     assert "late.txt" in exported.value.path().read_text()
+    print("Cited answer exported.",flush=True)
     page.goto(url + "/?workspace=Voice%20Intelligence")
     page.get_by_label("Transcript · editable", exact=True).fill("When does breakfast start?")
     page.get_by_role("button", name="Ask your knowledge").click()
     page.get_by_text("Sources give different numbers", exact=True).wait_for()
+    print("Reviewed voice-workspace query displayed.",flush=True)
     page.goto(url + "/?workspace=Developer%20Observatory&reading=01_PROJECT_OVERVIEW.md")
     page.get_by_role("heading", name="Project overview", exact=True).wait_for()
     page.get_by_role("button", name="Previous", exact=True).click()
@@ -45,8 +48,6 @@ def exercise(browser, url):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
