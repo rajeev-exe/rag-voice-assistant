@@ -318,6 +318,11 @@ if page in {'Knowledge Studio','RAG Assistant'}:
         st.markdown('<div id="conversation"></div>',unsafe_allow_html=True)
         st.header('Ask your documents')
         scope_selector()
+        if not st.session_state.messages:
+            if docs:
+                st.info(f"Hello. I can answer from your {len(docs)} indexed document(s), show their sources and listen for a local voice question.")
+            else:
+                st.info("Hello. Add a document above, then ask a question or use the local voice companion below.")
         if not enabled('ALLOW_EXTERNAL_INFERENCE') or not any(enabled('ALLOW_'+provider) and os.getenv(provider+'_API_KEY') for provider in ('GROQ','OPENROUTER')):
             st.info(fallback_reason({'attempts':[]}))
         for i,message in enumerate(st.session_state.messages):
@@ -329,9 +334,16 @@ if page in {'Knowledge Studio','RAG Assistant'}:
                 st.rerun()
             except Exception as exc:
                 st.error(f'Search failed ({type(exc).__name__}).')
-        if st.button('Clear conversation'):
+        clear_col,end_col=st.columns(2)
+        if clear_col.button('Clear conversation'):
             st.session_state.messages=[]
             st.rerun()
+        if end_col.button('End session'):
+            st.session_state.messages=[]
+            st.session_state.transcript=''
+            st.session_state.microphone_listening=False
+            st.session_state.voice_mode='Live voice assistant'
+            st.info('Session ended. Your indexed document library is ready for another session.')
         st.markdown('<div id="voice"></div>',unsafe_allow_html=True)
         st.header('Voice companion')
         voice_mode=st.selectbox('Voice mode',

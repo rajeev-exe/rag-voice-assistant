@@ -149,3 +149,8 @@ Learning questions: Why require the command at the end? What does removing comma
 Added a score-band policy using the best retrieved cosine score rounded to the displayed whole-percent value. The >=90 path only supplies a non-refusal provider answer containing a citation ID to speech controls. Scores 50–89 produce the related-passage sentence; below 50 produce no score and the not-clearly-mentioned message. Unit tests cover 90, 50, 49 and unsupported generated text. The UI path was not browser-verified and existing speech controls require a user Play action, so automatic read-aloud is not complete. Item 6 is Partial.
 
 Learning questions: Which source score is used? Why require a cited generated answer in addition to the score? How can browser autoplay rules affect speech?
+
+## Current user task · Item 7 companion
+Added an opening greeting that reports actual indexed document count, plus Clear conversation and End session actions. Conversation remains in Streamlit session state and retains the existing follow-up heuristic. Compilation and full 51-test suite passed. Browser verification of these controls and spoken state guidance is pending. Session companion is Partial.
+
+Learning questions: What should persist when a conversation is cleared? Which library state can be reported accurately? What does the follow-up heuristic remember?
