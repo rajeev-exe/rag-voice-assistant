@@ -24,6 +24,36 @@ def live_microphone():
                           rtc_configuration={"iceServers": []},
                           media_stream_constraints={"audio": True, "video": False},
                           audio_receiver_size=512)
+    if not ctx.state.playing:
+        st.caption("Microphone setup stays on this device. Allow microphone access in your browser, choose a connected input, then select START.")
+        components = st.components.v1.html
+        components("""<script>
+        (async()=>{
+          const parent=window.parent;
+          const status=parent.document.getElementById('local-microphone-status');
+          if(!status)return;
+          if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+            status.textContent='This browser or page context does not support microphone capture. Open RAG Bridge at http://127.0.0.1:8501 in a current browser.';
+            return;
+          }
+          try {
+            const devices=await navigator.mediaDevices.enumerateDevices();
+            if(!devices.some(device=>device.kind==='audioinput')){
+              status.textContent='No microphone is available to this browser. Connect or enable a microphone, then reload this page.';
+              return;
+            }
+            const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+            stream.getTracks().forEach(track=>track.stop());
+            status.textContent='Microphone permission granted. Select START above to stream locally.';
+          } catch(error) {
+            status.textContent=error.name==='NotAllowedError'
+              ? 'Microphone access was denied. Allow it for 127.0.0.1 in browser site settings, then reload.'
+              : error.name==='NotFoundError' || error.name==='DevicesNotFoundError'
+              ? 'No microphone is connected or enabled. Connect or enable one, then reload.'
+              : 'Microphone setup failed ('+error.name+'). Check browser site settings and the selected input.';
+          }
+        })();
+        </script><div id="local-microphone-status" role="status" style="color:#d8e6f7;font:14px system-ui"></div>""",height=52)
     state = st.session_state.setdefault("speech_window", {
         "samples": np.empty(0, dtype=np.float32), "final": "", "partial": "",
         "decoded": 0, "wave": [], "quiet": 0, "unclear": False,

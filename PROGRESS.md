@@ -103,3 +103,12 @@ The current session first inspected c748112 and created the inventory checkpoint
 Display cleanup now removes standalone page numbers, NASA and generic copyright/confidential footer text, and joins hyphen line breaks before sentence selection. A focused test covers a generic footer and a NASA running header. Full suite: 45 passing.
 
 Learning questions: Why remove page noise before sentence ranking? Which footer text can contain a valid source sentence? What should remain in the full-chunk expander?
+
+## Current run · item 1 microphone diagnosis
+Working tree at start was clean except pre-existing untracked `.vscode/` and `screenshots/`. HEAD was d073f98, matching the supplied checkpoint. The app enables the WebRTC component with no ICE servers and requests microphone capture in its browser iframe. Prior headless Chromium returned `NotSupportedError` for `getUserMedia`. The runtime container has no attached ALSA device nodes visible in its device namespace, while the host has ALSA capture devices. This points to headless/container device exposure rather than a Python transcription exception. It does not establish that Rajeev's physical microphone or regular browser works.
+
+Added an in-app status that checks browser API support, enumerated audio inputs and permission. It gives separate guidance for unsupported context, no input, denied permission and other capture errors. Audio capture remains local. Python compilation passed. The manual browser result still must be checked on the user's machine. Physical microphone status: Unverified.
+
+Manual check: launch the app, enable Use live local microphone, allow microphone access for 127.0.0.1, choose the real input and press START. Confirm partial words appear while speaking, pause for final text, edit it, and submit. If the status reports an error, follow its browser/device instructions and record the exact displayed error.
+
+Learning questions: Which process owns browser microphone permission? How can container device access differ from host access? Why can simulated frames not verify a physical microphone?
