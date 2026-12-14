@@ -124,3 +124,8 @@ Learning questions: What exact content reaches the provider? What failure can a 
 Existing uploads are already appended to the same persistent corpus with per-document chunk IDs and source/page metadata. Duplicate SHA-256 detection and document removal are implemented. Replaced the multi-select that implied no selection semantics with an explicit “All documents” default and optional single-file search. Both typed and voice paths use the shared active scope. Targeted store and routing tests passed. Running browser verification of the selector remains pending.
 
 Learning questions: Which store operation prevents duplicate chunks? Why default to all documents? How do chunk IDs preserve source identity?
+
+## Current user task · false-refusal guard
+Ran the full suite first: 47 tests passed before edits. Tightened extractive recovery so it only returns a sentence when every meaningful question term appears in that sentence after simple word-form normalization. Added the NASA-salary regression. The related NASA definition no longer triggers an answer to salary, while the page-13 definition and empty-evidence refusal regressions pass. Targeted routing suite: 13 passed. This conservative rule may decline valid paraphrases.
+
+Learning questions: Why is topical similarity insufficient? Which morphology does this small normalizer handle? Why prefer a safe refusal on an uncovered question?

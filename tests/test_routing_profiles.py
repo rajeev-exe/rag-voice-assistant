@@ -27,6 +27,15 @@ class RoutingTests(unittest.TestCase):
         text,trace=answer('What is the price of a museum ticket?',[])
         self.assertEqual(text,'I could not find sufficient evidence in the selected documents.')
         self.assertTrue(trace['fallback'])
+
+    @patch('axiom.routing.requests.post')
+    @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'false'}, clear=True)
+    def test_related_evidence_does_not_answer_unsupported_salary(self, post):
+        post.return_value=Mock(status_code=200,
+            json=lambda:{'choices':[{'message':{'content':'I could not find sufficient evidence in the selected documents.'}}]})
+        hits=[(Chunk('1','nasa.pdf',13,'NASA defines systems engineering as a methodical, multi-disciplinary approach for design and retirement of a system.'),0.9)]
+        text,_=answer('What is the salary of a NASA systems engineer?',hits)
+        self.assertEqual(text,'I could not find sufficient evidence in the selected documents.')
     @patch('axiom.routing.requests.post')
     @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'false','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy'}, clear=True)
     def test_disabled_external_never_transmits(self, post):

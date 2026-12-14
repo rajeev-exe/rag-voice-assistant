@@ -10,6 +10,22 @@ from .excerpts import excerpts, terms
 
 EVIDENCE_ONLY = 'Evidence-only mode. Read the retrieved passages below.'
 
+def _answer_terms(text):
+    words = terms(text)
+    normalized = set()
+    for word in words:
+        if word.endswith('ies') and len(word) > 4:
+            word = word[:-3] + 'y'
+        elif word.endswith('ing') and len(word) > 5:
+            word = word[:-3]
+        elif word.endswith('ed') and len(word) > 4:
+            word = word[:-2] + 'e'
+        elif word.endswith('s') and len(word) > 4:
+            word = word[:-1]
+        normalized.add(word)
+    return normalized
+
+
 def answer(question, hits):
     trace = {'requested_provider': 'groq', 'actual_provider': None, 'actual_model': None, 'attempts': [], 'fallback': True}
     if not hits: return REFUSAL, trace
@@ -39,11 +55,11 @@ def answer(question, hits):
             data=response.json()
             text=data['choices'][0]['message']['content'] or ''
             if text.strip() == REFUSAL:
-                query_terms = terms(question)
+                query_terms = _answer_terms(question)
                 for index, passage in enumerate(evidence, 1):
                     sentences = excerpts(question, passage['text'])
                     supported = [sentence for sentence in sentences
-                                 if len(query_terms & terms(sentence)) >= min(2, len(query_terms))]
+                                 if query_terms and query_terms <= _answer_terms(sentence)]
                     if supported and query_terms:
                         text = supported[0] + f' [S{index}]'
                         break
