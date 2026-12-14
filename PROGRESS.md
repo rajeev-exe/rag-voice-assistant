@@ -154,3 +154,6 @@ Learning questions: Which source score is used? Why require a cited generated an
 Added an opening greeting that reports actual indexed document count, plus Clear conversation and End session actions. Conversation remains in Streamlit session state and retains the existing follow-up heuristic. Compilation and full 51-test suite passed. Browser verification of these controls and spoken state guidance is pending. Session companion is Partial.
 
 Learning questions: What should persist when a conversation is cleared? Which library state can be reported accurately? What does the follow-up heuristic remember?
+
+## Current user task · browser verification follow-up
+Attempted to verify the new single-page document selector and NASA question in Chromium against localhost:8501. The server health endpoint returned `ok`, but the rendered document contained only Streamlit's skip-to-content text and the selector did not appear. This browser check failed and is not counted as verification. The server log showed only the existing `st.components.v1.html` deprecation notices. Restart the app and inspect browser console/server logs before treating the page as Working. Items 1 and 2 browser verification remain pending.
