@@ -66,6 +66,9 @@ h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>''', unsafe_allow_html=True)
+startup=st.empty()
+if 'workspace' not in st.session_state:
+    startup.info('Opening the local knowledge library…')
 store=Store()
 mode=os.getenv('RAG_BRIDGE_MODE','all')
 read_only=os.getenv('RAG_BRIDGE_READ_ONLY','0') == '1'
@@ -84,6 +87,7 @@ requested=st.query_params.get('workspace')
 if requested in all_pages: st.session_state.workspace=requested
 page=st.session_state.workspace
 docs=store.documents()
+startup.empty()
 active_index=pages.index(page) if page in pages else -1
 active_class=lambda name: ' active' if page==name else ''
 nav_html=f'''<nav class="bridge-nav" aria-label="Primary workspace navigation" style="--active-index:{active_index}">
@@ -125,7 +129,7 @@ def perform_query(question):
     st.session_state.messages.append({'role':'user','text':query})
     started=time.perf_counter()
     scope=st.session_state.active_scope or None
-    with st.status('Searching your knowledge…',expanded=False) as status:
+    with st.status('Searching your knowledge…',expanded=True) as status:
         hits=[(c, score) for c, score in retrieve(retrieval_query,scope) if excerpts(retrieval_query,c.text)][:3]
         retrieval_ms=(time.perf_counter()-started)*1000
         st.write(f'Found {len(hits)} passages.')
@@ -187,6 +191,7 @@ if page=='Knowledge Studio':
                     else: stage.info(f"Indexed {event['chunks']} segments from {file.name}.")
                 try:
                     size,overlap=PROFILES[profile]
+                    stage.info(f'Reading {file.name}…')
                     doc=store.add(file.name,file.getvalue(),size=size,overlap=overlap,profile=profile,on_progress=on_progress)
                     total_chunks+=doc['chunks']; completed+=1
                 except Exception as exc:

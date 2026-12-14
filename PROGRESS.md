@@ -19,3 +19,6 @@ Learning questions: Why checkpoint local changes? Why isolate test indexes? Why 
 Display at most three passages with query-term matches, extract up to three matching sentences, retain raw text in expanders and report routing fallback reasons. A lexical gate can miss paraphrases. Fixed word windows respect page boundaries. Header removal and structure-aware chunk comparison remain open. Baseline tests passed (38). Live synthetic provider probe succeeded on Groq.
 
 Learning questions: What does a valid citation prove? Which paraphrases can lexical filtering miss? Why preserve raw chunks?
+
+## P2 partial
+Show startup library access, file reads and expanded question status. Visual verification pending. Learning questions: Can startup finish before a repaint? Why count completed pages? When does the embedding model load?
