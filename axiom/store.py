@@ -71,6 +71,8 @@ class Store:
 
     def add(self, name, content, category='General', description='', size=180, overlap=35, on_progress=None, profile=None):
         name = Path(name).name
+        if name.casefold() in {'rag_test_sheet_do_not_upload.pdf', 'test_set.jsonl'}:
+            raise ValueError('Evaluation materials must stay outside the knowledge index')
         if Path(name).suffix.lower() not in ALLOWED: raise ValueError('Supported formats: PDF, TXT, MD')
         if not content or len(content) > MAX_BYTES: raise ValueError('File is empty or exceeds 25 MiB')
         if not 0 <= overlap < size <= 2000: raise ValueError('Require 0 <= overlap < size <= 2000')

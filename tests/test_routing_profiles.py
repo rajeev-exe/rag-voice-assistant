@@ -53,7 +53,7 @@ class RoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'example.txt'; p.write_text('alpha beta gamma',encoding='utf-8'); events=[]
             chunks=ingest(p,size=2,overlap=1,on_progress=events.append)
-            self.assertEqual(events,[{'stage':'extraction','page':1,'total_pages':1,'chunks':0}, {'stage':'chunking','page':1,'total_pages':1,'chunks':2}])
+            self.assertEqual(events,[{'stage':'extraction','page':1,'total_pages':1,'chunks':0}, {'stage':'chunking','page':1,'total_pages':1,'chunks':2,'sample':'beta gamma'}])
             self.assertEqual(len(chunks),2)
     def test_environment_precedence(self):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'GROQ_MODEL':'existing'},clear=True):

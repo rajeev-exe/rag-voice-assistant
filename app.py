@@ -10,7 +10,9 @@ import streamlit as st
 import streamlit.components.v1 as components
 from axiom.config import PROFILES, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks
-from axiom.excerpts import excerpts
+from axiom.excerpts import excerpts, terms
+import html
+import re
 from axiom.routing import answer, fallback_reason
 from axiom.store import Store
 from axiom.voice import speech_controls, transcribe_audio
@@ -135,6 +137,11 @@ def perform_query(question):
         stages={}
         candidates=retrieve(retrieval_query,scope,stages)
         cosine=stages.pop('cosines',{})
+        if cosine:
+            ranked_at=time.perf_counter()
+            query_terms=terms(retrieval_query)
+            candidates.sort(key=lambda hit:-len(query_terms & terms(hit[0].text)))
+            stages['Local rerank ms']=round((time.perf_counter()-ranked_at)*1000,2)
         hits=[(c, score) for c,score in candidates
               if excerpts(retrieval_query,c.text) and cosine.get(c.id,1) >= 0.677][:3]
         retrieval_ms=(time.perf_counter()-started)*1000
@@ -160,7 +167,7 @@ def render_message(message, message_key):
             st.caption(('Evidence only' if trace['fallback'] else f"{trace['actual_provider']} · {trace['actual_model']}")+' · citation IDs do not prove factual support')
         if message.get('evidence'):
             if trace and trace['fallback']:
-                st.info(fallback_reason(trace))
+                st.caption(fallback_reason(trace))
             for i,(source,pg,text,score) in enumerate(message['evidence'],1):
                 st.markdown(f'**[S{i}] {source} · physical page {pg}**')
                 matches=trace.get('match',[])
@@ -169,9 +176,21 @@ def render_message(message, message_key):
                     label='Strong' if matches[i-1]>=0.741 else 'Partial'
                     st.progress(score_pct,text=f'{label} · match score {score_pct}%')
                 for sentence in excerpts(message.get('question',''),text):
-                    st.text(sentence)
+                    query_terms=terms(message.get('question',''))
+                    words=re.split(r'(\w+(?:-\w+)*)',sentence)
+                    highlighted=''.join(f'<strong>{html.escape(w)}</strong>' if w.casefold() in query_terms else html.escape(w) for w in words)
+                    st.markdown(f'<p>{highlighted}</p>',unsafe_allow_html=True)
                 with st.expander('Show full chunk'):
                     st.text(text)
+            if len({row[0] for row in message['evidence']})>1:
+                with st.expander("Compare source wording"):
+                    cols=st.columns(len(message['evidence']))
+                    for i,(source,pg,text,_) in enumerate(message['evidence']):
+                        cols[i].caption(f'[S{i+1}] {source} · page {pg}')
+                        cols[i].text(' '.join(excerpts(message.get('question',''),text)))
+            with st.expander('Retrieval journey'):
+                st.write(trace.get('stages',{}))
+                st.caption(f"Selected {len(message['evidence'])} chunks · answer {trace['generation_ms']:.1f} ms")
             st.feedback("thumbs",key=f"rating-{message_key}-{message.get('question','')}")
             export=message['text']+'\n\nSources\n'+'\n\n'.join(f'[S{i}] {source} — physical page {pg}\n{text}' for i,(source,pg,text,_) in enumerate(message['evidence'],1))
             st.download_button('Download answer and sources',export,file_name='rag-bridge-answer.txt',mime='text/plain',key=f'export-{message_key}')
@@ -192,7 +211,8 @@ if page=='Knowledge Studio':
         uploads=st.file_uploader('Drop documents here or browse files',type=['pdf','txt','md'],accept_multiple_files=True,help='PDF, TXT and Markdown · 25 MiB maximum per file.')
         profile=st.select_slider('Processing intensity',options=list(PROFILES),value='Medium',help='Higher intensity uses smaller segments and can take longer. Accuracy is not guaranteed.')
         st.caption('Profiles apply to newly uploaded documents. Existing indexes are not silently changed.')
-        if st.button('Prepare knowledge',type='primary',disabled=not uploads):
+        if st.button('Retry ingestion' if st.session_state.get('ingest_failed') else 'Prepare knowledge',type='primary',disabled=not uploads):
+            st.session_state.ingest_failed=False
             start=time.perf_counter(); total_chunks=0; completed=0
             stage=st.empty(); progress=st.progress(0, text='Preparing documents')
             for file in uploads:
@@ -201,6 +221,8 @@ if page=='Knowledge Studio':
                         done=event['page']; total=event['total_pages']; elapsed=time.perf_counter()-start
                         remaining=(elapsed/done*(total-done)) if done>=3 else None
                         eta=f' · estimated {remaining:.0f}s remaining for current document' if remaining is not None and len(uploads)==1 else ''
+                        if event.get('sample') and (done<=3 or done==total or done%25==0):
+                            stage.text(f"Chunk {event['chunks']} · {event['sample']}")
                         stage_name = 'Extracted' if event['stage']=='extraction' else 'Chunked'
                         progress.progress(done/total,text=f"{stage_name}: {file.name} · page {done}/{total} · {event['chunks']} segments · {elapsed:.1f}s elapsed{eta}")
                     else: stage.info(f"Indexed {event['chunks']} segments from {file.name}.")
@@ -210,6 +232,7 @@ if page=='Knowledge Studio':
                     doc=store.add(file.name,file.getvalue(),size=size,overlap=overlap,profile=profile,on_progress=on_progress)
                     total_chunks+=doc['chunks']; completed+=1
                 except Exception as exc:
+                    st.session_state.ingest_failed=True
                     st.error(f'{file.name}: {type(exc).__name__}: {exc}')
             if completed:
                 get_retriever.clear()
@@ -244,6 +267,10 @@ elif page=='AI Assistant':
     st.markdown('<div class="bridge-kicker">02 / AI ASSISTANT</div>',unsafe_allow_html=True)
     st.header('What would you like to understand?')
     scope_selector()
+    if not enabled('ALLOW_EXTERNAL_INFERENCE') or not any(
+        enabled('ALLOW_'+provider) and os.getenv(provider+'_API_KEY') for provider in ('GROQ','OPENROUTER')
+    ):
+        st.info(fallback_reason({'attempts':[]}))
     if not st.session_state.messages:
         st.caption('Ask about the documents in your knowledge library. Answers and sources appear here.')
     for i,message in enumerate(st.session_state.messages): render_message(message,i)

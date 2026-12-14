@@ -9,6 +9,7 @@ def terms(text):
 
 
 def excerpts(question, text):
+    text = re.sub(r"^\d+\s+.{0,100}?NASA SYSTEMS ENGINEERING HANDBOOK\s+", "", text)
     cleaned = re.sub(r"(?<=[a-z])-\s+(?=[a-z])", "", text)
     cleaned = re.sub(r"[¹²³⁴⁵⁶⁷⁸⁹]+(?=\s|$)", "", cleaned)
     cleaned = " ".join(cleaned.split())

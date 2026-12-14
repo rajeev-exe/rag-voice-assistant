@@ -51,7 +51,8 @@ def ingest(path, size=180, overlap=35, on_progress=None):
         for i, part in enumerate(chunk_text(text, size=size, overlap=overlap)):
             chunks.append(Chunk(f"{digest}:{page}:{i}", path.name, page, part))
         if on_progress:
-            on_progress({'stage':'chunking', 'page':page, 'total_pages':total, 'chunks':len(chunks)})
+            on_progress({'stage':'chunking', 'page':page, 'total_pages':total, 'chunks':len(chunks),
+                         'sample':chunks[-1].text[:180] if chunks and chunks[-1].page==page else ''})
     return chunks
 
 
