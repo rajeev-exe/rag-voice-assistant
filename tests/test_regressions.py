@@ -6,6 +6,11 @@ from axiom.core import Chunk, Retriever
 from axiom.store import Store
 
 class RegressionTests(unittest.TestCase):
+    def test_conflicting_documents_are_both_retrievable(self):
+        chunks=[Chunk('a:1:0','a.txt',1,'Breakfast is free.'), Chunk('b:1:0','b.txt',1,'Breakfast costs ten.')]
+        hits=Retriever(chunks).search('breakfast',k=5)
+        self.assertEqual({chunk.source for chunk,_ in hits},{'a.txt','b.txt'})
+        # Retrieval alone does not identify or resolve contradictions.
     def test_scope_before_top_k(self):
         chunks = [Chunk('aaaaaaaaaaaaaaaa:1:0','a',1,'alpha') for _ in range(20)]
         chunks += [Chunk('bbbbbbbbbbbbbbbb:1:0','b',1,'alpha beta')]

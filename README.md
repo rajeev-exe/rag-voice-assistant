@@ -2,6 +2,10 @@
 
 Your Knowledge. Connected. Conversational. Developed with Rajeev Gandhi as a CPU-first, local single-user prototype. NASA is a demonstration corpus; the same ingestion code accepts other PDF, TXT and Markdown documents. This is not a production SaaS system.
 
+## Getting started and learning
+
+Start with [the guided Reading Studio](reader/00_START_HERE.md). The Developer Observatory also provides an allowlisted in-app Reader; the files are documentation and are never automatically ingested into the knowledge base.
+
 ## Start locally
 
 ```sh

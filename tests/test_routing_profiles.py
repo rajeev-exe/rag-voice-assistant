@@ -35,6 +35,17 @@ class RoutingTests(unittest.TestCase):
         text,trace=answer('question',self.hits)
         self.assertEqual(text,'Answer [S1]'); self.assertEqual(trace['actual_model'],'provider/actual:free')
         self.assertEqual(post.call_args.kwargs['json']['provider']['max_price'],{'prompt':0,'completion':0})
+    @patch('axiom.routing.requests.post')
+    @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'true','OPENROUTER_API_KEY':'dummy'}, clear=True)
+    def test_authorized_fallback_after_rate_limit(self, post):
+        response=Mock(); response.status_code=429
+        first=Mock(); first.raise_for_status.side_effect=requests.HTTPError(response=response)
+        second=Mock(json=lambda: {'model':'test:free','choices':[{'message':{'content':'Answer [S1]'}}]})
+        post.side_effect=[first,second]
+        text,trace=answer('question',self.hits)
+        self.assertEqual(text,'Answer [S1]')
+        self.assertEqual(trace['actual_provider'],'openrouter')
+        self.assertEqual(trace['attempts'][0]['error'],'http_429')
     def test_profiles_are_valid_and_differ(self):
         self.assertEqual(len(set(PROFILES.values())),4)
         for size,overlap in PROFILES.values(): self.assertTrue(0 <= overlap < size)
@@ -42,7 +53,7 @@ class RoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'example.txt'; p.write_text('alpha beta gamma',encoding='utf-8'); events=[]
             chunks=ingest(p,size=2,overlap=1,on_progress=events.append)
-            self.assertEqual(events,[{'stage':'extraction','page':1,'total_pages':1,'chunks':2}])
+            self.assertEqual(events,[{'stage':'extraction','page':1,'total_pages':1,'chunks':0}, {'stage':'chunking','page':1,'total_pages':1,'chunks':2}])
             self.assertEqual(len(chunks),2)
     def test_environment_precedence(self):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'GROQ_MODEL':'existing'},clear=True):

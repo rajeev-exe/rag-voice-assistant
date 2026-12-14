@@ -13,42 +13,93 @@ from axiom.core import Dense, Retriever, load_chunks
 from axiom.routing import answer
 from axiom.store import Store
 from axiom.voice import speech_controls, transcribe_audio
+from axiom.reader import FILES as READER_FILES, read_document
+from axiom.inspection import shared_boundary, chunk_length_histogram
 
 load_env()
 st.set_page_config(page_title='RAG Bridge — Voice Assistant', page_icon='◈', layout='wide')
 st.markdown('''<style>
-.stApp{background:#101012;color:#f4f4f5} [data-testid="stHeader"]{background:#101012}
-.block-container{max-width:1180px;padding-top:1.4rem;padding-bottom:4rem}
+.stApp{background:radial-gradient(circle at 50% -20%,#2b211d 0,#101012 42%,#101012 100%);color:#f4f4f5}
+[data-testid="stHeader"],#MainMenu,footer{visibility:hidden;height:0}
+.block-container{max-width:1180px;padding-top:6.8rem;padding-bottom:5rem}
 h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
-[data-testid="stSidebar"]{background:#18181b} [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"]{border-color:#343438;border-radius:16px;background:#18181b}
-.stButton>button[kind="primary"],.stDownloadButton>button{background:#ff7133;border:0;color:#101012;border-radius:12px;font-weight:650}
-.stButton>button{border-radius:12px;border-color:#343438} [data-testid="stFileUploader"]{background:#18181b;border:1px dashed #705044;padding:18px;border-radius:18px}
-[data-testid="stChatMessage"]{background:#18181b;border:1px solid #2f2f33;border-radius:18px}
-[data-testid="stSegmentedControl"] button[aria-checked="true"]{color:#ff934f;border-color:#ff7133}
+[data-testid="stSidebar"]{background:#18181b}
+[data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{border-color:#343438;border-radius:18px;background:rgba(24,24,27,.86);box-shadow:0 16px 42px #00000024}
+.stButton>button,.stDownloadButton>button{border-radius:12px;border-color:#343438;background:#1d1d21;color:#f4f4f5;transition:transform .18s,border-color .18s,background .18s}
+.stButton>button:hover{transform:translateY(-1px);border-color:#ff7133}
+.stButton>button[kind="primary"],.stDownloadButton>button{background:#ff7133;border:0;color:#101012;font-weight:700;box-shadow:0 8px 26px #ff713329}
+[data-testid="stFileUploader"]{background:rgba(24,24,27,.72);border:1px dashed #705044;padding:28px;border-radius:22px}
+[data-testid="stChatMessage"]{background:rgba(24,24,27,.88);border:1px solid #2f2f33;border-radius:18px}
+[data-testid="stChatInput"] textarea{border-radius:18px!important;border-color:#343438!important;background:#18181b!important}
+[data-testid="stFileUploaderDropzone"]{background:#18181b!important;border-color:#705044!important;color:#f4f4f5!important}
+[data-testid="stFileUploaderDropzoneInstructions"]{color:#a1a1aa!important}
+[data-testid="stFileUploaderDropzone"] button{background:#ff7133!important;border:0!important;color:#101012!important}
+.bridge-nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1000;width:min(1120px,calc(100vw - 32px));height:66px;display:grid;grid-template-columns:210px 1fr 210px;align-items:center;padding:7px 10px 7px 17px;border:1px solid #ffffff14;border-radius:18px;background:rgba(24,24,27,.82);box-shadow:0 16px 50px #00000055;backdrop-filter:blur(22px)}
+.bridge-brand,.bridge-nav a{color:#f4f4f5;text-decoration:none}
+.bridge-brand{display:flex;align-items:center;gap:9px;font-weight:750;letter-spacing:-.025em}
+.bridge-brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#ff7133;color:#101012;font-size:.9rem}
+.bridge-links{position:relative;height:52px;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;border-radius:14px;background:#10101266}
+.bridge-link{position:relative;z-index:2;display:grid;place-items:center;height:52px;color:#a1a1aa;font-size:.84rem;font-weight:650;transition:color .18s}
+.bridge-link:hover,.bridge-link.active{color:#f4f4f5}
+.bridge-indicator{position:absolute;z-index:1;left:0;bottom:5px;width:33.333%;height:2px;border-radius:2px;background:#ff7133;transform:translateX(calc(var(--active-index)*100%));transition:transform .32s cubic-bezier(.22,.8,.2,1)}
+.bridge-meta{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.bridge-ready{color:#a1a1aa;font-size:.72rem;white-space:nowrap}
+.bridge-ready b{color:#34d399;font-weight:650}
+.bridge-observatory{display:grid;place-items:center;width:38px;height:38px;border:1px solid #343438;border-radius:12px;color:#a1a1aa!important;font-size:1rem}
+.bridge-observatory.active{color:#ff934f!important;border-color:#ff7133}
+.bridge-mobile-observatory{display:none!important}
 .bridge-kicker{color:#ff934f;font-size:.72rem;letter-spacing:.19em;font-weight:700;text-transform:uppercase}
-.bridge-title{font-size:clamp(2.2rem,5vw,4rem);font-weight:750;letter-spacing:-.055em;line-height:1.07;color:#f4f4f5}
-.bridge-orb{width:140px;height:140px;margin:22px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc391,#ff7133 35%,#8d2c16 68%,#251713);box-shadow:0 0 55px #ff71334a}
-@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.bridge-title{font-size:clamp(2.35rem,5vw,4.25rem);font-weight:750;letter-spacing:-.06em;line-height:1.04;color:#f4f4f5}
+.bridge-subtitle{max-width:720px;color:#a1a1aa;font-size:1.05rem;line-height:1.65}
+.bridge-card{padding:22px;border:1px solid #343438;border-radius:20px;background:rgba(24,24,27,.72);box-shadow:0 18px 48px #00000022}
+.bridge-orb{width:150px;height:150px;margin:28px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffc391,#ff7133 35%,#8d2c16 68%,#251713);box-shadow:0 0 65px #ff713347;animation:bridge-breathe 3.4s ease-in-out infinite}
+@keyframes bridge-breathe{50%{transform:scale(1.035);box-shadow:0 0 82px #ff713355}}
+@media(max-width:760px){
+ .block-container{padding-top:7.6rem}
+ .bridge-nav{top:10px;width:calc(100vw - 20px);grid-template-columns:1fr;height:auto;padding:8px}
+ .bridge-brand,.bridge-meta{display:none}
+ .bridge-links{height:48px;grid-template-columns:repeat(4,1fr)}
+ .bridge-mobile-observatory{display:grid!important}
+ .bridge-indicator{width:25%}
+ .bridge-link{height:48px;font-size:.74rem}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>''', unsafe_allow_html=True)
 store=Store()
 mode=os.getenv('RAG_BRIDGE_MODE','all')
 read_only=os.getenv('RAG_BRIDGE_READ_ONLY','0') == '1'
 pages=['Knowledge Studio','AI Assistant','Voice Intelligence']
+all_pages=pages+['Developer Observatory']
 initial={'ingest':'Knowledge Studio','query':'AI Assistant','voice':'Voice Intelligence','all':'Knowledge Studio'}.get(mode,'Knowledge Studio')
 if 'workspace' not in st.session_state: st.session_state.workspace=initial
 if 'messages' not in st.session_state: st.session_state.messages=[]
 if 'active_scope' not in st.session_state: st.session_state.active_scope=[]
 
-def switch_to(name): st.session_state.workspace=name
+def switch_to(name):
+    st.session_state.workspace=name
+    st.query_params['workspace']=name
 
-left,right=st.columns([4,1],vertical_alignment='center')
-with left:
-    st.markdown('<span class="bridge-kicker">◈ RAG BRIDGE — VOICE ASSISTANT</span>',unsafe_allow_html=True)
-    st.caption('Your Knowledge. Connected. Conversational.')
-with right:
-    docs=store.documents()
-    st.caption(f"● {'Knowledge ready' if docs else 'No knowledge yet'} · {len(docs)} documents")
-page=st.segmented_control('Workspace',pages,key='workspace',label_visibility='collapsed') or initial
+requested=st.query_params.get('workspace')
+if requested in all_pages: st.session_state.workspace=requested
+page=st.session_state.workspace
+docs=store.documents()
+active_index=pages.index(page) if page in pages else -1
+active_class=lambda name: ' active' if page==name else ''
+nav_html=f'''<nav class="bridge-nav" aria-label="Primary workspace navigation" style="--active-index:{active_index}">
+<a class="bridge-brand" href="?workspace=Knowledge%20Studio" target="_top" aria-label="RAG Bridge Knowledge Studio">
+<span class="bridge-brand-mark">◈</span><span>RAG Bridge</span></a>
+<div class="bridge-links">
+<span class="bridge-indicator" aria-hidden="true"></span>
+<a class="bridge-link{active_class('Knowledge Studio')}" href="?workspace=Knowledge%20Studio" target="_top">Knowledge Studio</a>
+<a class="bridge-link{active_class('AI Assistant')}" href="?workspace=AI%20Assistant" target="_top">AI Assistant</a>
+<a class="bridge-link{active_class('Voice Intelligence')}" href="?workspace=Voice%20Intelligence" target="_top">Voice Intelligence</a>
+<a class="bridge-link bridge-mobile-observatory{active_class('Developer Observatory')}" href="?workspace=Developer%20Observatory" target="_top" aria-label="Developer Observatory">Observatory</a>
+</div>
+<div class="bridge-meta">
+<span class="bridge-ready"><b>●</b> {'Knowledge ready' if docs else 'System ready'} · {len(docs)} docs</span>
+<a class="bridge-observatory{active_class('Developer Observatory')}" href="?workspace=Developer%20Observatory" target="_top" aria-label="Developer Observatory" title="Developer Observatory">⌘</a>
+</div></nav>'''
+st.markdown(nav_html,unsafe_allow_html=True)
 root=store.root if store.version() else Path('data/index') if Path('data/index/chunks.json').exists() else Path('data/demo_index')
 
 @st.cache_resource(max_entries=2)
@@ -87,7 +138,7 @@ def perform_query(question):
     st.session_state.messages=st.session_state.messages[-20:]
     st.session_state.last_trace=trace
 
-def render_message(message):
+def render_message(message, message_key):
     with st.chat_message(message['role']):
         st.write(message['text'])
         trace=message.get('trace')
@@ -98,6 +149,8 @@ def render_message(message):
                 for i,(source,pg,text,score) in enumerate(message['evidence'],1):
                     st.markdown(f'**[S{i}] {source} · physical page {pg}**')
                     st.text(text)
+            export=message['text']+'\n\nSources\n'+'\n\n'.join(f'[S{i}] {source} — physical page {pg}\n{text}' for i,(source,pg,text,_) in enumerate(message['evidence'],1))
+            st.download_button('Download answer and sources',export,file_name='rag-bridge-answer.txt',mime='text/plain',key=f'export-{message_key}')
 
 def scope_selector():
     docs=store.documents() if root==store.root else []
@@ -120,11 +173,12 @@ if page=='Knowledge Studio':
             stage=st.empty(); progress=st.progress(0, text='Preparing documents')
             for file in uploads:
                 def on_progress(event):
-                    if event['stage']=='extraction':
+                    if event['stage'] in ('extraction','chunking'):
                         done=event['page']; total=event['total_pages']; elapsed=time.perf_counter()-start
                         remaining=(elapsed/done*(total-done)) if done>=3 else None
                         eta=f' · estimated {remaining:.0f}s remaining for current document' if remaining is not None and len(uploads)==1 else ''
-                        progress.progress(done/total,text=f"{file.name} · page {done}/{total} · {event['chunks']} segments{eta}")
+                        stage_name = 'Extracted' if event['stage']=='extraction' else 'Chunked'
+                        progress.progress(done/total,text=f"{stage_name}: {file.name} · page {done}/{total} · {event['chunks']} segments · {elapsed:.1f}s elapsed{eta}")
                     else: stage.info(f"Indexed {event['chunks']} segments from {file.name}.")
                 try:
                     size,overlap=PROFILES[profile]
@@ -137,7 +191,7 @@ if page=='Knowledge Studio':
                 with st.spinner('Building local semantic representations…'):
                     try:
                         def embedding_progress(event):
-                            progress.progress(event['completed']/event['total'], text=f"Semantic representations · {event['completed']}/{event['total']} segments")
+                            progress.progress(event['completed']/event['total'], text=f"Embedding · {event['completed']}/{event['total']} segments · {time.perf_counter()-start:.1f}s elapsed")
                         count,dimensions=store.build_vectors(on_progress=embedding_progress)
                         st.success(f'Your knowledge is ready. {completed} documents · {total_chunks} new segments · {time.perf_counter()-start:.1f}s · {count} vectors ({dimensions} dimensions).')
                     except Exception as exc:
@@ -167,7 +221,7 @@ elif page=='AI Assistant':
     scope_selector()
     if not st.session_state.messages:
         st.caption('Ask about the documents in your knowledge library. Answers and sources appear here.')
-    for message in st.session_state.messages: render_message(message)
+    for i,message in enumerate(st.session_state.messages): render_message(message,i)
     question=st.chat_input('Ask anything about your knowledge base...',max_chars=2000)
     if question:
         try: perform_query(question); st.rerun()
@@ -176,6 +230,8 @@ elif page=='AI Assistant':
     if a.button('New conversation'): st.session_state.messages=[]; st.rerun()
     b.button('◉  Voice conversation',on_click=switch_to,args=('Voice Intelligence',))
 
+elif page=='Developer Observatory':
+    pass
 else:
     st.markdown('<div class="bridge-kicker">03 / VOICE INTELLIGENCE</div>',unsafe_allow_html=True)
     st.header('A conversation with your knowledge.')
@@ -202,17 +258,68 @@ else:
     if st.session_state.messages:
         last=next((m for m in reversed(st.session_state.messages) if m['role']=='assistant'),None)
         if last:
-            render_message(last)
+            render_message(last,'voice')
             spoken=last['text'] if not last['trace']['fallback'] else 'Evidence was found. Please read the retrieved passages on screen.'
             components.html(speech_controls(spoken),height=60)
             st.caption('Play and stop use your browser’s speech synthesis. Browser support and voice processing vary.')
 
-with st.expander('◌  Developer Observatory'):
+if page=='Developer Observatory':
+    st.markdown('<div class="bridge-kicker">DEVELOPER OBSERVATORY</div>',unsafe_allow_html=True)
+    st.header('Technical observability')
     st.caption('Local prototype · no authentication or tenant isolation · source IDs do not prove factual support')
     a,b,c=st.columns(3)
     a.metric('Documents',len(store.documents())); b.metric('Segments',len(store.chunks())); c.metric('Peak process RSS',f'{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024:.0f} MiB')
     st.write({'embedding':'BAAI/bge-small-en-v1.5','dimensions':384,'semantic_index':'present' if model_ready() else 'not built','external_inference':'authorized' if enabled('ALLOW_EXTERNAL_INFERENCE') else 'disabled','groq_key':'configured' if os.getenv('GROQ_API_KEY') else 'not configured','openrouter_key':'configured' if os.getenv('OPENROUTER_API_KEY') else 'not configured'})
     if st.session_state.get('last_trace'): st.json(st.session_state.last_trace)
+    with st.expander('Compare retrieval modes'):
+        comparison_query=st.text_input('Question for retrieval comparison',max_chars=500)
+        if st.button('Compare rankings',disabled=not comparison_query.strip()):
+            try:
+                use_dense=model_ready()
+                version=store.version() if root==store.root else (root/'chunks.json').stat().st_mtime_ns
+                engine=get_retriever(str(root),version,use_dense)
+                modes=['bm25']+(['dense','hybrid'] if use_dense else [])
+                columns=st.columns(len(modes))
+                for column,retrieval_mode in zip(columns,modes):
+                    start=time.perf_counter()
+                    hits=engine.search(comparison_query,retrieval_mode,k=5,document_ids=st.session_state.active_scope or None)
+                    column.markdown(f'**{retrieval_mode.upper()}** · {(time.perf_counter()-start)*1000:.1f} ms')
+                    for rank,(chunk,score) in enumerate(hits,1):
+                        column.caption(f'{rank}. {chunk.source} · page {chunk.page} · score {score:.4f}')
+                if not use_dense: st.info('Build the semantic index to compare dense and hybrid modes.')
+                st.caption('Raw scores are ranking signals, not percentages or accuracy.')
+            except Exception as exc: st.error(f'Comparison failed ({type(exc).__name__}).')
+    with st.expander('Chunk explorer'):
+        chunks=store.chunks()
+        if chunks:
+            available_sources=sorted({c.source for c in chunks})
+            source=st.selectbox('Document',available_sources)
+            selected=[c for c in chunks if c.source==source]
+            lengths=[len(c.text.split()) for c in selected]
+            st.caption(f'{len(selected)} chunks · {len({c.page for c in selected})} pages with chunks · mean {sum(lengths)/len(lengths):.1f} words · section labels unavailable')
+            import pandas as pd
+            histogram=chunk_length_histogram(selected)
+            st.bar_chart(pd.DataFrame({'chunk length (words)':list(histogram), 'chunks':list(histogram.values())}).set_index('chunk length (words)'))
+            index=st.number_input('Chunk',min_value=1,max_value=len(selected),value=1,step=1)-1
+            chunk=selected[index]
+            st.caption(f'{chunk.source} · physical page {chunk.page} · ID {chunk.id} · {len(chunk.text.split())} words')
+            previous=selected[index-1] if index and selected[index-1].page==chunk.page else None
+            overlap,rest=shared_boundary(previous.text,chunk.text) if previous else ('',chunk.text)
+            if overlap:
+                st.caption(f'Shared boundary with previous chunk · {len(overlap.split())} words')
+                st.code(overlap,language=None)
+            st.text(rest)
+        else: st.info('Index a document to inspect chunks.')
+    with st.expander('Reading Studio'):
+        st.caption('Select an allowlisted learning document. For clickable relative links, open reader/ in VS Code.')
+        if 'reader_index' not in st.session_state: st.session_state.reader_index=0
+        def select_reader(offset):
+            st.session_state.reader_index=max(0,min(len(READER_FILES)-1,st.session_state.reader_index+offset))
+        st.selectbox('Reading document', range(len(READER_FILES)), format_func=lambda i: READER_FILES[i], key='reader_index')
+        a,b=st.columns(2)
+        a.button('Previous',on_click=select_reader,args=(-1,),disabled=st.session_state.reader_index==0)
+        b.button('Next',on_click=select_reader,args=(1,),disabled=st.session_state.reader_index==len(READER_FILES)-1)
+        st.markdown(read_document(READER_FILES[st.session_state.reader_index]))
     results=Path('eval/latest_results.json')
     if results.exists():
         with st.expander('Exploratory retrieval evaluation'):

@@ -58,3 +58,27 @@ See `docs/PROJECT_DEMO_SCRIPT.md` for the two-minute explanation and three-minut
 The new primary interface has Knowledge Studio, AI Assistant and Voice Intelligence; the former interface is retained as `legacy_app.py`. Added processing profiles, actual extraction/embedding callbacks, opt-in Groq/OpenRouter routing, local `.env` configuration, a recorded-audio workflow, and source cards. Browser play/stop code exists but has not been executed in a real browser. Live interim transcription, a real audio-reactive orb, streaming, complete agentic retrieval and provider integration remain unverified or unimplemented. UI styling and accessibility have not undergone visual review.
 
 The isolated NASA ingestion and new exploratory retrieval measurements are recorded in HANDOFF.md and `eval/session_voice_ui_results.json`. No screenshots or recording were captured because no browser automation or browser executable was available. See `docs/API_SETUP.md` and `docs/HOW_RAG_BRIDGE_WORKS.md` for current configuration and code behavior. The `run.py test-providers` command uses synthetic evidence only after explicit authorization.
+
+## Reading Studio verification update
+
+The current corpus contains one NASA document, 734 chunks and a rebuilt 734 × 384 vector matrix. This rebuild took 99.3 seconds and peaked at 478.4 MiB process RSS; it is not a total-system memory measurement. The new exploratory 20-question evaluation is in `eval/session_current_nasa.json`. Thirty-eight unit tests passed; all workspace health endpoints returned HTTP 200. Reader navigation and an evidence-only query were checked through Streamlit AppTest.
+
+The requested Lakeview resort source, restricted answer sheet and JSONL test set were not present; no resort or planted-instruction evaluation was performed. Real browser microphone, live provider generation, supported-answer quality and refusal remain unverified. Browser screenshots already present in the workspace predate this session and were not produced or verified by this work. Calibrated match scores, contradiction handling, live audio waveform and interim voice recognition remain missing.
+
+### Feature status for the current session
+
+| Feature | Status | Evidence or limitation |
+|---|---|---|
+| Local PDF/TXT/Markdown ingestion and page/chunk progress | Implemented | Unit tests and prior isolated NASA run; current 734-chunk corpus retained |
+| Semantic and hybrid retrieval | Implemented | Rebuilt 734 × 384 vectors and ran exploratory retrieval evaluation |
+| Reader and chunk inspector | Implemented | Allowlist, link checks, Streamlit AppTest and exact-boundary unit tests |
+| Retrieval-mode comparison and source export | Implemented | UI code; AppTest verified the export control exists, not a browser download |
+| Hosted generation and fallback | Partial | Mocked fallback passed; no configured credentials, no live request |
+| Recorded voice and browser playback | Unverified | UI and adapters exist; no real microphone, transcription or playback test |
+| Evidence sufficiency and contradiction handling | Missing | Raw rankings and citations cannot establish factual support; conflicting passages can both be retrieved |
+| Calibrated match percentage, reranker and embedding map | Missing | No calibrated labels or evidence to justify thresholds or improvements |
+| Live interim transcription, reactive waveform, voice interruption | Missing | No verified implementation |
+| Lakeview 38-question and planted-instruction evaluation | Missing | Required files were absent; no resort tests were performed |
+| Enterprise authentication and tenant isolation | Missing | Not implemented |
+
+The current session's tests pass: 38 unit tests, four launcher HTTP health checks, allowlisted Reader links and AppTest navigation. Real browser/microphone and generation tests remain outstanding.
