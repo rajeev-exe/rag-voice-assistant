@@ -4,13 +4,17 @@ import os
 import resource
 import time
 from pathlib import Path
+import streamlit as st
+st.set_page_config(page_title='RAG Bridge — Voice Assistant', page_icon='◈', layout='wide')
+startup=st.empty()
+if 'workspace' not in st.session_state:
+    startup.info('Loading RAG Bridge · opening the local workspace…')
 import numpy as np
 import requests
-import streamlit as st
 import streamlit.components.v1 as components
 from axiom.config import PROFILES, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks
-from axiom.excerpts import excerpts, terms
+from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
 from axiom.routing import answer, fallback_reason
@@ -20,7 +24,6 @@ from axiom.reader import FILES as READER_FILES, read_document
 from axiom.inspection import shared_boundary, chunk_length_histogram
 
 load_env()
-st.set_page_config(page_title='RAG Bridge — Voice Assistant', page_icon='◈', layout='wide')
 st.markdown('''<style>
 .stApp{background:radial-gradient(circle at 50% -20%,#18273e 0,#101012 42%,#101012 100%);color:#f4f4f5}
 [data-testid="stHeader"],#MainMenu,footer{visibility:hidden;height:0}
@@ -70,9 +73,6 @@ h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
 @supports(backdrop-filter:blur(12px)){[data-testid="stChatMessage"],.bridge-card{background:rgba(22,32,49,.76);backdrop-filter:blur(12px)}}
 a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2px}
 </style>''', unsafe_allow_html=True)
-startup=st.empty()
-if 'workspace' not in st.session_state:
-    startup.info('Opening the local knowledge library…')
 store=Store()
 mode=os.getenv('RAG_BRIDGE_MODE','all')
 read_only=os.getenv('RAG_BRIDGE_READ_ONLY','0') == '1'
@@ -182,6 +182,13 @@ def render_message(message, message_key):
                     st.markdown(f'<p>{highlighted}</p>',unsafe_allow_html=True)
                 with st.expander('Show full chunk'):
                     st.text(text)
+            for left,left_text,right,right_text in numeric_disagreements(message.get('question',''),message['evidence']):
+                st.markdown('**Sources give different numbers**')
+                a,b=st.columns(2)
+                a.caption(f'[S{left}]')
+                a.text(left_text)
+                b.caption(f'[S{right}]')
+                b.text(right_text)
             if len({row[0] for row in message['evidence']})>1:
                 with st.expander("Compare source wording"):
                     cols=st.columns(len(message['evidence']))
@@ -190,6 +197,7 @@ def render_message(message, message_key):
                         cols[i].text(' '.join(excerpts(message.get('question',''),text)))
             with st.expander('Retrieval journey'):
                 st.write(trace.get('stages',{}))
+                st.button('Inspect embedding map',key=f'map-{message_key}',on_click=switch_to,args=('Developer Observatory',))
                 st.caption(f"Selected {len(message['evidence'])} chunks · answer {trace['generation_ms']:.1f} ms")
             st.feedback("thumbs",key=f"rating-{message_key}-{message.get('question','')}")
             export=message['text']+'\n\nSources\n'+'\n\n'.join(f'[S{i}] {source} — physical page {pg}\n{text}' for i,(source,pg,text,_) in enumerate(message['evidence'],1))
@@ -236,14 +244,14 @@ if page=='Knowledge Studio':
                     st.error(f'{file.name}: {type(exc).__name__}: {exc}')
             if completed:
                 get_retriever.clear()
-                with st.spinner('Building local semantic representations…'):
+                with st.spinner('Loading local embedding model and building vectors…'):
                     try:
                         def embedding_progress(event):
                             progress.progress(event['completed']/event['total'], text=f"Embedding · {event['completed']}/{event['total']} segments · {time.perf_counter()-start:.1f}s elapsed")
                         count,dimensions=store.build_vectors(on_progress=embedding_progress)
                         st.success(f'Your knowledge is ready. {completed} documents · {total_chunks} new segments · {time.perf_counter()-start:.1f}s · {count} vectors ({dimensions} dimensions).')
                     except Exception as exc:
-                        st.warning(f'Lexical search is ready. Semantic indexing failed ({type(exc).__name__}); retry from Developer Observatory.')
+                        st.info(f'Lexical search is ready. Semantic indexing failed ({type(exc).__name__}); retry from Developer Observatory.')
                 get_retriever.clear()
                 a,b=st.columns(2)
                 a.button('Ask your documents',on_click=switch_to,args=('AI Assistant',),type='primary')
@@ -299,22 +307,31 @@ else:
     sound=sound or upload
     if sound: st.audio(sound)
     if st.button('Transcribe recording'):
-        if not enabled('ALLOW_GROQ_AUDIO'): st.warning('Enable ALLOW_GROQ_AUDIO in .env after reviewing Groq data handling.')
-        elif not sound or not os.getenv('GROQ_API_KEY'): st.warning('Provide a recording and configure a Groq key.')
+        if not enabled('ALLOW_GROQ_AUDIO'): st.info('Enable ALLOW_GROQ_AUDIO in .env after reviewing Groq data handling.')
+        elif not sound or not os.getenv('GROQ_API_KEY'): st.info('Provide a recording and configure a Groq key.')
         else:
             try:
                 t=time.perf_counter(); st.session_state.transcript=transcribe_audio(sound.getvalue(),sound.name,sound.type,os.environ['GROQ_API_KEY'])
                 st.session_state.voice_ms=round((time.perf_counter()-t)*1000,1)
             except (requests.RequestException,ValueError,KeyError) as exc: st.error(f'Transcription failed ({type(exc).__name__}).')
     transcript=st.text_area('Transcript · editable',key='transcript',max_chars=2000)
-    if st.button('Ask your knowledge',type='primary',disabled=not transcript.strip()):
-        try: perform_query(transcript); st.rerun()
+    confirmed=True
+    if st.session_state.get('confirm_speech'):
+        confirmed=st.checkbox('I reviewed and corrected the unclear transcript.')
+    if st.button('Ask your knowledge',type='primary',disabled=not transcript.strip() or not confirmed):
+        try:
+            perform_query(transcript)
+            st.session_state.confirm_speech=False
+            st.rerun()
         except Exception as exc: st.error(f'Search failed ({type(exc).__name__}).')
     if st.session_state.messages:
         last=next((m for m in reversed(st.session_state.messages) if m['role']=='assistant'),None)
         if last:
             render_message(last,'voice')
-            spoken=last['text'] if not last['trace']['fallback'] else 'Evidence was found. Please read the retrieved passages on screen.'
+            spoken=last['text']
+            if last['trace']['fallback'] and last.get('evidence'):
+                spoken=' '.join(sentence for _,_,text,_ in last['evidence']
+                                for sentence in excerpts(last.get('question',''),text))
             components.html(speech_controls(spoken),height=145)
             st.caption('Playback requires an installed local English voice.')
 
@@ -379,8 +396,12 @@ if page=='Developer Observatory':
                 st.code(overlap,language=None)
             st.text(rest)
         else: st.info('Index a document to inspect chunks.')
-    with st.expander('Reading Studio'):
+    linked=st.query_params.get('reading')
+    with st.expander('Reading Studio',expanded=linked in READER_FILES):
         st.caption('Select an allowlisted learning document. For clickable relative links, open reader/ in VS Code.')
+        if linked in READER_FILES and linked!=st.session_state.get('last_reader_link'):
+            st.session_state.reader_index=READER_FILES.index(linked)
+            st.session_state.last_reader_link=linked
         if 'reader_index' not in st.session_state: st.session_state.reader_index=0
         def select_reader(offset):
             st.session_state.reader_index=max(0,min(len(READER_FILES)-1,st.session_state.reader_index+offset))
@@ -388,7 +409,10 @@ if page=='Developer Observatory':
         a,b=st.columns(2)
         a.button('Previous',on_click=select_reader,args=(-1,),disabled=st.session_state.reader_index==0)
         b.button('Next',on_click=select_reader,args=(1,),disabled=st.session_state.reader_index==len(READER_FILES)-1)
-        st.markdown(read_document(READER_FILES[st.session_state.reader_index]))
+        content=read_document(READER_FILES[st.session_state.reader_index])
+        for filename in READER_FILES:
+            content=content.replace(']('+filename+')','](?workspace=Developer%20Observatory&reading='+filename+')')
+        st.markdown(content)
     results=Path('eval/latest_results.json')
     if results.exists():
         with st.expander('Exploratory retrieval evaluation'):

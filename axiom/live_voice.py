@@ -26,7 +26,7 @@ def live_microphone():
                           audio_receiver_size=512)
     state = st.session_state.setdefault("speech_window", {
         "samples": np.empty(0, dtype=np.float32), "final": "", "partial": "",
-        "decoded": 0, "wave": [], "quiet": 0,
+        "decoded": 0, "wave": [], "quiet": 0, "unclear": False,
     })
 
     @st.fragment(run_every=0.8 if ctx.state.playing else None)
@@ -55,7 +55,10 @@ def live_microphone():
         finish = not ctx.state.playing or state["quiet"] >= 12000 or len(samples) >= 160000
         if len(samples) and (finish or len(samples)-state["decoded"] >= 16000):
             segments, _ = model.transcribe(samples, language="en", beam_size=1, vad_filter=True)
+            segments = list(segments)
             state["partial"] = " ".join(s.text.strip() for s in segments)
+            if finish and any(segment.avg_logprob < -1 for segment in segments):
+                state["unclear"] = True
             state["decoded"] = len(samples)
             if finish:
                 state["final"] = (state["final"]+" "+state["partial"]).strip()[-2000:]
@@ -65,6 +68,7 @@ def live_microphone():
         st.text(state["final"])
         st.caption(state["partial"])
         if st.button("Edit finished transcript", disabled=ctx.state.playing or not state["final"]):
+            st.session_state.confirm_speech = state["unclear"]
             st.session_state.pending_transcript = state["final"]
             del st.session_state["speech_window"]
             st.rerun()

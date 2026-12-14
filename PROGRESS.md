@@ -41,3 +41,7 @@ Learning questions: What does the held-out result establish? Why preserve tie or
 ## Phase 3
 Both authorized providers answered public probes. Synthetic injection and unavailable-information probes passed; conflicting breakfast times led to refusal. Isolated browser upload, embedding, query, fallback banner and source rendering succeeded. The PCA map rendered. A hot server retained an old retriever method after the API signature changed, causing a query TypeError. Restarting the local launcher restored the NASA query; verified expanded evidence and map in Chromium. Eleven real retrieval weak cases and dispositions are in reader/11_AI_EVALUATION_AND_TESTING.md. No resort or test-sheet data were indexed.
 Learning questions: Which candidate misses can reranking fix? What does a refusal on conflicting evidence leave unresolved? Why retest after restarting a hot server?
+
+## Scope and validation refinements
+Added local low-confidence transcript confirmation, evidence playback, limited conflicting-number comparison, in-app guide links and five excerpt/fixture regressions plus a numeric disagreement regression. A conflict is marked only for otherwise identically worded excerpts from distinct documents. General contradiction detection remains open.
+Learning questions: Which conflicts escape literal comparison? What happens without a local synthesis voice? Why validate a Reader link against an allowlist?

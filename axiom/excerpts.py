@@ -17,3 +17,19 @@ def excerpts(question, text):
     query = terms(question)
     ranked = sorted(enumerate(sentences), key=lambda pair: -len(query & terms(pair[1])))
     return [s for _, s in sorted([(i,s) for i,s in ranked if query & terms(s)][:3])]
+
+
+def numeric_disagreements(question, evidence):
+    """Find identically worded statements with different numeric literals across sources."""
+    patterns = {}
+    differences = []
+    for index,(source, _, text, _) in enumerate(evidence, 1):
+        for sentence in excerpts(question, text):
+            pattern, count = re.subn(r"\b\d+(?:\.\d+)?\b", "{value}", sentence.casefold())
+            if not count:
+                continue
+            for other, other_source, other_text in patterns.get(pattern, []):
+                if source != other_source and sentence.casefold() != other_text.casefold():
+                    differences.append((other, other_text, index, sentence))
+            patterns.setdefault(pattern, []).append((index, source, sentence))
+    return differences
