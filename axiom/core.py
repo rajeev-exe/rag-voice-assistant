@@ -1,6 +1,7 @@
 """PDF ingestion, lexical retrieval, optional semantic retrieval and rank fusion."""
 import hashlib
 import math
+from time import perf_counter
 import re
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -128,7 +129,7 @@ class Retriever:
         self.lexical = BM25(chunks)
         self.dense = dense
 
-    def search(self, query, mode="bm25", k=5, document_ids=None):
+    def search(self, query, mode="bm25", k=5, document_ids=None, diagnostics=None):
         if not query.strip():
             return []
         allowed = None if document_ids is None else {d[:16] for d in document_ids}
@@ -137,12 +138,23 @@ class Retriever:
         # Rank within scope before selecting candidates so filtering cannot hide relevant results.
         limit = len(self.chunks) if allowed is not None else max(k, 15)
         keep = lambda ranking: [(i, score) for i, score in ranking if allowed is None or self.chunks[i].id.split(":", 1)[0] in allowed][:max(k, 15)]
+        started = perf_counter()
         lexical = keep(self.lexical.search(query, limit))
+        if diagnostics is not None:
+            diagnostics["BM25 ms"] = round((perf_counter()-started)*1000, 2)
         if mode == "bm25":
             results = lexical
         elif mode in {"dense", "hybrid"} and self.dense is not None:
-            dense = keep(self.dense.search(query, limit))
+            started = perf_counter()
+            ranking = self.dense.search(query, len(self.chunks) if diagnostics is not None else limit)
+            dense = keep(ranking)
+            if diagnostics is not None:
+                diagnostics["Vector ms"] = round((perf_counter()-started)*1000, 2)
+                diagnostics["cosines"] = {self.chunks[i].id: score for i,score in ranking}
+            started = perf_counter()
             results = dense if mode == "dense" else fuse(lexical, dense)
+            if diagnostics is not None and mode == "hybrid":
+                diagnostics["Fusion ms"] = round((perf_counter()-started)*1000, 2)
         else:
             raise ValueError("Build/load the dense index first")
         return [(self.chunks[i], score) for i, score in results[:k]]

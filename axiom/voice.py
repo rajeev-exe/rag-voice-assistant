@@ -19,4 +19,29 @@ def transcribe_audio(content, filename, mime_type, api_key, timeout=60):
 def speech_controls(answer):
     # Encode as JavaScript data, including script-closing characters.
     text = json.dumps(answer).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
-    return '''<style>button{background:#17334a;color:#eef7ff;border:1px solid #3f7fa4;padding:8px;margin:4px;border-radius:5px}</style><button id="play">Play answer</button><button id="stop">Stop</button><span id="status"></span><script>const text = ''' + text + '''; const status=document.getElementById('status'); if (!('speechSynthesis' in window)) { status.textContent='Speech synthesis unavailable; read the text answer.'; } else { document.getElementById('play').onclick=()=>{speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text));}; document.getElementById('stop').onclick=()=>speechSynthesis.cancel(); }</script>'''
+    return """<style>body{color:white;font:15px system-ui}button,select{background:#19314b;color:white;border:1px solid #7698bb;padding:6px;margin:3px}#line{margin:6px}</style>
+<button id="play">Play / replay</button><button id="stop">Stop</button>
+<label>Speed <select id="speed"><option>0.8</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label>
+<div id="line" role="status"></div><script>const text = """ + text + """;
+const line=document.querySelector('#line');
+let sequence=0;
+function stop(){sequence++; speechSynthesis.cancel();line.textContent='';}
+document.querySelector('#stop').onclick=stop;
+document.querySelector('#play').onclick=()=>{
+ if(!window.speechSynthesis){line.textContent='Speech synthesis unavailable.';return;}
+ stop();const id=sequence;
+ const voice=speechSynthesis.getVoices().find(v=>v.localService && /^en/i.test(v.lang));
+ if(!voice){line.textContent='A local English voice is unavailable.';return;}
+ const sentences=text.match(/[^.!?]+[.!?]*|[.!?]+/g)||[text];
+ function next(i){
+  if(id!==sequence || i>=sentences.length)return;
+  const speech=new SpeechSynthesisUtterance(sentences[i]);speech.voice=voice;
+  speech.rate=Number(document.querySelector('#speed').value);
+  speech.onstart=()=>{line.textContent=sentences[i];};
+  speech.onend=()=>next(i+1);
+  speechSynthesis.speak(speech);
+ }
+ next(0);
+};
+if(window.speechSynthesis){speechSynthesis.getVoices();window.addEventListener('pagehide',stop);}
+</script>"""

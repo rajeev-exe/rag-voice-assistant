@@ -116,11 +116,11 @@ def get_retriever(path,version,use_dense):
     return Retriever(chunks,dense)
 
 def model_ready(): return store.vectors_valid() if root == store.root else (root/'vectors.npy').exists()
-def retrieve(question,scope):
+def retrieve(question,scope,diagnostics):
     use_dense=model_ready()
     version=store.version() if root==store.root else (root/'chunks.json').stat().st_mtime_ns
     retriever=get_retriever(str(root),version,use_dense)
-    return retriever.search(question,'hybrid' if use_dense else 'bm25',5,document_ids=scope)
+    return retriever.search(question,'hybrid' if use_dense else 'bm25',5,document_ids=scope,diagnostics=diagnostics)
 
 def perform_query(question):
     query=question.strip()[:2000]
@@ -132,14 +132,19 @@ def perform_query(question):
     started=time.perf_counter()
     scope=st.session_state.active_scope or None
     with st.status('Searching your knowledge…',expanded=True) as status:
-        hits=[(c, score) for c, score in retrieve(retrieval_query,scope) if excerpts(retrieval_query,c.text)][:3]
+        stages={}
+        candidates=retrieve(retrieval_query,scope,stages)
+        cosine=stages.pop('cosines',{})
+        hits=[(c, score) for c,score in candidates
+              if excerpts(retrieval_query,c.text) and cosine.get(c.id,1) >= 0.677][:3]
         retrieval_ms=(time.perf_counter()-started)*1000
         st.write(f'Found {len(hits)} passages.')
         status.update(label='Preparing your answer…',state='running')
         generated=time.perf_counter()
         # The prior user question is supplied only for explicit, short follow-ups.
         response,trace=answer(retrieval_query,hits)
-        trace.update({'retrieval_ms':round(retrieval_ms,1),'generation_ms':round((time.perf_counter()-generated)*1000,1), 'strategy':'hybrid' if model_ready() else 'BM25','passages':len(hits)})
+        trace.update({'stages':stages,'chunks':[c.id for c,_ in hits],
+                      'match':[cosine.get(c.id) for c,_ in hits],'retrieval_ms':round(retrieval_ms,1),'generation_ms':round((time.perf_counter()-generated)*1000,1), 'strategy':'hybrid' if model_ready() else 'BM25','passages':len(hits)})
         status.update(label='Search complete',state='complete')
     st.session_state.messages.append({'role':'assistant','text':response,'evidence':[(c.source,c.page,c.text,float(score)) for c,score in hits], 'trace':trace, 'question':retrieval_query})
     st.session_state.messages=st.session_state.messages[-20:]
@@ -149,6 +154,8 @@ def render_message(message, message_key):
     with st.chat_message(message['role']):
         st.write(message['text'])
         trace=message.get('trace')
+        if trace and not message.get('evidence'):
+            st.caption('Not Found · no passage met the evidence filter.')
         if trace:
             st.caption(('Evidence only' if trace['fallback'] else f"{trace['actual_provider']} · {trace['actual_model']}")+' · citation IDs do not prove factual support')
         if message.get('evidence'):
@@ -156,10 +163,16 @@ def render_message(message, message_key):
                 st.info(fallback_reason(trace))
             for i,(source,pg,text,score) in enumerate(message['evidence'],1):
                 st.markdown(f'**[S{i}] {source} · physical page {pg}**')
+                matches=trace.get('match',[])
+                if len(matches)>=i and matches[i-1] is not None:
+                    score_pct=min(100,max(0,round(matches[i-1]*100)))
+                    label='Strong' if matches[i-1]>=0.741 else 'Partial'
+                    st.progress(score_pct,text=f'{label} · match score {score_pct}%')
                 for sentence in excerpts(message.get('question',''),text):
                     st.text(sentence)
                 with st.expander('Show full chunk'):
                     st.text(text)
+            st.feedback("thumbs",key=f"rating-{message_key}-{message.get('question','')}")
             export=message['text']+'\n\nSources\n'+'\n\n'.join(f'[S{i}] {source} — physical page {pg}\n{text}' for i,(source,pg,text,_) in enumerate(message['evidence'],1))
             st.download_button('Download answer and sources',export,file_name='rag-bridge-answer.txt',mime='text/plain',key=f'export-{message_key}')
 
@@ -275,8 +288,8 @@ else:
         if last:
             render_message(last,'voice')
             spoken=last['text'] if not last['trace']['fallback'] else 'Evidence was found. Please read the retrieved passages on screen.'
-            components.html(speech_controls(spoken),height=60)
-            st.caption('Play and stop use your browser’s speech synthesis. Browser support and voice processing vary.')
+            components.html(speech_controls(spoken),height=145)
+            st.caption('Playback requires an installed local English voice.')
 
 if page=='Developer Observatory':
     st.markdown('<div class="bridge-kicker">DEVELOPER OBSERVATORY</div>',unsafe_allow_html=True)
@@ -304,6 +317,20 @@ if page=='Developer Observatory':
                 if not use_dense: st.info('Build the semantic index to compare dense and hybrid modes.')
                 st.caption('Raw scores are ranking signals, not percentages or accuracy.')
             except Exception as exc: st.error(f'Comparison failed ({type(exc).__name__}).')
+    with st.expander('Embedding map'):
+        if st.button('Project current vectors',disabled=not store.vectors_valid()):
+            import pandas as pd
+            chunks=store.chunks()
+            vectors=np.load(store.root/'vectors.npy',allow_pickle=False)
+            if len(chunks)==len(vectors) and len(chunks)>=2:
+                centered=vectors-vectors.mean(axis=0)
+                _,_,axes=np.linalg.svd(centered,full_matrices=False)
+                points=centered@axes[:2].T
+                used=set(st.session_state.get('last_trace',{}).get('chunks',[]))
+                frame=pd.DataFrame(points,columns=['PC1','PC2'])
+                frame['Source']=['Last answer' if c.id in used else 'Corpus' for c in chunks]
+                st.scatter_chart(frame,x='PC1',y='PC2',color='Source')
+            else: st.info('Two aligned chunk vectors are required.')
     with st.expander('Chunk explorer'):
         chunks=store.chunks()
         if chunks:
