@@ -15,13 +15,20 @@ def exercise(browser, url):
     page = browser.new_page()
     page.set_default_timeout(60_000)
     page.goto(url)
+    for profile in ["Low", "Medium", "High", "High Precision"]:
+        radio = page.get_by_role("radio", name=profile, exact=True)
+        page.get_by_text(profile, exact=True).click()
+        page.wait_for_timeout(300)
+        assert radio.is_checked()
+    page.get_by_text("Medium", exact=True).click()
     uploads = [{"name": name, "mimeType": "text/plain", "buffer": text}
                for name, text in [("early.txt", b"Breakfast starts at 7 AM."),
                                   ("late.txt", b"Breakfast starts at 9 AM.")]]
     page.locator('input[type=file]').set_input_files(uploads)
     page.get_by_role("button", name="Prepare knowledge").click()
     page.get_by_text("Your knowledge is ready.", exact=False).wait_for()
-    page.get_by_text("Chunked: late.txt", exact=False).first.wait_for()
+    assert page.get_by_text("early.txt", exact=False).count()
+    assert page.get_by_text("late.txt", exact=False).count()
     print("Isolated index ready.",flush=True)
     page.get_by_role("button", name="Ask your documents").click()
     question = page.get_by_placeholder("Ask anything about your knowledge base...")

@@ -3,6 +3,7 @@ import base64
 import json
 import os
 import resource
+import threading
 import time
 from pathlib import Path
 import streamlit as st
@@ -30,41 +31,41 @@ from axiom.inspection import shared_boundary, chunk_length_histogram
 
 load_env()
 st.markdown('''<style>
-.stApp{background:radial-gradient(circle at 50% -20%,#18273e 0,#101012 42%,#101012 100%);color:#f4f4f5}
+.stApp{background:radial-gradient(circle at 50% -20%,#3D281F 0,#101011 42%,#101011 100%);color:#F5F5F5}
 [data-testid="stHeader"],#MainMenu,footer{visibility:hidden;height:0}
 .block-container{max-width:1180px;padding-top:6.8rem;padding-bottom:5rem}
 h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
 [data-testid="stSidebar"]{background:#18181b}
 [data-testid="stExpander"],[data-testid="stVerticalBlockBorderWrapper"]{border-color:#343438;border-radius:18px;background:rgba(24,24,27,.86);box-shadow:0 16px 42px #00000024}
 .stButton>button,.stDownloadButton>button{border-radius:12px;border-color:#343438;background:#1d1d21;color:#f4f4f5;transition:transform .18s,border-color .18s,background .18s}
-.stButton>button:hover{transform:translateY(-1px);border-color:#82afff}
-.stButton>button[kind="primary"],.stDownloadButton>button{background:#82afff;border:0;color:#101012;font-weight:700;box-shadow:0 8px 26px #82afff29}
-[data-testid="stFileUploader"]{background:rgba(24,24,27,.72);border:1px dashed #475b79;padding:28px;border-radius:22px}
+.stButton>button:hover{transform:translateY(-1px);border-color:#FF7133}
+.stButton>button[kind="primary"],.stDownloadButton>button{background:#FF7133;border:0;color:#101011;font-weight:700;box-shadow:0 8px 26px #FF713329}
+[data-testid="stFileUploader"]{background:rgba(32,32,35,.72);border:1px dashed #343438;padding:28px;border-radius:22px}
 [data-testid="stChatMessage"]{background:rgba(24,24,27,.88);border:1px solid #2f2f33;border-radius:18px}
 [data-testid="stChatInput"] textarea{border-radius:18px!important;border-color:#343438!important;background:#18181b!important}
-[data-testid="stFileUploaderDropzone"]{background:#18181b!important;border-color:#475b79!important;color:#f4f4f5!important}
+[data-testid="stFileUploaderDropzone"]{background:#171719!important;border-color:#343438!important;color:#F5F5F5!important}
 [data-testid="stFileUploaderDropzoneInstructions"]{color:#a1a1aa!important}
-[data-testid="stFileUploaderDropzone"] button{background:#82afff!important;border:0!important;color:#101012!important}
+[data-testid="stFileUploaderDropzone"] button{background:#FF7133!important;border:0!important;color:#101011!important}
 .bridge-nav{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:1000;width:min(1120px,calc(100vw - 32px));height:66px;display:grid;grid-template-columns:210px 1fr 210px;align-items:center;padding:7px 10px 7px 17px;border:1px solid #ffffff14;border-radius:18px;background:rgba(24,24,27,.82);box-shadow:0 16px 50px #00000055;backdrop-filter:blur(22px)}
 .bridge-brand,.bridge-nav a{color:#f4f4f5;text-decoration:none}
 .bridge-brand{display:flex;align-items:center;gap:9px;font-weight:750;letter-spacing:-.025em}
-.bridge-brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#82afff;color:#101012;font-size:.9rem}
+.bridge-brand-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:#FF7133;color:#101011;font-size:.9rem}
 .bridge-links{position:relative;height:52px;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;border-radius:14px;background:#10101266}
 .bridge-link{position:relative;z-index:2;display:grid;place-items:center;height:52px;color:#a1a1aa;font-size:.84rem;font-weight:650;transition:color .18s}
 .bridge-link:hover,.bridge-link.active{color:#f4f4f5}
-.bridge-indicator{position:absolute;z-index:1;left:0;bottom:5px;width:33.333%;height:2px;border-radius:2px;background:#82afff;transform:translateX(calc(var(--active-index)*100%));transition:transform .32s cubic-bezier(.22,.8,.2,1)}
+.bridge-indicator{position:absolute;z-index:1;left:0;bottom:5px;width:33.333%;height:2px;border-radius:2px;background:#FF7133;transform:translateX(calc(var(--active-index)*100%));transition:transform .32s cubic-bezier(.22,.8,.2,1)}
 .bridge-meta{display:flex;justify-content:flex-end;align-items:center;gap:10px}
 .bridge-ready{color:#a1a1aa;font-size:.72rem;white-space:nowrap}
 .bridge-ready b{color:#34d399;font-weight:650}
 .bridge-observatory{display:grid;place-items:center;width:38px;height:38px;border:1px solid #343438;border-radius:12px;color:#a1a1aa!important;font-size:1rem}
-.bridge-observatory.active{color:#aac9ff!important;border-color:#82afff}
+.bridge-observatory.active{color:#FF9A62!important;border-color:#FF7133}
 .bridge-mobile-observatory{display:none!important}
-.bridge-kicker{color:#aac9ff;font-size:.72rem;letter-spacing:.19em;font-weight:700;text-transform:uppercase}
+.bridge-kicker{color:#FF9A62;font-size:.72rem;letter-spacing:.19em;font-weight:700;text-transform:uppercase}
 .bridge-title{font-size:clamp(2.35rem,5vw,4.25rem);font-weight:750;letter-spacing:-.06em;line-height:1.04;color:#f4f4f5}
 .bridge-subtitle{max-width:720px;color:#a1a1aa;font-size:1.05rem;line-height:1.65}
 .bridge-card{padding:22px;border:1px solid #343438;border-radius:20px;background:rgba(24,24,27,.72);box-shadow:0 18px 48px #00000022}
-.bridge-orb{width:150px;height:150px;margin:28px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cee1ff,#82afff 35%,#19416e 68%,#101f38);box-shadow:0 0 65px #82afff47;animation:bridge-breathe 3.4s ease-in-out infinite}
-@keyframes bridge-breathe{50%{transform:scale(1.035);box-shadow:0 0 82px #82afff55}}
+.bridge-orb{width:150px;height:150px;margin:28px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FF9A62,#FF7133 35%,#3D281F 68%,#171719);box-shadow:0 0 65px #FF713347;animation:bridge-breathe 3.4s ease-in-out infinite}
+@keyframes bridge-breathe{50%{transform:scale(1.035);box-shadow:0 0 82px #FF713355}}
 @media(max-width:760px){
  .block-container{padding-top:7.6rem}
  .bridge-nav{top:10px;width:calc(100vw - 20px);grid-template-columns:1fr;height:auto;padding:8px}
@@ -75,11 +76,11 @@ h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
  .bridge-link{height:48px;font-size:.74rem}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-@supports(backdrop-filter:blur(12px)){[data-testid="stChatMessage"],.bridge-card{background:rgba(22,32,49,.76);backdrop-filter:blur(12px)}}
+@supports(backdrop-filter:blur(12px)){[data-testid="stChatMessage"],.bridge-card{background:rgba(32,32,35,.76);backdrop-filter:blur(12px)}}
 @keyframes bridge-reveal{from{opacity:.1;transform:translateY(6px)}to{opacity:1;transform:none}}
-.bridge-step,.bridge-sample{animation:bridge-reveal .28s ease-out both;background:#192638;border:1px solid #3a506d;border-radius:10px;padding:8px 12px;margin:5px 0}
+.bridge-step,.bridge-sample{animation:bridge-reveal .28s ease-out both;background:#202023;border:1px solid #343438;border-radius:10px;padding:8px 12px;margin:5px 0}
 [data-testid="stProgress"] [role="progressbar"]>div{transition:width .25s ease}
-a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2px}
+a:focus-visible,button:focus-visible{outline:3px solid #FF9A62;outline-offset:2px}
 .bridge-nav{display:none!important}
 .block-container{max-width:920px;padding-top:2rem;padding-bottom:130px}
 [data-testid="stStatusWidget"]{display:none}
@@ -95,14 +96,142 @@ iframe[title^="axiom.voice_component"]{position:fixed!important;inset:0!importan
 store=Store()
 mode=os.getenv('RAG_BRIDGE_MODE','all')
 read_only=os.getenv('RAG_BRIDGE_READ_ONLY','0') == '1'
-pages=['RAG Assistant']
-all_pages=pages+['Developer Observatory']
-initial='RAG Assistant'
+pages=['Knowledge Studio','AI Assistant','Voice Intelligence']
+all_pages=pages+['Developer Observatory','RAG Assistant']
+initial='Knowledge Studio'
 if 'workspace' not in st.session_state: st.session_state.workspace=initial
 if 'messages' not in st.session_state: st.session_state.messages=[]
 if 'active_scope' not in st.session_state: st.session_state.active_scope=[]
 if 'voice_open' not in st.session_state: st.session_state.voice_open=False
 if 'voice_consent' not in st.session_state: st.session_state.voice_consent=False
+
+def ingestion_worker(files, profile, job):
+    started=job['started']
+    size,overlap=PROFILES[profile]
+    job['status']='running'
+
+    def progress(event):
+        elapsed=time.perf_counter()-started
+        job['elapsed']=elapsed
+        stage=event['stage']
+        job['stage']=stage
+        if stage in {'extraction','chunking'}:
+            done=event['page']
+            total=event['total_pages']
+            job.update(
+                current_document=event.get('document',''),
+                completed_pages=done,
+                total_pages=total,
+                chunks=event['chunks'],
+                sample=event.get('sample',''),
+            )
+            if stage=='extraction':
+                job['progress']=0.05+0.25*(done/total)
+            else:
+                job['progress']=0.30+0.20*(done/total)
+            if done>=3:
+                job['remaining']=elapsed/done*(total-done)
+            else:
+                job['remaining']=None
+        elif stage=='embedding':
+            completed=event['completed']
+            total=event['total']
+            job.update(
+                embedding_completed=completed,
+                embedding_total=total,
+                progress=0.50+0.45*(completed/total),
+            )
+            job['remaining']=elapsed/completed*(total-completed) if completed>=8 else None
+        elif stage=='indexing':
+            job.update(
+                embedding_completed=event['completed'],
+                embedding_total=event['total'],
+                progress=0.95,
+            )
+
+    try:
+        created=0
+        chunks=0
+        for file in files:
+            job['current_document']=file['name']
+            def document_progress(event):
+                event['document']=file['name']
+                progress(event)
+            doc=store.add(
+                file['name'],
+                file['bytes'],
+                size=size,
+                overlap=overlap,
+                profile=profile,
+                on_progress=document_progress,
+            )
+            created+=1
+            chunks+=doc['chunks']
+            job.update(completed_documents=created,chunks_created=chunks)
+        job['stage']='embedding'
+        count,dimensions=store.build_vectors(on_progress=progress)
+        job.update(
+            status='complete',
+            progress=1.0,
+            elapsed=time.perf_counter()-started,
+            remaining=None,
+            vectors=count,
+            dimensions=dimensions,
+        )
+    except Exception as exc:
+        job.update(status='error',error=f'{type(exc).__name__}: {exc}')
+
+@st.fragment(run_every=0.1)
+def render_ingestion_job():
+    job=st.session_state.get('ingestion_job')
+    if not job:
+        return
+    status=job['status']
+    if status=='running':
+        labels={
+            'extraction':'Extracting document text',
+            'chunking':'Breaking document into knowledge segments',
+            'embedding':'Creating local embeddings',
+            'indexing':'Persisting vector index',
+        }
+        label=labels.get(job.get('stage'),'Preparing documents')
+        st.progress(job.get('progress',0.0),text=label)
+        if job.get('current_document'):
+            st.caption(f"Current document · {job['current_document']}")
+        if job.get('stage') in {'extraction','chunking'}:
+            st.caption(
+                f"{job.get('completed_pages',0)}/{job.get('total_pages',0)} physical pages"
+                f" · {job.get('chunks',0)} segments"
+            )
+        elif job.get('stage')=='embedding':
+            st.caption(
+                f"{job.get('embedding_completed',0)}/{job.get('embedding_total',0)} embeddings"
+            )
+        if job.get('sample'):
+            st.code(job['sample'],language=None)
+        elapsed=job.get('elapsed',0.0)
+        remaining=job.get('remaining')
+        eta='Calculating remaining time...' if remaining is None else f'Estimated remaining: {remaining:.0f}s'
+        st.caption(f'Elapsed: {elapsed:.1f}s · {eta}')
+    elif status=='complete':
+        if not job.get('cache_cleared'):
+            get_retriever.clear()
+            job['cache_cleared']=True
+        st.success(
+            f"Your knowledge is ready. {job['completed_documents']} documents"
+            f" · {job['chunks_created']} segments"
+            f" · {job['elapsed']:.1f}s"
+            f" · {job['vectors']} vectors ({job['dimensions']} dimensions)."
+        )
+        a,b=st.columns(2)
+        if a.button('Ask your documents',type='primary'):
+            switch_to('AI Assistant')
+            st.rerun()
+        if b.button('Start a voice conversation'):
+            switch_to('Voice Intelligence')
+            st.rerun()
+    elif status=='error':
+        st.error(f"Ingestion failed: {job['error']}")
 
 def switch_to(name):
     st.session_state.workspace=name
@@ -115,6 +244,17 @@ docs=store.documents()
 startup.empty()
 st.markdown('',unsafe_allow_html=True)
 root=store.root if store.version() else Path('data/index') if Path('data/index/chunks.json').exists() else Path('data/demo_index')
+
+workspace_choice=st.radio(
+    'Workspace',
+    pages,
+    index=pages.index(page) if page in pages else 0,
+    horizontal=True,
+    label_visibility='collapsed',
+)
+if page in pages and workspace_choice!=page:
+    switch_to(workspace_choice)
+    st.rerun()
 
 @st.cache_resource(max_entries=2)
 def get_retriever(path,version,use_dense):
@@ -319,82 +459,64 @@ def handle_voice_action(action):
         st.rerun()
 
 if page=='Knowledge Studio':
-    st.markdown('<div class="bridge-kicker">RAG BRIDGE</div><div class="bridge-title">RAG Assistant</div>',unsafe_allow_html=True)
+    st.markdown(
+        '<div class="bridge-kicker">RAG BRIDGE · VOICE ASSISTANT</div>'
+        '<div class="bridge-title">Intelligence begins with your documents.</div>'
+        '<div class="bridge-subtitle">Upload your organization&apos;s documents and turn them into searchable, conversational knowledge.</div>',
+        unsafe_allow_html=True,
+    )
     st.markdown('<div id="library"></div>',unsafe_allow_html=True)
     st.subheader('Your documents')
     st.write("Add documents to your shared library, then ask questions below.")
     if read_only: st.info('This workspace is read-only.')
     else:
-        uploads=st.file_uploader('Drop documents here or browse files',type=['pdf','txt','md'],accept_multiple_files=True,help='PDF, TXT and Markdown · 25 MiB maximum per file.')
-        profile=st.select_slider('Processing intensity',options=list(PROFILES),value='Medium',help='Higher intensity uses smaller segments and can take longer. Accuracy is not guaranteed.')
+        uploads=st.file_uploader(
+            'Drop your documents here',
+            type=['pdf','txt','md'],
+            accept_multiple_files=True,
+            key='knowledge_uploads',
+            help='PDF, TXT and Markdown · 25 MiB maximum per file.',
+        )
+        profile=st.radio(
+            'Processing intensity',
+            options=list(PROFILES),
+            index=list(PROFILES).index(st.session_state.get('processing_profile','Medium')),
+            horizontal=True,
+            key='processing_profile',
+            help='Higher intensity uses smaller segments and can take longer. Accuracy is not guaranteed.',
+        )
         st.caption('Profiles apply to newly uploaded documents. Existing indexes are not silently changed.')
-        if st.button('Retry ingestion' if st.session_state.get('ingest_failed') else 'Prepare knowledge',type='primary',disabled=not uploads):
-            already_added=st.session_state.get('completed_uploads',set()) if st.session_state.get('ingest_failed') else set()
-            st.session_state.ingest_failed=False
-            start=time.perf_counter(); total_chunks=0; completed=0
-            stage=st.empty(); progress=st.progress(0, text='Preparing documents')
-            extraction=st.empty()
-            chunking=st.empty()
-            for file in uploads:
-                if file.file_id in already_added:
-                    continue
-                def on_progress(event):
-                    if event['stage'] in ('extraction','chunking'):
-                        done=event['page']; total=event['total_pages']; elapsed=time.perf_counter()-start
-                        remaining=(elapsed/done*(total-done)) if done>=3 else None
-                        eta=f' · estimated {remaining:.0f}s remaining for current document' if remaining is not None and len(uploads)==1 else ''
-                        if event.get('sample') and (done<=3 or done==total or done%25==0):
-                            stage.markdown(f"<div class='bridge-sample'><strong>Chunk {event['chunks']}</strong><p>{html.escape(event['sample'])}</p></div>",unsafe_allow_html=True)
-                        if event['stage']=='extraction':
-                            extraction.caption(f'Extracted: {file.name} · {done}/{total} physical pages')
-                        else:
-                            chunking.caption(f"Chunked: {file.name} · {event['chunks']} segments")
-                        stage_name = 'Extracted' if event['stage']=='extraction' else 'Chunked'
-                        progress.progress(done/total,text=f"{stage_name}: {file.name} · page {done}/{total} · {event['chunks']} segments · {elapsed:.1f}s elapsed{eta}")
-                    else: stage.info(f"Indexed {event['chunks']} segments from {file.name}.")
-                try:
-                    size,overlap=PROFILES[profile]
-                    stage.info(f'Reading {file.name}…')
-                    doc=store.add(file.name,file.getvalue(),size=size,overlap=overlap,profile=profile,on_progress=on_progress)
-                    already_added.add(file.file_id)
-                    total_chunks+=doc['chunks']; completed+=1
-                except Exception as exc:
-                    st.session_state.ingest_failed=True
-                    st.error(f'{file.name}: {type(exc).__name__}: {exc}')
-            st.session_state.completed_uploads=already_added if st.session_state.ingest_failed else set()
-            if completed:
-                get_retriever.clear()
-                with st.spinner('Loading local embedding model and building vectors…'):
-                    try:
-                        def embedding_progress(event):
-                            if event['stage']=='indexing':
-                                stage.info(f"Writing the local vector index · {event['completed']} vectors")
-                                return
-                            progress.progress(event['completed']/event['total'], text=f"Embedding · {event['completed']}/{event['total']} segments · {time.perf_counter()-start:.1f}s elapsed")
-                        count,dimensions=store.build_vectors(on_progress=embedding_progress)
-                        st.success(f'Your knowledge is ready. {completed} documents · {total_chunks} new segments · {time.perf_counter()-start:.1f}s · {count} vectors ({dimensions} dimensions).')
-                    except Exception as exc:
-                        st.session_state.vector_retry=True
-                        st.error(f'Lexical search is ready. Semantic indexing failed ({type(exc).__name__}).')
-                    else:
-                        st.session_state.vector_retry=False
-                get_retriever.clear()
-                a,b=st.columns(2)
-                a.button('Ask your documents',on_click=switch_to,args=('AI Assistant',),type='primary')
-                b.button('Start a voice conversation',on_click=switch_to,args=('Voice Intelligence',))
-            st.caption('Scanned pages, tables and diagrams may not be extracted correctly. Progress counts reflect actual extraction and embedding events.')
-        if st.session_state.get('vector_retry') and st.button('Retry semantic indexing'):
-            try:
-                with st.spinner('Rebuilding the local vector index…'):
-                    count,dimensions=store.build_vectors()
-                get_retriever.clear()
-                st.session_state.vector_retry=False
-                st.success(f'Index ready · {count} vectors of {dimensions} dimensions.')
-            except Exception as exc:
-                st.error(f'Indexing failed ({type(exc).__name__}).')
+        active_job=st.session_state.get('ingestion_job')
+        job_running=bool(active_job and active_job.get('status')=='running')
+        if st.button(
+            'Retry ingestion' if active_job and active_job.get('status')=='error' else 'Prepare knowledge',
+            type='primary',
+            disabled=not uploads or job_running,
+        ):
+            payload=[{'name':file.name,'bytes':file.getvalue(),'file_id':file.file_id} for file in uploads]
+            job={
+                'status':'running',
+                'started':time.perf_counter(),
+                'elapsed':0.0,
+                'progress':0.0,
+                'stage':'preparing',
+                'completed_documents':0,
+                'chunks_created':0,
+                'remaining':None,
+            }
+            st.session_state.ingestion_job=job
+            thread=threading.Thread(
+                target=ingestion_worker,
+                args=(payload,profile,job),
+                daemon=True,
+            )
+            thread.start()
+            st.rerun()
+        render_ingestion_job()
+        st.caption('Scanned pages, tables and diagrams may not be extracted correctly. Progress counts reflect actual extraction and embedding events.')
     st.divider(); st.subheader('Knowledge library')
     docs=store.documents()
-    if not docs: st.info('Your library is empty. Add a document to get started.')
+    if not docs: st.info('Your knowledge base is empty. Upload a document to get started.')
     for d in docs:
         with st.container(border=True):
             a,b=st.columns([5,1])

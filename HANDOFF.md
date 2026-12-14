@@ -48,3 +48,43 @@ Local source PDFs and generated knowledge are intentionally ignored by Git. Exis
 - Added 18 allowlisted `reader/` files and an in-app Reader, plus a chunk-size histogram, exact shared-boundary inspection, retrieval-mode comparison and answer/source export. Explicit extraction/chunk progress events are tested. No calibrated match percentages, relevance categories, factual-support checks, reranking, audio waveform, live transcription or contradiction detection were added.
 - The requested `Lakeview_Resort_Handbook_UPLOAD.pdf`, `RAG_Test_Sheet_DO_NOT_UPLOAD.pdf` and `test_set.jsonl` were absent. No resort data were ingested or test results invented. NASA/resort mixing and planted-instruction tests remain blocked. The local conflicting-document test verifies retrieval of both passages, not contradiction handling.
 - Existing uncommitted `app.py` edits and untracked screenshots predated this session and have been preserved. A pre-work empty checkpoint was created; avoid inadvertently staging the user's screenshots or unrelated app changes.
+
+## Product recovery session — 2026-12-14
+
+### Implemented and verified
+
+- Reproduced the upload failure in Chromium: the initial `RAG Assistant`
+  workspace hid the only upload branch.
+- Added Knowledge Studio, AI Assistant, and Voice Intelligence as primary
+  workspaces; Knowledge Studio is now the initial workspace.
+- Restored the actual file picker and stable uploader widget identity.
+- Exposed all four processing profiles as selectable radio controls.
+- Added a bounded background ingestion worker and polling fragment for actual
+  extraction/chunk/embedding events.
+- Reset the authorized customer knowledge store to empty.
+- Verified browser upload, index, grounded query, citation export, voice text
+  submission, and Reader navigation.
+- Verified a synthetic Meridian Engineering document in Chromium with Groq
+  `openai/gpt-oss-20b`; the answer cited `Ananya Rao` from `[S1]`.
+- Verified Chromium fake-device microphone capture, permission grant,
+  WebSocket 8502 connection, local fallback, and stop lifecycle.
+- Verified all 64 Python tests and duplicate-launch prevention.
+
+### Architecture decision
+
+The Streamlit frontend was retained. The P0 root cause was workspace routing and
+widget lifecycle, not an inability to invoke the Python RAG engine. A React/
+FastAPI migration was deferred because it would duplicate backend logic without
+resolving the verified failure.
+
+### Remaining external checks
+
+- Real microphone permission and actual audio-device behavior.
+- Real browser SpeechSynthesis playback.
+- Reliable live-stage screenshot capture; the browser capture was incomplete.
+- Full observatory/Reader redesign and React migration.
+
+### Final reset requirement
+
+Remove synthetic test data from the active store before handoff. The final
+customer application must start with 0 documents, 0 chunks, and no valid vectors.

@@ -12,6 +12,39 @@
 - Risks: filename collisions can make source references ambiguous; image-only pages need OCR; whole-file hashing and in-memory chunk storage grow with corpus size. PDF extraction quality requires manual sampling.
 - NASA systems engineering approach: express verifiable requirements, record design choices and risks, then verify components and validate end-to-end behavior against representative questions.
 
+## Product recovery milestone — 2026-12-14
+
+- Root cause: the initial `RAG Assistant` workspace excluded the only
+  `Knowledge Studio` upload branch. The workspace list also omitted the three
+  primary customer workspaces.
+- Decision: retain Streamlit for the working fallback. The failure was routing
+  and widget lifecycle, not a backend limitation. Defer React/FastAPI migration
+  until a verified capability gap requires it.
+- Decision: use a bounded daemon ingestion worker and a 100 ms fragment poll
+  instead of synchronous callback rendering. Never fabricate elapsed or
+  remaining-time values.
+- Decision: reset all active and fallback customer knowledge data, while
+  preserving source code, tests, virtual environment, credentials, docs,
+  evaluation reports, and synthetic test fixtures.
+
+### Learning questions
+
+1. Why can a source file contain a working upload widget while the browser has
+   no accessible upload control?
+2. How do Streamlit widget keys and session-state reruns affect file selection
+   and navigation?
+3. What evidence distinguishes browser microphone capture, relay connection,
+   and successful transcription?
+
+### P1 UI learning questions
+
+1. Which Streamlit capabilities are sufficient for a reliable upload and chat
+   workflow, and which require custom components?
+2. How should real ingestion events be transported without fabricated progress
+   or artificial delays?
+3. What tradeoff does retaining Streamlit introduce compared with a
+   React/TypeScript/FastAPI migration?
+
 ## Proposed next milestone
 
 Verify the lexical baseline against the NASA seed questions, inspect misses, and add meaningful retrieval tests before changing retrieval logic. Expand the evaluation set and validate page labels before treating results as representative.
