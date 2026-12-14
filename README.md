@@ -9,26 +9,18 @@ Build once with Node 22.12+ and start FastAPI from the repository root.
 ```sh
 .venv/bin/python -m pip install -r requirements.txt
 (cd frontend && npm ci && npm run build)
-.venv/bin/python -m uvicorn axiom.platform_api:app --host 127.0.0.1 --port 8510
+.venv/bin/python run.py all --port 8501
 ```
 
-Open http://127.0.0.1:8510. The React workspace shares the local document store with the earlier launcher. It adds SQLite conversations, an editable dictation composer and a separate voice conversation screen. See [verification and remaining acceptance tests](docs/NEXT_GENERATION_IMPLEMENTATION_REPORT.md).
+Open http://127.0.0.1:8501. Documents and conversations live in a private temporary backend runtime. Refresh preserves them. A backend restart opens an empty workspace. Local cleanup does not change external provider retention.
 
 ## Getting started and learning
 
 Start with [the guided Reading Studio](reader/00_START_HERE.md). The Developer Observatory also provides an allowlisted in-app Reader; the files are documentation and are never automatically ingested into the knowledge base.
 
-## Start the Streamlit fallback
+## Legacy development interface
 
-```sh
-cd ~/Documents/'Project current'/'RAG Model'
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python run.py doctor
-python run.py all
-```
-
-Open http://127.0.0.1:8501. Use `python run.py ingest`, `python run.py query`, or `python run.py voice` to open a focused workspace. `./start.sh` provides a menu. `--port 8502` changes the port. Only one process is needed for the full dashboard. `python run.py evaluate` compares retrieval modes on the local managed index using the exploratory NASA reference set; it does not evaluate generated answers. The original four-question baseline remains in `eval/session_results.json`.
+For the earlier persistent Streamlit workflow, run `.venv/bin/python -m streamlit run app.py --server.address 127.0.0.1 --server.port 8503`. The sections below describe the legacy workflow.
 
 Knowledge Studio accepts multiple PDF/TXT/Markdown files, creates a local `data/knowledge` index and provides a chunk explorer. Document removal changes the searchable index; it does not delete the original file. Files are held in memory during ingestion. Use the document selector to restrict search. BM25 document statistics are still computed across the full corpus. Extraction can omit or scramble tables, diagrams and scanned text. Page numbers refer to physical PDF pages. Editing the corpus invalidates vectors.
 

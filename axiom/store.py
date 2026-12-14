@@ -82,7 +82,7 @@ class Store:
             docs, existing = self.snapshot()
             if any(d['id'] == digest for d in docs): raise ValueError('Document already indexed')
             if any(d['id'][:16] == digest[:16] for d in docs): raise ValueError('Short document identifier collision')
-            with tempfile.TemporaryDirectory() as tmp:
+            with tempfile.TemporaryDirectory(dir=self.root) as tmp:
                 path = Path(tmp) / name
                 path.write_bytes(content)
                 chunks = ingest(path, size=size, overlap=overlap, on_progress=on_progress)

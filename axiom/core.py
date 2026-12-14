@@ -106,10 +106,10 @@ def normalize(matrix):
 class Dense:
     model_name = "BAAI/bge-small-en-v1.5"
 
-    def __init__(self, chunks, vectors=None, on_progress=None):
+    def __init__(self, chunks, vectors=None, on_progress=None, model=None):
         import numpy as np
         from fastembed import TextEmbedding
-        self.model = TextEmbedding(model_name=self.model_name, threads=2)
+        self.model = model if model is not None else TextEmbedding(model_name=self.model_name, threads=2)
         if vectors is None:
             vectors = []
             for vector in self.model.passage_embed([c.text for c in chunks], batch_size=8, parallel=None):

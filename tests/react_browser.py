@@ -17,45 +17,41 @@ def exercise(page, url):
     def shot(name):
         page.screenshot(path=str(folder / (name + ".png")))
     page.goto(url)
-    page.get_by_role("heading", name="Ask your knowledge base").wait_for()
-    shot("01_home")
-    page.get_by_role("button", name="Knowledge Studio").click()
-    shot("02_knowledge_studio")
-    for profile in ("Low", "Medium", "High", "High Precision"):
-        page.get_by_role("button", name=profile, exact=True).click()
-        page.get_by_label("Upload document").set_input_files({
-            "name":profile+".txt", "mimeType":"text/plain",
-            "buffer":f"The {profile} procedure requires verification by inspection.".encode()})
-        page.get_by_role("status").filter(has_text=profile+".txt ready").wait_for()
-        if profile=="Low":
-            shot("03_document_upload")
-    shot("05_knowledge_pulse")
-    page.get_by_role("button",name="Conversation",exact=True).click()
-    q = "What does the Medium procedure require?"
-    page.get_by_label("Question",exact=True).fill(q)
-    page.get_by_role("button",name="Send").click()
-    page.locator(".assistant").wait_for()
-    assert "verification by inspection" in page.locator(".assistant p").first.inner_text()
-    shot("06_chat_interface")
-    page.locator("summary").first.click()
-    shot("09_evidence_lens")
+    page.get_by_role("heading",name="What would you like to understand?").wait_for()
+    assert page.get_by_text("RAG Bridge",exact=True).is_visible()
+    assert page.get_by_role("radio").count()==0
+    for level in ["Low","Medium","High","High Precision","Medium"]:
+        page.get_by_role("button",name=level,exact=True).click()
+        assert page.get_by_role("slider").get_attribute("aria-valuetext")==level
+    with page.expect_file_chooser() as selected:
+        page.get_by_role("button",name="Attach document").click()
+    selected.value.set_files({"name":"Inspection handbook.txt","mimeType":"text/plain",
+        "buffer":b"Verification checks whether a result meets its specified requirements."})
+    page.get_by_role("status").filter(has_text="handbook.txt ready").wait_for(timeout=90000)
+    def ask(q):
+        page.get_by_label("Question",exact=True).fill(q)
+        page.get_by_role("button",name="Send",exact=True).click()
+    ask("Explain verification.")
+    page.locator(".assistant p").filter(has_text="specified requirements").wait_for()
+    shot("session_chat")
+    page.get_by_label("Source S1",exact=True).hover()
+    assert page.get_by_role("tooltip").is_visible()
+    page.get_by_label("Source S1",exact=True).click()
+    page.get_by_role("dialog").get_by_text("Physical page 1").wait_for()
+    shot("session_citation")
+    page.get_by_label("Close panel").click()
     page.reload()
-    page.get_by_role("button",name=q,exact=True).click()
     page.locator(".assistant").wait_for()
-    shot("07_conversation_history")
-    page.set_viewport_size({"width":390,"height":844})
-    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-    shot("18_mobile_layout")
-    page.get_by_role("button",name="Knowledge Studio").click()
-    page.once("dialog",lambda dialog:dialog.accept())
-    page.get_by_role("button",name="Remove Medium.txt").click()
-    page.get_by_role("button",name="Remove Medium.txt").wait_for(state="detached")
-    page.get_by_role("button",name=q,exact=True).click()
-    page.get_by_text("Source removed",exact=False).wait_for()
-    page.once("dialog",lambda dialog:dialog.accept())
-    page.get_by_role("button",name="Delete conversation").click()
-    page.get_by_role("heading",name="Ask your knowledge base").wait_for()
-    assert not page.get_by_role("button", name=q,exact=True).count()
+    page.get_by_role("button",name="New Chat").click()
+    assert page.locator(".assistant").count()==0
+    ask("What are the lunch prices?")
+    page.locator(".assistant p").filter(has_text="upload a document").wait_for()
+    assert page.locator(".chip").count()==0
+    page.get_by_role("button",name="Explain verification.",exact=True).click()
+    page.get_by_label("Source S1",exact=True).wait_for()
+    page.get_by_role("button",name="Reader",exact=True).click()
+    page.get_by_role("dialog").get_by_role("heading",name="Start here",exact=True).wait_for()
+    print("Unified workspace, upload, grounding, refusal, citations, refresh, new chat and reader passed")
 
 
 if __name__ == "__main__":
@@ -64,8 +60,8 @@ if __name__ == "__main__":
         port=sock.getsockname()[1]
         sock.close()
         url=f"http://127.0.0.1:{port}"
-        env={**os.environ,"RAG_LIBRARY":directory+"/knowledge","ALLOW_EXTERNAL_INFERENCE":"false"}
-        process=subprocess.Popen([sys.executable,"-m","uvicorn","axiom.platform_api:app","--port",str(port)],env=env)
+        env={**os.environ,"TMPDIR":directory,"FASTEMBED_CACHE_PATH":os.environ.get("FASTEMBED_CACHE_PATH","/tmp/fastembed_cache"),"ALLOW_EXTERNAL_INFERENCE":"false"}
+        process=subprocess.Popen([sys.executable,"run.py","all","--port",str(port)],env=env)
         try:
             for _ in range(80):
                 try:
@@ -77,6 +73,28 @@ if __name__ == "__main__":
                 browser=pw.chromium.launch(executable_path=os.getenv("CHROME_BIN","/opt/google/chrome/chrome"))
                 exercise(browser.new_page(),url)
                 browser.close()
+            import json
+            state=json.load(urlopen(url+"/api/health"))
+            subprocess.run([sys.executable,"run.py","all","--port",str(port)],env=env,check=True)
+            assert state==json.load(urlopen(url+"/api/health"))
+            runtime=Path(directory)/f"rag-bridge-{os.getuid()}"/state["runtime"]
+            assert (runtime/"conversations.sqlite").exists()
+            assert json.load(urlopen(url+"/api/diagnostics"))["retrieval"] == "Hybrid"
+            process.kill()
+            process.wait()
+            process=subprocess.Popen([sys.executable,"run.py","all","--port",str(port)],env=env)
+            for _ in range(100):
+                try:
+                    if json.load(urlopen(url+"/api/health"))["runtime"]!=state["runtime"]:break
+                except OSError:time.sleep(.1)
+            assert not runtime.exists()
+            assert json.load(urlopen(url+"/api/documents"))==json.load(urlopen(url+"/api/conversations"))==[]
+            second_runtime=runtime.parent/json.load(urlopen(url+"/api/health"))["runtime"]
+            process.terminate()
+            process.wait()
+            assert not second_runtime.exists()
+            print("Clean shutdown also removed its runtime")
+            print("Launcher reuse and crash restart with empty runtime passed")
         finally:
             process.terminate()
             process.wait()

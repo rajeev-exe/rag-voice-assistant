@@ -3,69 +3,86 @@ import asyncio
 import base64
 import json
 import os
-import sqlite3
+import resource
+from difflib import get_close_matches
 from queue import Queue, Empty, Full
 from threading import Thread
 import re
-from contextlib import contextmanager, suppress
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
-from pathlib import Path
 from uuid import uuid4
 
 import websockets
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile, WebSocket
+from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile, WebSocket
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.websockets import WebSocketDisconnect
 
 from .config import PROFILES, enabled, load_env
-from .core import BM25
+from .reader import FILES, read_document
+from .runtime import Runtime
+from .generate import REFUSAL
+from .session_search import SessionSearch
+from .session_history import SessionHistory
 from .dictation import cloud_setup, parse_cloud_message
 from .excerpts import excerpts, terms
-from .routing import generate_events
+from .routing import generate_events, _answer_terms
+from .voice import transcribe_audio, MAX_AUDIO_BYTES
 from .store import MAX_BYTES, Store
 
 load_env()
-store = Store(os.getenv("RAG_LIBRARY", "data/knowledge"))
-db = store.root.parent / "conversations.sqlite"
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app):
+    global store, history, search
+    runtime = Runtime()
+    store = Store(runtime.path / "knowledge")
+    search = SessionSearch(store)
+    history = SessionHistory(runtime.path / "conversations.sqlite").connect
+    try:
+        yield
+    finally:
+        with search.lock:
+            runtime.close()
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/api/reader")
+def chapters():
+    return FILES
+
+
+@app.get("/api/reader/{chapter}")
+def chapter_text(chapter: str):
+    if chapter not in FILES:
+        raise HTTPException(404)
+    return read_document(chapter)
+
+
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
 
 
 @app.middleware("http")
 async def origin_check(request, call_next):
+    runtime_id=request.headers.get("x-rag-runtime")
+    if runtime_id and runtime_id != store.root.parent.name:
+        return JSONResponse({"detail":"Session restarted"},status_code=409)
     if request.method not in {"GET", "HEAD"} and request.headers.get("origin") not in {
         None, str(request.base_url).rstrip("/")
     }:
         return JSONResponse({"detail": "Origin mismatch"}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
-@contextmanager
-def history():
-    db.touch(mode=0o600, exist_ok=True)
-    connection = sqlite3.connect(db)
-    connection.row_factory = sqlite3.Row
-    try:
-        with connection:
-            connection.execute("PRAGMA foreign_keys=ON")
-            connection.execute("CREATE TABLE IF NOT EXISTS chats(id TEXT PRIMARY KEY,title TEXT,updated TEXT,pinned INTEGER DEFAULT 0,created TEXT)")
-            columns = {r[1] for r in connection.execute("PRAGMA table_info(chats)")}
-            if "pinned" not in columns:
-                connection.execute("ALTER TABLE chats ADD COLUMN pinned INTEGER DEFAULT 0")
-            if "created" not in columns:
-                connection.execute("ALTER TABLE chats ADD COLUMN created TEXT")
-                connection.execute("UPDATE chats SET created=updated")
-            connection.execute("""CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY,chat TEXT REFERENCES chats(id)
-                ON DELETE CASCADE, role TEXT, text TEXT, modality TEXT, sources TEXT, model TEXT)""")
-            message_columns = {r[1] for r in connection.execute("PRAGMA table_info(messages)")}
-            for field in ("created", "provider"):
-                if field not in message_columns:
-                    connection.execute(f"ALTER TABLE messages ADD COLUMN {field} TEXT")
-            yield connection
-    finally:
-        connection.close()
+@app.get("/api/diagnostics")
+def diagnostics():
+    return {"backendPeakMiB":round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,1),
+            "retrieval":"Hybrid" if search.index.dense else "BM25", "warning":search.warning}
 
 
 def live_ready():
@@ -79,7 +96,23 @@ def live_ready():
 
 @app.get("/api/health")
 def health():
-    return {"readOnly": enabled("RAG_BRIDGE_READ_ONLY"), "liveConfigured": live_ready(), "profiles": list(PROFILES)}
+    return {"recorded":recorded_ready(),"application":"rag-bridge-session", "runtime":store.root.parent.name, "readOnly": enabled("RAG_BRIDGE_READ_ONLY"), "liveConfigured": live_ready(), "profiles": list(PROFILES)}
+
+
+def recorded_ready():
+    return all(enabled(flag) for flag in ("ALLOW_EXTERNAL_INFERENCE","ALLOW_GROQ_AUDIO","GENERATION_FREE_VERIFIED")) and bool(os.getenv("GROQ_API_KEY"))
+
+
+@app.post("/api/voice/recording")
+def transcribe_recording(file: UploadFile = File()):
+    if not recorded_ready():
+        raise HTTPException(403,"Recorded transcription is disabled")
+    try:
+        return {"text":transcribe_audio(file.file.read(MAX_AUDIO_BYTES+1),"recording",file.content_type,os.environ["GROQ_API_KEY"])}
+    except ValueError:
+        raise HTTPException(422,"Recording is empty, too large or could not be transcribed") from None
+    except Exception:
+        raise HTTPException(502,"Recorded transcription service unavailable") from None
 
 
 @app.get("/api/documents")
@@ -92,7 +125,9 @@ def remove_document(digest: str):
     if enabled("RAG_BRIDGE_READ_ONLY"):
         raise HTTPException(403, "Document library is read-only")
     try:
-        store.remove(digest)
+        with search.lock:
+            store.remove(digest)
+            search.refresh()
     except ValueError:
         raise HTTPException(404, "Document unavailable") from None
 
@@ -135,7 +170,11 @@ def upload_stream(file: UploadFile = File(), profile: str = Form()):
     def ingest_file():
         try:
             size, overlap = PROFILES[profile]
-            doc = store.add(name, data, size=size, overlap=overlap, profile=profile, on_progress=emit)
+            with search.lock:
+                doc = store.add(name, data, size=size, overlap=overlap, profile=profile, on_progress=emit)
+                search.refresh(emit)
+                if search.warning:
+                    emit({"stage":"warning","message":search.warning})
             emit({"stage":"ready","document":doc})
         except ValueError as exc:
             emit({"stage":"error","message":str(exc)})
@@ -163,10 +202,31 @@ def conversations(search: str = ""):
 @app.get("/api/conversations/{cid}")
 def messages(cid: str):
     with history() as con:
-        rows = con.execute("SELECT * FROM messages WHERE chat=? ORDER BY rowid", (cid,))
+        rows = con.execute("SELECT m.*, v.value AS feedback FROM messages m LEFT JOIN votes v ON v.message=m.id WHERE chat=? ORDER BY m.rowid", (cid,))
         available = {doc['id'][:16] for doc in store.documents()}
         return [{**row, "sources": [{**s, "available": s["id"].split(":")[0] in available}
                  for s in json.loads(row["sources"])]} for row in rows]
+
+
+@app.put("/api/messages/{mid}/feedback")
+def feedback(mid: str, value: int = Body(ge=-1,le=1)):
+    with history() as con:
+        if not con.execute("SELECT 1 FROM messages WHERE id=?", (mid,)).fetchone():
+            raise HTTPException(404)
+        con.execute("INSERT OR REPLACE INTO votes VALUES(?,?)", (mid,value))
+
+
+@app.put("/api/conversations/{cid}/scope")
+def set_scope(cid: str, document: str = Body(max_length=64)):
+    with history() as con:
+        con.execute("INSERT OR REPLACE INTO scopes VALUES(?,?)", (cid,document))
+
+
+@app.get("/api/conversations/{cid}/scope")
+def scope(cid: str):
+    with history() as con:
+        row=con.execute("SELECT document FROM scopes WHERE chat=?", (cid,)).fetchone()
+        return row[0] if row else ""
 
 
 class ChatChanges(BaseModel):
@@ -185,12 +245,15 @@ def edit_chat(cid: str, changes: ChatChanges):
 def delete(cid: str):
     with history() as con:
         con.execute("DELETE FROM chats WHERE id=?", (cid,))
+        con.execute("DELETE FROM scopes WHERE chat=?", (cid,))
 
 
 class Question(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
     conversation: str = Field(max_length=64)
     previous_question: str = Field(default="", max_length=2000)
+    scope: str = Field(default="", max_length=64)
+    retry: str | None = Field(default=None,max_length=64)
     voice: bool = False
     save: bool = True
 
@@ -209,19 +272,48 @@ def chat(q: Question):
 
 
 def chat_events(q, streaming=True):
-    chunks = store.chunks()
     query = q.text
-    if re.search(r"\b(it|those|that|these|they|them)\b", query, re.I) and q.previous_question:
+    followup = re.search(r"\b(it|those|that|these|they|them|simplify|simpler|elaborate|examples?)\b", query, re.I)
+    if followup and q.previous_question:
         query += " " + q.previous_question
-    hits = [(chunks[i], score) for i, score in BM25(chunks).search(query, 5)
-            if terms(query) & terms(chunks[i].text)]
-    sources = [dict(id=c.id, source=c.source, page=c.page, passage=c.text, available=True) for c, _ in hits]
+    greeting = re.fullmatch(r"(hi|hello|hey|thanks|thank you)[.! ]*", q.text.strip(), re.I)
+    summary = re.search(r"\b(summary|summari[sz]e|overview)\b", query, re.I)
+    hits,mode = ([], "none") if greeting else search.search(query,q.scope)
+    # Normalize only the retrieval copy using unambiguous near-matches in scoped passages.
+    vocabulary = set().union(*(terms(c.text) for c,_ in hits))
+    for word in terms(query) - vocabulary:
+        if len(word) >= 7 and word.isalpha():
+            matches = get_close_matches(word, vocabulary, n=2, cutoff=.89)
+            if len(matches) == 1:
+                query = re.sub(r"\b"+re.escape(word)+r"\b",matches[0],query,flags=re.I)
+    if not summary:
+        hits = [(c,score) for c,score in hits if _answer_terms(query) & _answer_terms(c.text+" "+c.source)]
     result, trace = "", {}
-    if enabled("GENERATION_FREE_VERIFIED"):
-        result, trace = yield from generate_events(query, hits, streaming=streaming)
-    if not trace.get("actual_provider"):
-        result = "\n\n".join(f"{s} [S{i}]" for i, (c, _) in enumerate(hits, 1)
-                             for s in excerpts(query, c.text)) or "I could not find supporting evidence."
+    if greeting:
+        hits = []
+        result = "How can I help you explore your documents?"
+    elif enabled("GENERATION_FREE_VERIFIED") and hits:
+        result, trace = yield from generate_events(q.text + ("\nPrevious question: " + q.previous_question if followup and q.previous_question else ""), hits, streaming=streaming)
+    if not greeting and not trace.get("actual_provider"):
+        result = "\n\n".join(f"{s} [S{i}]" for i,(c,_) in enumerate(hits,1) for s in excerpts(query,c.text))
+        # With weak overlap, an extract alone can imply support for a different subject.
+        missing = _answer_terms(query) - {"role","position","require","required","procedure","information","give","detail","simplify","simpler","example","elaborate","make","simple"} - set().union(*(_answer_terms(c.text+" "+c.source) for c,_ in hits))
+        if summary and hits:
+            result = "\n\n".join(c.text[:400]+f" [S{i}]" for i,(c,_) in enumerate(hits[:3],1))
+            missing.clear()
+        if missing and hits:
+            result = REFUSAL
+    if result == REFUSAL or not result:
+        topic = q.text.strip().rstrip("?.!")[:160]
+        result = f'I couldn’t find enough information to answer “{topic}”.'
+        if hits and terms(query) & terms(hits[0][0].source):
+            hits = hits[:1]
+            result += f" Would you like to explore the related document {hits[0][0].source} instead? [S1]"
+        else:
+            hits = []
+            result += " You can upload a document that covers this topic."
+    sources = [dict(id=c.id, source=c.source, page=c.page, passage=c.text, available=True,rank=i,score=score,method=mode)
+               for i,(c,score) in enumerate(hits,1)]
     modality = "voice" if q.voice else "text"
     items = [dict(id=uuid4().hex, role=role, text=text, sources=refs, modality=modality, model=model,
                   created=datetime.now(timezone.utc).isoformat(), provider=trace.get("actual_provider") if role=="assistant" else None)
@@ -231,9 +323,19 @@ def chat_events(q, streaming=True):
         with history() as con:
             con.execute("""INSERT INTO chats(id,title,updated,created) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET updated=excluded.updated""",
                         (q.conversation, q.text[:60], *[datetime.now(timezone.utc).isoformat()]*2))
-            con.executemany("INSERT INTO messages(id,chat,role,text,modality,sources,model,created,provider) VALUES(?,?,?,?,?,?,?,?,?)", [
-                (m["id"], q.conversation, m["role"], m["text"], modality, json.dumps(m["sources"]), m["model"],m["created"],m["provider"])
-                for m in items])
+            if q.retry:
+                m=items[-1]
+                updated=con.execute("""UPDATE messages SET text=?,sources=?,model=?,provider=?,created=?
+                    WHERE chat=? AND id=? AND role='assistant'""",
+                    (m["text"],json.dumps(m["sources"]),m["model"],m["provider"],m["created"],q.conversation,q.retry))
+                if not updated.rowcount:
+                    raise ValueError("Message no longer exists")
+                m["id"]=q.retry
+                con.execute("DELETE FROM votes WHERE message=?",(q.retry,))
+            else:
+                con.executemany("INSERT INTO messages(id,chat,role,text,modality,sources,model,created,provider) VALUES(?,?,?,?,?,?,?,?,?)", [
+                    (m["id"], q.conversation, m["role"], m["text"], modality, json.dumps(m["sources"]), m["model"],m["created"],m["provider"])
+                    for m in items])
     yield {"messages": items}
 
 
@@ -295,7 +397,7 @@ async def voice(ws: WebSocket):
         with suppress(RuntimeError, OSError):
             await ws.send_json({"type":"error", "message":"Transcription session ended. Check access and quota."})
     finally:
-        with suppress(RuntimeError, OSError):
+        with suppress(RuntimeError, OSError, WebSocketDisconnect):
             await ws.close()
 
 

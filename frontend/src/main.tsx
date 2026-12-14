@@ -1,5 +1,7 @@
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { Sidebar, type Chat, type Doc } from "./Sidebar";
+import { lazy, Suspense } from "react";
+import { Answer, type Source, type Message } from "./Answer";
+const Reader = lazy(() => import("./Reader"));
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRecognizer, capture, type Capture } from "./speech";
@@ -15,36 +17,6 @@ type VoicePhase =
   | "interrupted"
   | "error"
   | "cancelled";
-type Source = {
-  id: string;
-  source: string;
-  page: number;
-  passage: string;
-  available: boolean;
-};
-type Message = {
-  id: string;
-  text: string;
-  role: string;
-  model: string;
-  sources: Source[];
-};
-type Chat = { id: string; title: string; updated: string; pinned: number };
-function group(c: Chat) {
-  if (c.pinned) return "Pinned";
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const day = new Date(c.updated);
-  day.setHours(0, 0, 0, 0);
-  const age = Math.round((today.getTime() - day.getTime()) / 86400000);
-  return age === 0
-    ? "Today"
-    : age === 1
-      ? "Yesterday"
-      : age <= 7
-        ? "Previous seven days"
-        : "Older conversations";
-}
 type Progress = {
   stage: string;
   sample?: string;
@@ -53,7 +25,7 @@ type Progress = {
   document?: Doc;
   message?: string;
 };
-type Doc = { id: string; name: string; chunks: number };
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch("/api/" + path, init);
   if (!res.ok) throw Error((await res.json()).detail || "Request failed");
@@ -63,13 +35,15 @@ function App() {
   const request = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<VoicePhase>("idle");
   const [preview, previewText] = useState("");
-  const [collapsed, collapse] = useState(false),
+  const [collapsed, collapse] = useState(window.innerWidth < 701),
     [muted, mute] = useState(false),
     [rate, setRate] = useState(1),
     [voiceName, selectVoice] = useState(""),
     [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]),
     [readOnly, setReadOnly] = useState(true),
-    [page, setPage] = useState("Conversation"),
+    [panel, setPanel] = useState(""),
+    [source, setSource] = useState<Source | null>(null),
+    [scope, setScope] = useState(""),
     [list, setConversations] = useState<Chat[]>([]),
     [docs, setDocuments] = useState<Doc[]>([]),
     [cid, setConversationId] = useState(() => crypto.randomUUID() as string),
@@ -79,12 +53,30 @@ function App() {
     [profile, setProfile] = useState("Medium"),
     [configured, setConfigured] = useState(false),
     [browserMode, setBrowserMode] = useState(false),
-    [save, setSave] = useState(localStorage.historyMode !== "off"),
     [search, setSearch] = useState(""),
     [busy, setBusy] = useState(false),
     [listening, setListening] = useState(false),
     [level, setLevel] = useState(0),
     [pulse, setPulse] = useState<Progress[]>([]);
+  const [diagnostics, setDiagnostics] = useState("");
+  useEffect(() => {
+    if (panel === "Developer")
+      api<{ backendPeakMiB: number; retrieval: string; warning: string }>(
+        "diagnostics",
+      )
+        .then((d) =>
+          setDiagnostics(
+            d.retrieval +
+              " · Backend peak " +
+              d.backendPeakMiB +
+              " MiB " +
+              d.warning,
+          ),
+        )
+        .catch(() => setDiagnostics("Diagnostics unavailable"));
+  }, [panel]);
+  const runtime = useRef("");
+  const [recorded, setRecorded] = useState(false);
   const cloud = configured && !browserMode;
   const currentStart = useRef(start);
   currentStart.current = start;
@@ -112,13 +104,40 @@ function App() {
   };
   useEffect(() => {
     refresh().catch((e) => setStatus(e.message));
-    api<{ liveConfigured: boolean; readOnly: boolean }>("health")
+    api<{
+      liveConfigured: boolean;
+      readOnly: boolean;
+      runtime: string;
+      recorded: boolean;
+    }>("health")
       .then((v) => {
+        runtime.current = v.runtime;
+        setRecorded(v.recorded);
         setConfigured(v.liveConfigured);
         setReadOnly(v.readOnly);
       })
       .catch((e) => setStatus(e.message));
-    return () => interrupt();
+    const active = sessionStorage.getItem("active-chat");
+    if (active)
+      api<Chat[]>("conversations").then((rows) => {
+        if (rows.some((c) => c.id === active)) void open(active);
+      });
+    const check = async () => {
+      try {
+        const state = await api<{ runtime: string }>("health");
+        if (runtime.current && state.runtime !== runtime.current)
+          location.reload();
+      } catch {
+        /* Server may be restarting. */
+      }
+    };
+    const timer = setInterval(check, 15000);
+    window.addEventListener("focus", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+      interrupt();
+    };
   }, []);
   useEffect(() => {
     const abort = new AbortController();
@@ -190,7 +209,7 @@ function App() {
     setBusy(false);
     setStatus("");
   }
-  async function ask(text: string, voice = false) {
+  async function ask(text: string, voice = false, retry?: string) {
     if (!text.trim()) return;
     const token = ++turn.current;
     setBusy(true);
@@ -204,17 +223,26 @@ function App() {
       const response = await fetch("/api/chat/stream", {
         signal: controller.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Rag-Runtime": runtime.current,
+        },
         body: JSON.stringify({
           text,
           conversation: cid,
+          retry,
           voice,
-          save,
+          save: true,
+          scope,
           previous_question:
             messages.filter((m) => m.role === "user").at(-1)?.text || "",
         }),
       });
       if (token !== turn.current) return;
+      if (response.status === 409) {
+        location.reload();
+        return;
+      }
       if (!response.ok || !response.body) throw Error("Chat request failed");
       const reader = response.body
         .pipeThrough(new TextDecoderStream())
@@ -241,7 +269,12 @@ function App() {
       }
       if (!rows) throw Error("Answer stream ended early");
       previewText("");
-      setMessages((prev) => [...prev, ...rows]);
+      sessionStorage.setItem("active-chat", cid);
+      setMessages((prev) =>
+        retry
+          ? prev.map((m) => (m.id === retry ? rows[1] : m))
+          : [...prev, ...rows],
+      );
       await refresh();
       if (token !== turn.current) return;
       setStatus("");
@@ -343,12 +376,17 @@ function App() {
   async function open(id: string) {
     interrupt();
     const token = turn.current;
-    const rows = await api<Message[]>("conversations/" + id);
+    const [rows, docScope] = await Promise.all([
+      api<Message[]>("conversations/" + id),
+      api<string>("conversations/" + id + "/scope"),
+    ]);
     if (token === turn.current) {
+      sessionStorage.setItem("active-chat", id);
+      setScope(docScope);
       setConversationId(id);
       setMessages(rows);
       setDraft("");
-      setPage("Conversation");
+      setPanel("");
     }
   }
   function fresh() {
@@ -356,7 +394,9 @@ function App() {
     setConversationId(crypto.randomUUID());
     setMessages([]);
     setDraft("");
-    setPage("Conversation");
+    setPanel("");
+    setScope("");
+    sessionStorage.removeItem("active-chat");
   }
   async function upload(file?: File) {
     if (!file) return;
@@ -407,224 +447,418 @@ function App() {
       setBusy(false);
     }
   }
+
+  const file = useRef<HTMLInputElement>(null),
+    bottom = useRef<HTMLDivElement>(null);
+  const levels = ["Low", "Medium", "High", "High Precision"],
+    tips = [
+      "Faster document processing",
+      "Balanced processing",
+      "More detailed segmentation",
+      "Greater computational effort",
+    ];
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [messages, preview]);
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        interrupt();
+        setPanel("");
+        setSource(null);
+      }
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, []);
+  async function removeDoc(d: Doc) {
+    if (!confirm("Remove " + d.name + " from this session?")) return;
+    await api("documents/" + d.id, { method: "DELETE" });
+    await refresh();
+    setMessages(await api<Message[]>("conversations/" + cid));
+  }
+  function closePanel() {
+    if (panel === "Voice") interrupt();
+    setPanel("");
+    setSource(null);
+  }
   return (
-    <div className={collapsed ? "shell compact" : "shell"}>
-      <aside hidden={collapsed}>
-        <strong className="brand">
-          <svg viewBox="0 0 44 30" width="42" aria-hidden="true">
-            <path
-              d="M2 23h40M9 28V4m26 24V4M2 21Q9 17 9 6q13 23 26 0 0 10 7 15"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-            />
-          </svg>{" "}
-          RAG Bridge
-        </strong>
-        <small>Intelligent Knowledge &amp; Voice Platform</small>
-        <button onClick={fresh}>＋ New conversation</button>
-        <label>
-          History
-          <input
-            placeholder="Search conversations"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        {list.map((c, i) => (
-          <div key={c.id}>
-            {(!i || group(list[i - 1]) !== group(c)) && (
-              <small>{group(c)}</small>
-            )}
-            <button
-              key={c.id}
-              onClick={() => open(c.id).catch((e) => setStatus(String(e)))}
-            >
-              {c.title}
-            </button>
-          </div>
-        ))}
-        <footer>Developed by Rajeev Gandhi</footer>
-      </aside>
-      <main>
-        <button
-          className="history-toggle"
-          aria-expanded={!collapsed}
-          onClick={() => collapse(!collapsed)}
-        >
-          ☰ History
+    <div className={"shell " + (collapsed ? "compact" : "")}>
+      <header inert={!!panel}>
+        <button title="Toggle sidebar" onClick={() => collapse(!collapsed)}>
+          ☰
         </button>
-        <nav>
-          {["Conversation", "Knowledge Studio", "Voice Live"].map((p) => (
-            <button
-              key={p}
-              aria-pressed={p === page}
-              onClick={() => {
-                interrupt();
-                setPage(p);
-              }}
-            >
-              {p}
-            </button>
-          ))}
-        </nav>
-        {page === "Knowledge Studio" ? (
-          <section>
-            <small>DOCUMENT LIBRARY</small>
-            <h1>Knowledge Studio</h1>
-            <div
-              className="drop"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (!busy && !readOnly) void upload(e.dataTransfer.files[0]);
-              }}
-            >
-              <h2>{readOnly ? "Read-only library" : "Add a document"}</h2>
-              <p>Drop a PDF, Markdown or text file here.</p>
-              <input
-                aria-label="Upload document"
-                type="file"
-                accept=".txt,.md,.pdf"
-                disabled={busy || readOnly}
-                onChange={(e) => upload(e.target.files?.[0])}
-              />
-            </div>
-            <h3>Processing intensity</h3>
-            {["Low", "Medium", "High", "High Precision"].map((p) => (
-              <button
-                aria-pressed={profile === p}
-                key={p}
-                onClick={() => setProfile(p)}
-              >
-                {p}
+        <strong>RAG Bridge</strong>
+        <span className="ready">
+          ● {docs.length ? "Knowledge ready" : "No documents"}
+        </span>
+        <label className="intensity">
+          Intensity <b>{profile}</b>
+          <input
+            type="range"
+            aria-label="Processing intensity"
+            aria-valuetext={profile}
+            min="0"
+            max="3"
+            value={levels.indexOf(profile)}
+            title={profile + " · " + tips[levels.indexOf(profile)]}
+            onChange={(e) => setProfile(levels[+e.target.value])}
+          />
+          <span>
+            {levels.map((l, i) => (
+              <button key={l} title={tips[i]} onClick={() => setProfile(l)}>
+                {l}
               </button>
             ))}
-            {pulse.length > 0 && (
-              <article aria-label="Knowledge Pulse">
-                <h3>Knowledge Pulse</h3>
-                {pulse.map((e, i) => (
-                  <div key={i}>
-                    <b>{e.stage}</b> {e.page && "· page " + e.page}{" "}
-                    {e.chunks !== undefined && "· " + e.chunks + " segments"}
-                    {e.sample && <blockquote>{e.sample}</blockquote>}
-                  </div>
-                ))}
-              </article>
+          </span>
+        </label>
+        <button
+          className="voiceBtn"
+          onClick={() => setPanel("Voice")}
+          aria-label="Voice conversation"
+        >
+          ≋ Voice
+        </button>
+      </header>
+      <input
+        ref={file}
+        hidden
+        aria-label="Upload document"
+        type="file"
+        accept=".pdf,.txt,.md"
+        onChange={(e) => {
+          void upload(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {!collapsed && (
+        <Sidebar
+          panel={panel}
+          fresh={fresh}
+          search={search}
+          setSearch={setSearch}
+          list={list}
+          cid={cid}
+          open={open}
+          docs={docs}
+          readOnly={readOnly}
+          removeDoc={removeDoc}
+          busy={busy}
+          attach={() => file.current?.click()}
+          setPanel={setPanel}
+        />
+      )}
+      <main inert={!!panel}>
+        <div className="thread">
+          {!messages.length && !preview ? (
+            <div className="welcome">
+              <div className="bridge">⌁</div>
+              <h1>
+                What would you like
+                <br />
+                to understand?
+              </h1>
+              <p>Ask anything about your files.</p>
+            </div>
+          ) : (
+            messages.map((m, i) =>
+              m.role === "user" ? (
+                <div className="user" key={m.id}>
+                  {m.text}
+                </div>
+              ) : (
+                <Answer
+                  key={m.id}
+                  m={m}
+                  disabled={busy || listening || cycle.current}
+                  retry={() => ask(messages[i - 1].text, false, m.id)}
+                  show={(s) => {
+                    setSource(s);
+                    setPanel("Evidence");
+                  }}
+                  speak={() => {
+                    interrupt();
+                    window.speechSynthesis.speak(speak(m.text));
+                  }}
+                />
+              ),
+            )
+          )}
+          {preview && <article>{preview}</article>}
+          <div ref={bottom} />
+        </div>
+        <div className="dock">
+          <div role="status">{status}</div>
+          {pulse.length > 0 && (
+            <details>
+              <summary>Document processing · {pulse.at(-1)?.stage}</summary>
+              {pulse.map((v, i) => (
+                <small key={i}>
+                  {v.stage}{" "}
+                  {v.chunks !== undefined && " · " + v.chunks + " segments"}{" "}
+                  {v.sample}
+                </small>
+              ))}
+            </details>
+          )}
+          <div className="composer">
+            <button
+              aria-label="Attach document"
+              disabled={readOnly || busy}
+              onClick={() => file.current?.click()}
+            >
+              ＋
+            </button>
+            <textarea
+              aria-label="Question"
+              placeholder="Ask your documents…"
+              value={draft}
+              readOnly={listening}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  !busy &&
+                  !listening
+                ) {
+                  e.preventDefault();
+                  void ask(draft);
+                }
+              }}
+            />
+            <button
+              disabled={busy || (!cloud && !BrowserRecognizer)}
+              aria-label={listening ? "Finish utterance" : "Dictate"}
+              title="Dictate"
+              onClick={() =>
+                listening ? session.current?.end() : start(false)
+              }
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                aria-hidden="true"
+              >
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8" />
+              </svg>
+            </button>
+            <button
+              className="send"
+              aria-label={busy ? "Stop" : "Send"}
+              disabled={!busy && (!draft.trim() || listening)}
+              onClick={() => (busy ? interrupt() : ask(draft))}
+            >
+              {busy ? "■" : "↑"}
+            </button>
+          </div>
+          <small className="privacy">
+            Documents and conversations are retained only during the current
+            application session.
+          </small>
+        </div>
+      </main>
+      {panel && (
+        <div
+          className="backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) closePanel();
+          }}
+        >
+          <section role="dialog" aria-label={panel} className="drawer">
+            <div className="panelhead">
+              <h2>{panel}</h2>
+              <button autoFocus aria-label="Close panel" onClick={closePanel}>
+                ×
+              </button>
+            </div>
+            {panel === "Evidence" && source && (
+              <>
+                <h3>{source.source}</h3>
+                <small>
+                  Physical page {source.page}
+                  {!source.available && " · Source removed"}
+                </small>
+                <blockquote>{source.passage}</blockquote>
+              </>
             )}
-            {docs.map((d) => (
-              <article key={d.id}>
-                {d.name}
-                <small>{d.chunks} segments</small>
-                <button
-                  disabled={readOnly || busy}
-                  aria-label={"Remove " + d.name}
-                  onClick={async () => {
-                    if (
-                      !confirm(
-                        "Remove " + d.name + " from the searchable library?",
-                      )
-                    )
-                      return;
-                    try {
-                      await api("documents/" + d.id, { method: "DELETE" });
-                      await refresh();
-                      setMessages((previous) =>
-                        previous.map((m) => ({
-                          ...m,
-                          sources: m.sources.map((s) =>
-                            s.id.startsWith(d.id.slice(0, 16) + ":")
-                              ? { ...s, available: false }
-                              : s,
-                          ),
-                        })),
-                      );
-                    } catch (e) {
-                      setStatus(String(e));
-                    }
+            {panel === "Voice" && (
+              <>
+                <div
+                  className="wave"
+                  style={{
+                    transform:
+                      "scaleY(" + String(1 + Math.min(level * 6, 1)) + ")",
                   }}
                 >
-                  Remove
-                </button>
-              </article>
-            ))}
-          </section>
-        ) : (
-          <section>
-            <small>
-              {page === "Voice Live"
-                ? "RAG BRIDGE LIVE"
-                : "KNOWLEDGE WORKSPACE"}
-            </small>
-            <h1>
-              {page === "Voice Live"
-                ? "Voice conversation"
-                : messages.length
-                  ? "Conversation"
-                  : "Ask your knowledge base"}
-            </h1>
-            {!messages.length && (
-              <p>Knowledge you can see. Intelligence you can trust.</p>
-            )}
-            {preview && (
-              <article aria-live="off">
-                <small>Draft · checking citations</small>
-                <p>{preview}</p>
-              </article>
-            )}
-            {messages.map((m) => (
-              <article key={m.id} className={m.role}>
-                <small>{m.role === "user" ? "You" : m.model}</small>
-                {m.role === "assistant" ? (
-                  <>
-                    <Markdown
-                      remarkPlugins={[remarkGfm]}
-                      skipHtml
-                      disallowedElements={["img"]}
-                    >
-                      {m.text}
-                    </Markdown>
-                    <button
-                      onClick={() =>
-                        navigator.clipboard
-                          .writeText(m.text)
-                          .then(() => setStatus("Answer copied"))
-                          .catch(() => setStatus("Copy unavailable"))
-                      }
-                    >
-                      Copy
-                    </button>
-                  </>
-                ) : (
-                  <p>{m.text}</p>
+                  ▂▄▆▃▇▅▂
+                </div>
+                <h3>{phase}</h3>
+                {recorded && (
+                  <label>
+                    Recorded audio fallback · Groq
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      disabled={busy || listening || cycle.current}
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (
+                          !f ||
+                          !confirm(
+                            "Send this completed recording to Groq for transcription?",
+                          )
+                        )
+                          return;
+                        const data = new FormData();
+                        data.set("file", f);
+                        try {
+                          const r = await api<{ text: string }>(
+                            "voice/recording",
+                            { method: "POST", body: data },
+                          );
+                          setDraft(r.text);
+                          setPanel("");
+                        } catch (err) {
+                          setStatus(String(err));
+                        }
+                      }}
+                    />
+                  </label>
                 )}
-                {m.sources.map((s, i) => (
-                  <details key={s.id}>
-                    <summary>
-                      S{i + 1} · {s.source} · p. {s.page}
-                      {s.available ? "" : " · Source removed"}
-                    </summary>
-                    <blockquote>{s.passage}</blockquote>
-                  </details>
-                ))}
-              </article>
-            ))}
-            {page === "Voice Live" && window.speechSynthesis && (
-              <details>
-                <summary>Playback settings</summary>
+                <small>
+                  {cloud
+                    ? "Live cloud transcription"
+                    : "Live browser transcription"}
+                </small>
+                <p>{draft || messages.at(-1)?.text}</p>
+                {listening ? (
+                  <button onClick={() => session.current?.end()}>
+                    Finish utterance
+                  </button>
+                ) : (
+                  <button
+                    disabled={
+                      busy || cycle.current || (!cloud && !BrowserRecognizer)
+                    }
+                    onClick={() => start(true)}
+                  >
+                    Start voice conversation
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    interrupt();
+                    setPhase("interrupted");
+                  }}
+                >
+                  Interrupt
+                </button>
+                <button onClick={closePanel}>End conversation</button>
                 <label>
                   <input
                     type="checkbox"
                     checked={muted}
                     onChange={(e) => {
+                      interrupt();
                       mute(e.target.checked);
-                      if (e.target.checked) interrupt();
                     }}
                   />
-                  Mute replies
+                  Mute
+                </label>
+                {window.speechSynthesis &&
+                  messages.some((m) => m.role === "assistant") && (
+                    <button
+                      onClick={() => {
+                        interrupt();
+                        window.speechSynthesis.speak(
+                          speak(
+                            messages
+                              .filter((m) => m.role === "assistant")
+                              .at(-1)!.text,
+                          ),
+                        );
+                      }}
+                    >
+                      Replay response
+                    </button>
+                  )}
+              </>
+            )}
+            {panel === "Reader" && (
+              <Suspense fallback="Opening reader…">
+                <Reader />
+              </Suspense>
+            )}
+            {panel === "Developer" && (
+              <>
+                <h3>Retrieval and generation</h3>
+                <p>{diagnostics}</p>
+                {messages
+                  .filter((m) => m.role === "assistant")
+                  .map((m) => (
+                    <details key={m.id}>
+                      <summary>
+                        {m.provider} {m.model}
+                      </summary>
+                      {m.sources.map((s, i) => (
+                        <p key={s.id}>
+                          {i + 1}. {s.source} · page {s.page} · {s.method} rank
+                          score {s.score?.toFixed(2)}
+                          <br />
+                          {s.passage}
+                        </p>
+                      ))}
+                    </details>
+                  ))}
+                <h3>Voice connection</h3>
+                <p>
+                  {phase} · {cloud ? "Gemini" : "Browser"}
+                </p>
+                <h3>Ingestion</h3>
+                {pulse.map((v, i) => (
+                  <small key={i}>
+                    {v.stage} {v.chunks}
+                  </small>
+                ))}
+                <p>{status}</p>
+              </>
+            )}
+            {panel === "Settings" && (
+              <>
+                <label>
+                  Search documents
+                  <select
+                    value={scope}
+                    onChange={async (e) => {
+                      const value = e.target.value;
+                      await api("conversations/" + cid + "/scope", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(value),
+                      });
+                      setScope(value);
+                    }}
+                  >
+                    <option value="">All session documents</option>
+                    {docs.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                    {scope && !docs.some((d) => d.id === scope) && (
+                      <option value={scope}>Removed document</option>
+                    )}
+                  </select>
                 </label>
                 <label>
-                  Rate{" "}
+                  Speech rate
                   <input
                     type="range"
                     min=".6"
@@ -633,169 +867,69 @@ function App() {
                     value={rate}
                     onChange={(e) => setRate(+e.target.value)}
                   />
-                  {rate}×
                 </label>
                 {voices.length > 0 && (
+                  <select
+                    aria-label="Playback voice"
+                    value={voiceName}
+                    onChange={(e) => selectVoice(e.target.value)}
+                  >
+                    <option value="">Browser default</option>
+                    {voices.map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {configured && BrowserRecognizer && (
                   <label>
-                    Voice{" "}
-                    <select
-                      value={voiceName}
-                      onChange={(e) => selectVoice(e.target.value)}
-                    >
-                      <option value="">Browser default</option>
-                      {voices.map((v) => (
-                        <option key={v.voiceURI} value={v.voiceURI}>
-                          {v.name}
-                        </option>
-                      ))}
-                    </select>
+                    <input
+                      type="checkbox"
+                      checked={browserMode}
+                      onChange={(e) => setBrowserMode(e.target.checked)}
+                    />
+                    Use browser recognition
                   </label>
                 )}
-                {messages.some((m) => m.role === "assistant") && (
-                  <button
-                    disabled={muted || listening || busy}
-                    onClick={() => {
-                      interrupt();
-                      window.speechSynthesis.speak(
-                        speak(
-                          messages.filter((m) => m.role === "assistant").at(-1)!
-                            .text,
-                        ),
-                      );
-                    }}
-                  >
-                    Replay answer
-                  </button>
+                {selected && (
+                  <>
+                    <h3>Current conversation</h3>
+                    <button
+                      onClick={() => {
+                        const title = prompt(
+                          "Conversation title",
+                          selected.title,
+                        )?.trim();
+                        if (title) void change({ title });
+                      }}
+                    >
+                      Rename
+                    </button>
+                    <button onClick={() => download(true)}>
+                      Export Markdown
+                    </button>
+                    <button onClick={() => download(false)}>Export JSON</button>
+                    <button
+                      onClick={async () => {
+                        if (confirm("Delete this conversation?")) {
+                          await api("conversations/" + cid, {
+                            method: "DELETE",
+                          });
+                          fresh();
+                          await refresh();
+                        }
+                      }}
+                    >
+                      Delete conversation
+                    </button>
+                  </>
                 )}
-              </details>
-            )}
-            {page === "Voice Live" && (
-              <div
-                className="orb"
-                data-phase={phase}
-                title={phase}
-                aria-label={"Voice activity: " + phase}
-                style={{
-                  transform: "scale(" + String(1 + Math.min(level, 0.5)) + ")",
-                }}
-              />
-            )}
-            {configured && BrowserRecognizer && (
-              <label>
-                Transcription provider{" "}
-                <select
-                  disabled={busy || listening || cycle.current}
-                  value={browserMode ? "browser" : "gemini"}
-                  onChange={(e) => setBrowserMode(e.target.value === "browser")}
-                >
-                  <option value="gemini">Gemini Transcribe Live</option>
-                  <option value="browser">Browser recognition</option>
-                </select>
-              </label>
-            )}
-            {!configured && !BrowserRecognizer && (
-              <p>
-                Live transcription needs a supported browser or a configured
-                Gemini account.
-              </p>
-            )}
-            <div className="compose">
-              <textarea
-                aria-label="Question"
-                placeholder="Ask about your documents…"
-                value={draft}
-                readOnly={listening}
-                maxLength={2000}
-                onChange={(e) => setDraft(e.target.value)}
-              />
-              <div>
-                <button
-                  disabled={
-                    busy ||
-                    (!listening && cycle.current) ||
-                    (!cloud && !BrowserRecognizer)
-                  }
-                  onClick={() =>
-                    listening
-                      ? session.current?.end()
-                      : start(page === "Voice Live")
-                  }
-                >
-                  {listening
-                    ? "Finish utterance"
-                    : page === "Voice Live"
-                      ? "Start voice conversation"
-                      : "Dictate"}
-                </button>
-                {(page === "Voice Live" || busy) && (
-                  <button
-                    onClick={() => {
-                      interrupt();
-                      setPhase("interrupted");
-                      setStatus("Interrupted");
-                    }}
-                  >
-                    Interrupt
-                  </button>
-                )}
-                <button
-                  className="send"
-                  disabled={!draft.trim() || busy || listening}
-                  onClick={() => ask(draft)}
-                >
-                  Send ↑
-                </button>
-              </div>
-            </div>
-            <label>
-              <input
-                type="checkbox"
-                checked={save}
-                onChange={(e) => {
-                  setSave(e.target.checked);
-                  localStorage.historyMode = e.target.checked ? "on" : "off";
-                }}
-              />{" "}
-              Save history
-            </label>
-            {selected && (
-              <details>
-                <summary>Conversation options</summary>
-                <button
-                  onClick={() => {
-                    const title = prompt(
-                      "Conversation title",
-                      selected.title,
-                    )?.trim();
-                    if (title) void change({ title });
-                  }}
-                >
-                  Rename
-                </button>
-                <button onClick={() => change({ pinned: !selected.pinned })}>
-                  {selected.pinned ? "Unpin" : "Pin"}
-                </button>
-                <button onClick={() => download(true)}>Export Markdown</button>
-                <button onClick={() => download(false)}>Export JSON</button>
-              </details>
-            )}
-            {selected && (
-              <button
-                onClick={async () => {
-                  if (confirm("Delete this saved conversation?")) {
-                    await api("conversations/" + cid, { method: "DELETE" });
-                    fresh();
-                    await refresh();
-                  }
-                }}
-              >
-                Delete conversation
-              </button>
+              </>
             )}
           </section>
-        )}
-        <p role="status">{status}</p>
-      </main>
+        </div>
+      )}
     </div>
   );
 }

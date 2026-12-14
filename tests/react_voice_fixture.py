@@ -1,6 +1,9 @@
 """Real browser audio, local WebSocket provider double. No provider inference."""
 import asyncio
 import json
+import math
+import struct
+import wave
 import os
 import socket
 import tempfile
@@ -42,9 +45,13 @@ class Provider:
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temp:
+        fixture=Path(temp)/"tone.wav"
+        with wave.open(str(fixture),"wb") as wav:
+            wav.setparams((1,2,16000,0,"NONE",""))
+            wav.writeframes(b"".join(struct.pack("<h",int(12000*math.sin(i*2*math.pi*330/16000))
+                                     if i<24000 else 0) for i in range(144000)))
         os.environ.update(RAG_LIBRARY=temp+"/knowledge", ALLOW_EXTERNAL_INFERENCE="false")
         from axiom import platform_api
-        platform_api.store.add("handbook.txt", b"Verification checks whether a result meets its specified requirements.")
         provider=Provider()
         with socket.socket() as sock, patch.object(platform_api,"live_ready",return_value=True), patch.object(
                 platform_api.websockets,"connect",return_value=provider), patch.dict(os.environ,GEMINI_API_KEY="fixture"):
@@ -55,12 +62,10 @@ if __name__ == "__main__":
             try:
                 with sync_playwright() as pw:
                     browser=pw.chromium.launch(executable_path="/opt/google/chrome/chrome",args=[
-                        "--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream"])
+                        f"--use-file-for-fake-audio-capture={fixture}","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream"])
                     page=browser.new_page()
                     page.goto(f"http://127.0.0.1:{sock.getsockname()[1]}")
-                    page.get_by_role("button",name="Voice Live",exact=True).click()
-                    page.screenshot(path="screenshots/react/11_voice_live.png")
-                    page.get_by_role("button",name="Conversation",exact=True).click()
+                    platform_api.store.add("handbook.txt", b"Verification checks whether a result meets its specified requirements.")
                     page.once("dialog",lambda dialog:dialog.accept())
                     page.get_by_role("button",name="Dictate").click()
                     page.wait_for_function("document.querySelector('textarea').value==='Explain verification'")
@@ -73,18 +78,22 @@ if __name__ == "__main__":
                     # Use a synthetic SpeechSynthesis sink to inspect playback and cancellation.
                     page.evaluate("""window.__spoken = []; window.__cancelled = 0;
                         Object.defineProperty(window,'speechSynthesis',{value:{
-                            speak(u){window.__spoken.push(u.text)}, cancel(){window.__cancelled++}
+                            speak(u){window.__spoken.push(u.text);window.__utterance=u}, cancel(){window.__cancelled++}
                         }})""")
-                    page.get_by_role("button",name="Voice Live",exact=True).click()
+                    page.get_by_role("button",name="Voice conversation",exact=True).click()
                     provider.frames = 0
                     page.once("dialog",lambda dialog:dialog.accept())
                     page.get_by_role("button",name="Start voice conversation").click()
                     page.wait_for_function("document.querySelector('textarea').value==='Explain verification'")
-                    page.get_by_role("button",name="Finish utterance").click()
+                    page.screenshot(path="screenshots/react/session_voice_fixture.png")
                     page.wait_for_function("window.__spoken.length===1")
                     assert page.locator(".assistant").count()==2
                     spoken = page.evaluate("window.__spoken[0]")
                     assert "specified requirements" in spoken and "[S" not in spoken
+                    provider.frames = 0
+                    page.evaluate("window.__utterance.onend()")
+                    page.wait_for_function("document.querySelector('textarea').value==='Explain verification'")
+                    assert provider.frames >= 5
                     before = page.evaluate("window.__cancelled")
                     page.get_by_role("button",name="Interrupt").click()
                     assert page.evaluate("window.__cancelled")>before
