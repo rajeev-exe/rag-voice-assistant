@@ -4,5 +4,6 @@ requests>=2.32,<3
 streamlit>=1.40,<2
 faster-whisper==1.2.1
 streamlit-webrtc==0.79.1
+websockets>=15,<18
 # faster-whisper 1.2.1 uses the metadata_errors read argument supported here.
 av==16.1.0

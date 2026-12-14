@@ -194,3 +194,10 @@ The browser never receives `GEMINI_API_KEY`; cloud dictation and voice use the l
 Verified clear messages for missing key, denied microphone, rate-limit parsing, authorization-disabled fallback and lost-connection handling. Typed chat remains available because voice failures do not change the chat route. Physical microphone and real speakers remain Unverified. Full suite: 64 passed. Code commit: `2c0009a`.
 
 Learning questions: Which authorization setting should gate a local relay? Why is a browser-side key check insufficient? How can typed chat remain available when a live connection fails?
+
+## Launcher port-conflict follow-up
+`run.py all --port 8501` failed when a prior RAG Bridge relay or app was already running. Updated the launcher to probe the existing relay and app, reuse healthy services, and only start missing services. An occupied relay port that is not a responding RAG Bridge relay now produces a clear error instead of a traceback.
+
+Verified from clean ports: the command started the app and relay, both health checks passed, and a second `run.py all --port 8501` reused the running services. Full suite: 64 passed.
+
+Learning questions: Which process owns an occupied local port? Why can a health probe distinguish reuse from a stale process? How does a relay readiness check avoid a race after subprocess launch?
