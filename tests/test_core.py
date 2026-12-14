@@ -1,7 +1,7 @@
 import unittest
 import tempfile
 from pathlib import Path
-from axiom.core import Chunk, BM25, chunk_text, fuse, Retriever, ingest, save_chunks, load_chunks
+from axiom.core import Chunk, BM25, chunk_text, fuse, Retriever, ingest, save_chunks, load_chunks, select_evidence
 from axiom.generate import generate, REFUSAL
 
 class CoreTests(unittest.TestCase):
@@ -19,6 +19,20 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(generate("x", [], provider="search"), REFUSAL)
     def test_empty_query(self):
         self.assertEqual(Retriever(self.chunks).search("  "), [])
+
+    def test_small_library_uses_full_text_without_score_filter(self):
+        corpus = [
+            Chunk("1", "resume.txt", 1, "Cyber Security Intern"),
+            Chunk("2", "resume.txt", 1, "Python, Java and SQL"),
+            Chunk("3", "resume.txt", 1, "Education: Computer Science"),
+        ]
+        selected = select_evidence(corpus, [(corpus[0], 0.1)])
+        self.assertEqual([chunk.id for chunk, _ in selected], ["1", "2", "3"])
+
+    def test_large_library_keeps_best_retrieved_passages(self):
+        corpus = [Chunk(str(i), "book.txt", 1, "x" * 100) for i in range(3)]
+        candidates = [(corpus[2], 0.9), (corpus[1], 0.8)]
+        self.assertEqual(select_evidence(corpus, candidates, maximum_chars=10), candidates)
 
     def test_text_ingestion_metadata_and_round_trip(self):
         with tempfile.TemporaryDirectory() as directory:

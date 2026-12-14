@@ -13,7 +13,7 @@ import numpy as np
 import requests
 import streamlit.components.v1 as components
 from axiom.config import PROFILES, enabled, load_env
-from axiom.core import Dense, Retriever, load_chunks
+from axiom.core import Dense, Retriever, load_chunks, select_evidence
 from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
@@ -145,10 +145,7 @@ def perform_query(question):
         corpus=store.chunks() if root==store.root else load_chunks(root/'chunks.json')
         if scope:
             corpus=[c for c in corpus if c.id.split(':',1)[0] in {d[:16] for d in scope}]
-        if corpus and sum(len(c.text) for c in corpus)<=12000:
-            hits=[(c,0.0) for c in corpus]
-        else:
-            hits=candidates[:5]
+        hits=select_evidence(corpus,candidates)
         weak=[]
         retrieval_ms=(time.perf_counter()-started)*1000
         st.write(f'Found {len(hits)} passages.')

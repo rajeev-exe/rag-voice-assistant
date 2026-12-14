@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 import json
 
+ANSWER_CONTEXT_CHARS = 12000
+
 
 @dataclass(frozen=True)
 class Chunk:
@@ -62,6 +64,14 @@ def save_chunks(chunks, path):
 
 def load_chunks(path):
     return [Chunk(**x) for x in json.loads(Path(path).read_text(encoding="utf-8"))]
+
+
+def select_evidence(corpus, candidates, maximum_chars=ANSWER_CONTEXT_CHARS):
+    """Use the full small library, otherwise keep the best retrieved passages."""
+    corpus = list(corpus)
+    if corpus and sum(len(chunk.text) for chunk in corpus) <= maximum_chars:
+        return [(chunk, 0.0) for chunk in corpus]
+    return candidates[:5]
 
 
 class BM25:

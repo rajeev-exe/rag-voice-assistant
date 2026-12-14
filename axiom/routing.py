@@ -5,6 +5,7 @@ import re
 import time
 import requests
 from .config import enabled
+from .core import ANSWER_CONTEXT_CHARS
 from .generate import SYSTEM, REFUSAL
 from .excerpts import excerpts, terms
 
@@ -29,7 +30,7 @@ def _answer_terms(text):
 def answer(question, hits):
     trace = {'requested_provider': 'groq', 'actual_provider': None, 'actual_model': None, 'attempts': [], 'fallback': True}
     if not hits: return REFUSAL, trace
-    remaining = 12000
+    remaining = ANSWER_CONTEXT_CHARS
     evidence = []
     for i, (chunk, _) in enumerate(hits, 1):
         if remaining <= 0: break

@@ -23,6 +23,46 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(text, REFUSAL)
         self.assertFalse(trace['fallback'])
 
+    @patch('axiom.routing.requests.post')
+    @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'false'}, clear=True)
+    def test_resume_evidence_reaches_provider_for_internships_skills_and_education(self, post):
+        post.return_value=Mock(status_code=200,
+            json=lambda:{'choices':[{'message':{'content':'Resume answer [S1] [S2] [S3]'}}]})
+        hits=[
+            (Chunk('1','resume.txt',1,'Cyber Security Intern at NSIC.'),0.1),
+            (Chunk('2','resume.txt',1,'Technical Skills: Python, Java and SQL.'),0.1),
+            (Chunk('3','resume.txt',1,'Education: Computer Science undergraduate.'),0.1),
+        ]
+        text,_=answer('What internships, skills and education are in my resume?',hits)
+        payload=json.loads(post.call_args.kwargs['json']['messages'][1]['content'])
+        evidence=' '.join(item['text'] for item in payload['evidence'])
+        self.assertEqual(text,'Resume answer [S1] [S2] [S3]')
+        self.assertIn('Cyber Security Intern',evidence)
+        self.assertIn('Python, Java and SQL',evidence)
+        self.assertIn('Computer Science undergraduate',evidence)
+
+    @patch('axiom.routing.requests.post')
+    @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'false'}, clear=True)
+    def test_nasa_definition_is_answered_from_evidence(self, post):
+        post.return_value=Mock(status_code=200,
+            json=lambda:{'choices':[{'message':{'content':'NASA defines systems engineering as a methodical, multi-disciplinary approach [S1]'}}]})
+        hits=[(Chunk('1','nasa.pdf',13,'NASA defines systems engineering as a methodical, multi-disciplinary approach.'),0.1)]
+        text,_=answer('How does NASA define systems engineering?',hits)
+        self.assertEqual(text,'NASA defines systems engineering as a methodical, multi-disciplinary approach [S1]')
+
+    @patch('axiom.routing.requests.post')
+    @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'true','GROQ_API_KEY':'dummy','ALLOW_OPENROUTER':'false'}, clear=True)
+    def test_two_files_are_sent_together(self, post):
+        post.return_value=Mock(status_code=200,
+            json=lambda:{'choices':[{'message':{'content':'Combined answer [S1] [S2]'}}]})
+        hits=[
+            (Chunk('1','resume.txt',1,'Python and SQL skills.'),0.1),
+            (Chunk('2','nasa.pdf',13,'Systems engineering is a methodical approach.'),0.1),
+        ]
+        answer('Compare the resume and NASA definition.',hits)
+        payload=json.loads(post.call_args.kwargs['json']['messages'][1]['content'])
+        self.assertEqual([item['source'] for item in payload['evidence']],['resume.txt','nasa.pdf'])
+
     def test_unsupported_question_with_no_evidence_is_refused(self):
         text,trace=answer('What is the price of a museum ticket?',[])
         self.assertEqual(text,REFUSAL)
