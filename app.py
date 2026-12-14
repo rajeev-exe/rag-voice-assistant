@@ -18,6 +18,7 @@ from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
 from axiom.routing import answer, fallback_reason
+from axiom.generate import REFUSAL
 from axiom.store import Store
 from axiom.voice import speech_controls, transcribe_audio
 from axiom.reader import FILES as READER_FILES, read_document
@@ -183,7 +184,8 @@ def render_message(message, message_key):
                 if len(matches)>=i and matches[i-1] is not None:
                     score_pct=min(100,max(0,round(matches[i-1]*100)))
                     label='Strong' if matches[i-1]>=0.741 else 'Partial'
-                    st.progress(score_pct,text=f'{label} · match score {score_pct}%')
+                    if score_pct>=50:
+                        st.progress(score_pct,text=f'{label} · match score {score_pct}%')
                 for sentence in excerpts(message.get('question',''),text):
                     query_terms=terms(message.get('question',''))
                     words=re.split(r'(\w+(?:-\w+)*)',sentence)
@@ -377,8 +379,15 @@ if page in {'Knowledge Studio','RAG Assistant'}:
         if st.session_state.messages:
             last=next((m for m in reversed(st.session_state.messages) if m['role']=='assistant'),None)
             if last and not microphone_active:
-                spoken=last['text'] if not last['trace']['fallback'] else ' '.join(sentence for _,_,text,_ in last['evidence'] for sentence in excerpts(last.get('question',''),text))
-                components.html(speech_controls(spoken),height=145)
+                matches=last['trace'].get('match',[])
+                score=round(max(matches)*100) if matches else None
+                from axiom.voice import speech_for_answer
+                supported=bool(last['evidence']) and not last['trace']['fallback'] and '[S' in last['text'] and last['text']!=REFUSAL
+                spoken=speech_for_answer(last['text'],score,supported)
+                if spoken:
+                    components.html(speech_controls(spoken),height=145)
+                elif score is not None and score<50:
+                    st.caption('This is not clearly mentioned in your documents.')
 
 elif page=='AI Assistant':
     st.markdown('<div class="bridge-kicker">02 / AI ASSISTANT</div>',unsafe_allow_html=True)

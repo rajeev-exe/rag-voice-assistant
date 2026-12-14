@@ -144,3 +144,8 @@ Learning questions: Which audio leaves the machine in each mode? What does the l
 Added a single configurable command tuple and case-insensitive terminal phrase stripping. Finalized local transcripts ending in one of the three specified phrases automatically submit the remaining question. Added an explicit Send button for manual submission. Unit tests pass for all phrases, punctuation and non-terminal occurrences. Running browser microphone recognition and command-triggered retrieval were not verified, so this item is Partial.
 
 Learning questions: Why require the command at the end? What does removing command text protect retrieval from? How can an unclear transcript affect auto-send?
+
+## Current user task · Item 6 score-based speech
+Added a score-band policy using the best retrieved cosine score rounded to the displayed whole-percent value. The >=90 path only supplies a non-refusal provider answer containing a citation ID to speech controls. Scores 50–89 produce the related-passage sentence; below 50 produce no score and the not-clearly-mentioned message. Unit tests cover 90, 50, 49 and unsupported generated text. The UI path was not browser-verified and existing speech controls require a user Play action, so automatic read-aloud is not complete. Item 6 is Partial.
+
+Learning questions: Which source score is used? Why require a cited generated answer in addition to the score? How can browser autoplay rules affect speech?

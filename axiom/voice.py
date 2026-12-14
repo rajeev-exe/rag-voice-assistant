@@ -3,6 +3,16 @@ import json
 import requests
 
 MAX_AUDIO_BYTES = 20 * 1024 * 1024
+READ_ALOUD_THRESHOLD = 90
+RELATED_PASSAGE_THRESHOLD = 50
+
+
+def speech_for_answer(answer, match_score, supported_answer):
+    if not supported_answer or match_score is None or match_score < RELATED_PASSAGE_THRESHOLD:
+        return None
+    if match_score >= READ_ALOUD_THRESHOLD:
+        return answer
+    return "I found a related passage. Please check it on screen."
 
 def transcribe_audio(content, filename, mime_type, api_key, timeout=60):
     if not api_key: raise ValueError('Groq API key is required')
