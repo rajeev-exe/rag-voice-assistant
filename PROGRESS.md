@@ -129,3 +129,8 @@ Learning questions: Which store operation prevents duplicate chunks? Why default
 Ran the full suite first: 47 tests passed before edits. Tightened extractive recovery so it only returns a sentence when every meaningful question term appears in that sentence after simple word-form normalization. Added the NASA-salary regression. The related NASA definition no longer triggers an answer to salary, while the page-13 definition and empty-evidence refusal regressions pass. Targeted routing suite: 13 passed. This conservative rule may decline valid paraphrases.
 
 Learning questions: Why is topical similarity insufficient? Which morphology does this small normalizer handle? Why prefer a safe refusal on an uncovered question?
+
+## Current user task · Item 3 single page
+Changed the default interface to one RAG Assistant page with upload/library, conversation, document scope and local voice companion controls on the same scrollable page. Navigation links target those sections. Developer Observatory remains separate. Chromium on the running localhost app verified the page title, document, conversation and voice sections and confirmed legacy AI Assistant/Voice Intelligence workspace navigation is absent. Full 48-test suite passed. Items 4–7 are not complete yet.
+
+Learning questions: How can anchors reduce navigation friction? Which components share a single conversation state? Why keep diagnostics separate?

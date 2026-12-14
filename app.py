@@ -79,9 +79,9 @@ a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2p
 store=Store()
 mode=os.getenv('RAG_BRIDGE_MODE','all')
 read_only=os.getenv('RAG_BRIDGE_READ_ONLY','0') == '1'
-pages=['Knowledge Studio','AI Assistant','Voice Intelligence']
+pages=['RAG Assistant']
 all_pages=pages+['Developer Observatory']
-initial={'ingest':'Knowledge Studio','query':'AI Assistant','voice':'Voice Intelligence','all':'Knowledge Studio'}.get(mode,'Knowledge Studio')
+initial='RAG Assistant'
 if 'workspace' not in st.session_state: st.session_state.workspace=initial
 if 'messages' not in st.session_state: st.session_state.messages=[]
 if 'active_scope' not in st.session_state: st.session_state.active_scope=[]
@@ -95,21 +95,17 @@ if requested in all_pages: st.session_state.workspace=requested
 page=st.session_state.workspace
 docs=store.documents()
 startup.empty()
-active_index=pages.index(page) if page in pages else -1
-active_class=lambda name: ' active' if page==name else ''
-nav_html=f'''<nav class="bridge-nav" aria-label="Primary workspace navigation" style="--active-index:{active_index}">
-<a class="bridge-brand" href="?workspace=Knowledge%20Studio" target="_top" aria-label="RAG Bridge Knowledge Studio">
+nav_html=f'''<nav class="bridge-nav" aria-label="Primary navigation">
+<a class="bridge-brand" href="?workspace=RAG%20Assistant" target="_top" aria-label="RAG Assistant">
 <span class="bridge-brand-mark">◈</span><span>RAG Bridge</span></a>
 <div class="bridge-links">
-<span class="bridge-indicator" aria-hidden="true"></span>
-<a class="bridge-link{active_class('Knowledge Studio')}" href="?workspace=Knowledge%20Studio" target="_top">Knowledge Studio</a>
-<a class="bridge-link{active_class('AI Assistant')}" href="?workspace=AI%20Assistant" target="_top">AI Assistant</a>
-<a class="bridge-link{active_class('Voice Intelligence')}" href="?workspace=Voice%20Intelligence" target="_top">Voice Intelligence</a>
-<a class="bridge-link bridge-mobile-observatory{active_class('Developer Observatory')}" href="?workspace=Developer%20Observatory" target="_top" aria-label="Developer Observatory">Observatory</a>
+<a class="bridge-link" href="#library">Documents</a>
+<a class="bridge-link" href="#conversation">Conversation</a>
+<a class="bridge-link" href="#voice">Voice</a>
 </div>
 <div class="bridge-meta">
 <span class="bridge-ready"><b>●</b> {'Knowledge ready' if docs else 'System ready'} · {len(docs)} docs</span>
-<a class="bridge-observatory{active_class('Developer Observatory')}" href="?workspace=Developer%20Observatory" target="_top" aria-label="Developer Observatory" title="Developer Observatory">⌘</a>
+<a class="bridge-observatory" href="?workspace=Developer%20Observatory" target="_top" aria-label="Developer Observatory" title="Developer Observatory">⌘</a>
 </div></nav>'''
 st.markdown(nav_html,unsafe_allow_html=True)
 root=store.root if store.version() else Path('data/index') if Path('data/index/chunks.json').exists() else Path('data/demo_index')
@@ -228,9 +224,11 @@ def scope_selector():
                         key='document_scope')
     st.session_state.active_scope=[] if choice=='All documents' else [mapping[choice]]
 
-if page=='Knowledge Studio':
-    st.markdown('<div class="bridge-kicker">01 / KNOWLEDGE STUDIO</div><div class="bridge-title">Transform your documents<br>into intelligence.</div>',unsafe_allow_html=True)
-    st.write("Upload your organization's knowledge. RAG Bridge makes it searchable for your AI assistant.")
+if page in {'Knowledge Studio','RAG Assistant'}:
+    st.markdown('<div class="bridge-kicker">RAG BRIDGE</div><div class="bridge-title">RAG Assistant</div>',unsafe_allow_html=True)
+    st.markdown('<div id="library"></div>',unsafe_allow_html=True)
+    st.subheader('Your documents')
+    st.write("Add documents to your shared library, then ask questions below.")
     if read_only: st.info('This workspace is read-only.')
     else:
         uploads=st.file_uploader('Drop documents here or browse files',type=['pdf','txt','md'],accept_multiple_files=True,help='PDF, TXT and Markdown · 25 MiB maximum per file.')
@@ -313,6 +311,42 @@ if page=='Knowledge Studio':
                     st.caption('Remove this document from the searchable knowledge base?')
                     if st.button('Confirm removal',key='remove-'+d['id']):
                         store.remove(d['id']); get_retriever.clear(); st.rerun()
+
+    if page=='RAG Assistant':
+        st.markdown('<div id="conversation"></div>',unsafe_allow_html=True)
+        st.header('Ask your documents')
+        scope_selector()
+        if not enabled('ALLOW_EXTERNAL_INFERENCE') or not any(enabled('ALLOW_'+provider) and os.getenv(provider+'_API_KEY') for provider in ('GROQ','OPENROUTER')):
+            st.info(fallback_reason({'attempts':[]}))
+        for i,message in enumerate(st.session_state.messages):
+            render_message(message,i)
+        question=st.chat_input('Ask a question about your documents',max_chars=2000)
+        if question:
+            try:
+                perform_query(question)
+                st.rerun()
+            except Exception as exc:
+                st.error(f'Search failed ({type(exc).__name__}).')
+        if st.button('Clear conversation'):
+            st.session_state.messages=[]
+            st.rerun()
+        st.markdown('<div id="voice"></div>',unsafe_allow_html=True)
+        st.header('Voice companion')
+        microphone_active=False
+        if st.toggle('Use live local microphone'):
+            from axiom.live_voice import live_microphone
+            microphone_active=live_microphone()
+        if 'pending_transcript' in st.session_state:
+            st.session_state.transcript=st.session_state.pop('pending_transcript')
+        transcript=st.text_area('Transcript · editable',key='transcript',max_chars=2000)
+        if st.button('Ask your knowledge',disabled=not transcript.strip()):
+            perform_query(transcript)
+            st.rerun()
+        if st.session_state.messages:
+            last=next((m for m in reversed(st.session_state.messages) if m['role']=='assistant'),None)
+            if last and not microphone_active:
+                spoken=last['text'] if not last['trace']['fallback'] else ' '.join(sentence for _,_,text,_ in last['evidence'] for sentence in excerpts(last.get('question',''),text))
+                components.html(speech_controls(spoken),height=145)
 
 elif page=='AI Assistant':
     st.markdown('<div class="bridge-kicker">02 / AI ASSISTANT</div>',unsafe_allow_html=True)
