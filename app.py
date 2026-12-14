@@ -332,10 +332,37 @@ if page in {'Knowledge Studio','RAG Assistant'}:
             st.rerun()
         st.markdown('<div id="voice"></div>',unsafe_allow_html=True)
         st.header('Voice companion')
+        voice_mode=st.selectbox('Voice mode',
+            ['Live voice assistant','Push to talk','Upload audio file'],
+            key='voice_mode',index=0)
         microphone_active=False
-        if st.toggle('Use live local microphone'):
+        sound=None
+        if voice_mode=='Live voice assistant':
+            if 'microphone_listening' not in st.session_state:
+                st.session_state.microphone_listening=False
+            if st.button('🎙  Stop listening' if st.session_state.microphone_listening else '🎙  Start listening',
+                         type='primary',use_container_width=True):
+                st.session_state.microphone_listening=not st.session_state.microphone_listening
             from axiom.live_voice import live_microphone
-            microphone_active=live_microphone()
+            microphone_active=live_microphone(st.session_state.microphone_listening)
+        elif voice_mode=='Push to talk':
+            sound=st.audio_input('Hold to record a question')
+        else:
+            sound=st.file_uploader('Choose an audio file',type=['wav','mp3','m4a','ogg','webm'])
+        if sound and voice_mode!='Live voice assistant':
+            st.audio(sound)
+            if st.button('Transcribe audio',key='transcribe-selected-audio'):
+                if not enabled('ALLOW_GROQ_AUDIO'):
+                    st.info('Audio file transcription requires ALLOW_GROQ_AUDIO authorization in .env.')
+                elif not os.getenv('GROQ_API_KEY'):
+                    st.info('Configure the Groq key after authorizing external audio processing.')
+                else:
+                    try:
+                        st.session_state.transcript=transcribe_audio(
+                            sound.getvalue(),getattr(sound,'name','recording.wav'),
+                            getattr(sound,'type','audio/wav'),os.environ['GROQ_API_KEY'])
+                    except Exception as exc:
+                        st.error(f'Transcription failed ({type(exc).__name__}).')
         if 'pending_transcript' in st.session_state:
             st.session_state.transcript=st.session_state.pop('pending_transcript')
         transcript=st.text_area('Transcript · editable',key='transcript',max_chars=2000)

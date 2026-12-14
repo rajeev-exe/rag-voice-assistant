@@ -13,7 +13,7 @@ def speech_model():
     return WhisperModel("tiny.en", device="cpu", compute_type="int8", cpu_threads=2)
 
 
-def live_microphone():
+def live_microphone(playing=False):
     with st.spinner("Opening local speech model · first use downloads tiny.en"):
         try:
             model = speech_model()
@@ -23,7 +23,8 @@ def live_microphone():
     ctx = webrtc_streamer(key="local-speech", mode=WebRtcMode.SENDONLY,
                           rtc_configuration={"iceServers": []},
                           media_stream_constraints={"audio": True, "video": False},
-                          audio_receiver_size=512)
+                          audio_receiver_size=512,
+                          desired_playing_state=playing)
     if not ctx.state.playing:
         st.caption("Microphone setup stays on this device. Allow microphone access in your browser, choose a connected input, then select START.")
         components = st.components.v1.html

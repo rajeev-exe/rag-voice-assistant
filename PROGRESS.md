@@ -134,3 +134,8 @@ Learning questions: Why is topical similarity insufficient? Which morphology doe
 Changed the default interface to one RAG Assistant page with upload/library, conversation, document scope and local voice companion controls on the same scrollable page. Navigation links target those sections. Developer Observatory remains separate. Chromium on the running localhost app verified the page title, document, conversation and voice sections and confirmed legacy AI Assistant/Voice Intelligence workspace navigation is absent. Full 48-test suite passed. Items 4–7 are not complete yet.
 
 Learning questions: How can anchors reduce navigation friction? Which components share a single conversation state? Why keep diagnostics separate?
+
+## Current user task · Item 4 voice modes
+Added three modes with Live voice assistant as default, a prominent listening toggle, and conditional recorder or file picker for Push to talk and Upload audio file. Live mode uses the local transcription path without requiring Groq. Python compilation passes. Chromium verified the default mode and microphone toggle. The automated dropdown-switch browser script timed out, and AppTest cannot initialize the WebRTC media component. Push-to-talk/file-mode interaction is therefore Partial pending browser validation. Physical microphone stays Unverified.
+
+Learning questions: Which audio leaves the machine in each mode? What does the large listening toggle control? Why can AppTest fail for browser media components?
