@@ -12,6 +12,7 @@ from faster_whisper import WhisperModel
 
 from .config import load_env
 from .dictation import cloud_setup, parse_cloud_message
+from .voice_live import LiveVoiceSession
 
 
 GOOGLE_WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
@@ -64,6 +65,7 @@ async def relay(websocket):
     google = None
     google_task = None
     local = None
+    voice = None
     try:
         async for raw in websocket:
             message = json.loads(raw)
@@ -95,9 +97,14 @@ async def relay(websocket):
                             "type": "error",
                             "message": "Local speech unavailable. Typed chat still works.",
                         })
+            elif action == "voice_start":
+                voice = LiveVoiceSession(websocket, message.get("hints", []))
+                await voice.start()
             elif action == "audio":
                 data = base64.b64decode(message.get("data", ""))
-                if google:
+                if voice:
+                    await voice.send_audio(base64.b64encode(data).decode("ascii"))
+                elif google:
                     await google.send(json.dumps({
                         "realtimeInput": {
                             "audio": {
@@ -118,6 +125,10 @@ async def relay(websocket):
                     await _send_json(websocket, {"type": "final", "text": text})
                     await websocket.close()
                     break
+            elif action == "end" and voice:
+                await voice.end()
+                await websocket.close()
+                break
     except (json.JSONDecodeError, ValueError, KeyError):
         await _send_json(websocket, {"type": "error", "message": "Invalid dictation request."})
     finally:
@@ -125,6 +136,8 @@ async def relay(websocket):
             google_task.cancel()
         if google:
             await google.close()
+        if voice:
+            await voice.end()
 
 
 async def serve(port):

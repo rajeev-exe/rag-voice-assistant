@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; overflow: hidden; background: #101012; color: #f4f4f5; }
+    .view {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 35%, #1b2f50 0, #101012 55%, #101012 100%);
+    }
+    .voice { display: grid; justify-items: center; width: min(760px, calc(100vw - 32px)); }
+    .orb {
+      width: clamp(150px, 26vw, 250px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e1ecff, #82afff 32%, #264a77 66%, #101f38);
+      box-shadow: 0 0 90px #82afff55;
+      animation: breathe 3.2s ease-in-out infinite;
+    }
+    .orb.listening { animation: breathe .9s ease-in-out infinite; box-shadow: 0 0 120px #82afff88; }
+    @keyframes breathe { 50% { transform: scale(1.045); filter: saturate(1.12); } }
+    .caption {
+      min-height: 72px;
+      max-width: 720px;
+      margin: 34px 0 20px;
+      color: #d6d6dc;
+      text-align: center;
+      font-size: clamp(1.15rem, 3vw, 1.65rem);
+      line-height: 1.45;
+    }
+    .status { min-height: 22px; color: #a1a1aa; font-size: .86rem; }
+    button {
+      border: 1px solid #3a3a40;
+      border-radius: 14px;
+      padding: 12px 22px;
+      background: #18181b;
+      color: #f4f4f5;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover, button:focus-visible { border-color: #82afff; outline: none; }
+    .end { margin-top: 28px; }
+    .consent {
+      width: min(520px, calc(100vw - 32px));
+      padding: 28px;
+      border: 1px solid #3a3a40;
+      border-radius: 22px;
+      background: rgba(24,24,27,.94);
+      box-shadow: 0 22px 80px #000b;
+    }
+    .consent h1 { margin: 0 0 12px; font-size: 1.45rem; }
+    .consent p { color: #c4c4cb; line-height: 1.55; }
+    .actions { display: flex; gap: 10px; margin-top: 22px; }
+    .primary { background: #82afff; color: #101012; border-color: #82afff; font-weight: 750; }
+    @media (prefers-reduced-motion: reduce) { .orb { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const root = document.getElementById("root");
+    let current = { consent_accepted: false, hints: [] };
+    let started = false;
+    let socket = null;
+    let stream = null;
+    let audioContext = null;
+    let processor = null;
+    let source = null;
+    let playbackContext = null;
+    let playbackSources = [];
+    let nextPlayback = 0;
+    let transcript = [];
+    let statusText = "";
+    let captionText = "";
+
+    function post(type, value) {
+      window.parent.postMessage({ type, value, dataType: "json", isStreamlitMessage: true }, "*");
+    }
+    function ready() {
+      window.parent.postMessage({
+        type: "streamlit:componentReady",
+        apiVersion: 1,
+        isStreamlitMessage: true
+      }, "*");
+    }
+    function frameHeight() {
+      window.parent.postMessage({
+        type: "streamlit:setFrameHeight",
+        height: window.innerHeight,
+        isStreamlitMessage: true
+      }, "*");
+    }
+    function eventId() {
+      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+    }
+    function emit(action) {
+      post("streamlit:setComponentValue", { id: eventId(), ...action });
+    }
+    function setStatus(text) {
+      statusText = text;
+      const status = document.getElementById("status");
+      if (status) status.textContent = text;
+    }
+    function setCaption(text) {
+      captionText = text;
+      const caption = document.getElementById("caption");
+      if (caption) caption.textContent = text;
+    }
+    function addTranscript(role, text) {
+      const last = transcript[transcript.length - 1];
+      if (last && last.role === role) last.text += text;
+      else transcript.push({ role, text });
+      setCaption(text);
+    }
+    function stopPlayback() {
+      playbackSources.forEach(source => {
+        try { source.stop(); } catch (_) {}
+      });
+      playbackSources = [];
+      nextPlayback = 0;
+    }
+    function playPcm(data) {
+      try {
+        const binary = atob(data);
+        const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+        const samples = new Int16Array(bytes.buffer);
+        const float = new Float32Array(samples.length);
+        for (let i = 0; i < samples.length; i++) float[i] = samples[i] / 32768;
+        if (!playbackContext) playbackContext = new AudioContext({ sampleRate: 24000 });
+        const buffer = playbackContext.createBuffer(1, float.length, 24000);
+        buffer.copyToChannel(float, 0);
+        const sourceNode = playbackContext.createBufferSource();
+        sourceNode.buffer = buffer;
+        sourceNode.connect(playbackContext.destination);
+        const start = Math.max(playbackContext.currentTime, nextPlayback);
+        sourceNode.start(start);
+        nextPlayback = start + buffer.duration;
+        playbackSources.push(sourceNode);
+      } catch (_) {
+        setStatus("Audio playback was interrupted.");
+      }
+    }
+    function stopCapture() {
+      if (processor) {
+        processor.onaudioprocess = null;
+        processor.disconnect();
+      }
+      if (source) source.disconnect();
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      if (audioContext && audioContext.state !== "closed") audioContext.close();
+      processor = source = stream = audioContext = null;
+    }
+    function pcmBase64(samples) {
+      const buffer = new ArrayBuffer(samples.length * 2);
+      const view = new DataView(buffer);
+      for (let i = 0; i < samples.length; i++) {
+        const value = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(i * 2, value < 0 ? value * 0x8000 : value * 0x7fff, true);
+      }
+      let binary = "";
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+    async function startVoice() {
+      if (started) return;
+      started = true;
+      setStatus("Connecting…");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+          video: false,
+        });
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioContext = new AudioContextClass({ sampleRate: 16000 });
+        await audioContext.resume();
+        source = audioContext.createMediaStreamSource(stream);
+        processor = audioContext.createScriptProcessor(2048, 1, 1);
+        processor.onaudioprocess = event => {
+          if (!socket || socket.readyState !== WebSocket.OPEN) return;
+          socket.send(JSON.stringify({
+            action: "audio",
+            data: pcmBase64(event.inputBuffer.getChannelData(0)),
+          }));
+        };
+        source.connect(processor);
+        processor.connect(audioContext.destination);
+        socket = new WebSocket("ws://127.0.0.1:8502");
+        socket.onopen = () => socket.send(JSON.stringify({
+          action: "voice_start",
+          hints: current.hints || [],
+        }));
+        socket.onmessage = event => {
+          let data;
+          try {
+            data = JSON.parse(event.data);
+          } catch (_) {
+            setStatus("Voice response was invalid.");
+            return;
+          }
+          if (data.type === "ready") {
+            setStatus(`Listening · ${data.model}`);
+            const orb = document.getElementById("orb");
+            if (orb) orb.classList.add("listening");
+          }
+          if (data.type === "caption") addTranscript(data.role, data.text);
+          if (data.type === "audio") playPcm(data.data);
+          if (data.type === "interrupted") stopPlayback();
+          if (data.type === "error") setStatus(data.message);
+        };
+        socket.onerror = () => setStatus("Connection failed. Typed chat still works.");
+        socket.onclose = () => setStatus("Connection lost. Typed chat still works.");
+      } catch (error) {
+        setStatus(error.name === "NotAllowedError"
+          ? "Microphone access denied."
+          : "Microphone setup failed.");
+      }
+    }
+    function endVoice() {
+      stopCapture();
+      stopPlayback();
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ action: "end" }));
+      }
+      emit({ action: "end", transcript });
+    }
+    function render() {
+      if (!current.consent_accepted) {
+        root.innerHTML = `
+          <main class="view">
+            <section class="consent">
+              <h1>Voice conversation</h1>
+              <p>Audio and retrieved document text are sent to Google. Free-tier content may be used to improve Google's products.</p>
+              <div class="actions">
+                <button id="continue" class="primary">Continue</button>
+                <button id="cancel">Cancel</button>
+              </div>
+            </section>
+          </main>`;
+        document.getElementById("continue").onclick = () => emit({ action: "consent" });
+        document.getElementById("cancel").onclick = () => emit({ action: "cancel" });
+      } else {
+        root.innerHTML = `
+          <main class="view">
+            <section class="voice">
+              <div id="orb" class="orb"></div>
+              <div id="caption" class="caption">${captionText}</div>
+              <div id="status" class="status">${statusText}</div>
+              <button id="end" class="end">End</button>
+            </section>
+          </main>`;
+        document.getElementById("end").onclick = endVoice;
+        startVoice();
+      }
+      frameHeight();
+    }
+
+    window.addEventListener("message", event => {
+      if (event.data && event.data.type === "streamlit:render") {
+        current = { ...current, ...(event.data.args || {}) };
+        render();
+      }
+    });
+    ready();
+    render();
+  </script>
+</body>
+</html>

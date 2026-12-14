@@ -17,6 +17,7 @@ from axiom.config import PROFILES, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks, select_evidence
 from axiom.chat_component import chat_composer
 from axiom.dictation import dictation_hints
+from axiom.voice_component import voice_component
 from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
@@ -85,6 +86,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2p
 [data-testid="stChatMessage"]{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 [data-testid="stChatMessage"]>div{padding:0!important}
 iframe[title^="axiom.chat_component"]{position:fixed!important;left:50%!important;bottom:18px!important;transform:translateX(-50%)!important;width:min(880px,calc(100vw - 32px))!important;z-index:1000!important}
+iframe[title^="axiom.voice_component"]{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:2000!important;border:0!important}
 @media(max-width:620px){
  .block-container{padding-top:1rem;padding-bottom:115px}
  iframe[title^="axiom.chat_component"]{bottom:10px!important;width:calc(100vw - 20px)!important}
@@ -99,6 +101,8 @@ initial='RAG Assistant'
 if 'workspace' not in st.session_state: st.session_state.workspace=initial
 if 'messages' not in st.session_state: st.session_state.messages=[]
 if 'active_scope' not in st.session_state: st.session_state.active_scope=[]
+if 'voice_open' not in st.session_state: st.session_state.voice_open=False
+if 'voice_consent' not in st.session_state: st.session_state.voice_consent=False
 
 def switch_to(name):
     st.session_state.workspace=name
@@ -253,6 +257,12 @@ def handle_composer_action(action):
         if profile in {'Medium','High'}:
             st.session_state.processing_profile=profile
             st.rerun()
+    if name=='voice':
+        if not enabled('ALLOW_EXTERNAL_INFERENCE') or not enabled('ALLOW_GEMINI_LIVE'):
+            st.error('Cloud voice is disabled by the authorization setting.')
+            return
+        st.session_state.voice_open=True
+        st.rerun()
     if name=='upload':
         if read_only:
             st.error('This workspace is read-only.')
@@ -283,6 +293,30 @@ def handle_composer_action(action):
             st.rerun()
         except (ValueError,KeyError) as exc:
             st.error(str(exc))
+
+def handle_voice_action(action):
+    if not action:
+        return
+    event_id=action.get('id')
+    if event_id and event_id==st.session_state.get('last_voice_event'):
+        return
+    if event_id:
+        st.session_state.last_voice_event=event_id
+    name=action.get('action')
+    if name=='consent':
+        st.session_state.voice_consent=True
+        st.rerun()
+    if name=='cancel':
+        st.session_state.voice_open=False
+        st.rerun()
+    if name=='end':
+        for entry in action.get('transcript',[]):
+            st.session_state.messages.append({
+                'role':'assistant' if entry.get('role')=='assistant' else 'user',
+                'text':entry.get('text',''),
+            })
+        st.session_state.voice_open=False
+        st.rerun()
 
 if page=='Knowledge Studio':
     st.markdown('<div class="bridge-kicker">RAG BRIDGE</div><div class="bridge-title">RAG Assistant</div>',unsafe_allow_html=True)
@@ -482,6 +516,13 @@ elif page=='RAG Assistant':
         key='chat_composer',
     )
     handle_composer_action(action)
+    if st.session_state.voice_open:
+        voice_action=voice_component(
+            consent_accepted=st.session_state.voice_consent,
+            hints=dictation_hints(store.documents(),store.chunks()),
+            key='voice_view',
+        )
+        handle_voice_action(voice_action)
 
 elif page=='AI Assistant':
     st.markdown('<div class="bridge-kicker">02 / AI ASSISTANT</div>',unsafe_allow_html=True)
