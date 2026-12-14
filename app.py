@@ -223,10 +223,10 @@ def render_message(message, message_key):
 def scope_selector():
     docs=store.documents() if root==store.root else []
     if not docs: return
-    mapping={d['id']:d['name'] for d in docs}
-    valid=[x for x in st.session_state.active_scope if x in mapping]
-    st.session_state.active_scope=valid
-    st.multiselect('Search within documents · leave empty for all', list(mapping), format_func=lambda item:mapping[item], key='active_scope')
+    mapping={d['name']:d['id'] for d in docs}
+    choice=st.selectbox('Search documents', ['All documents',*mapping],
+                        key='document_scope')
+    st.session_state.active_scope=[] if choice=='All documents' else [mapping[choice]]
 
 if page=='Knowledge Studio':
     st.markdown('<div class="bridge-kicker">01 / KNOWLEDGE STUDIO</div><div class="bridge-title">Transform your documents<br>into intelligence.</div>',unsafe_allow_html=True)
