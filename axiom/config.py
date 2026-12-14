@@ -18,7 +18,9 @@ def load_env(path='.env'):
             tokens = shlex.split(value, comments=True)
         except ValueError:
             raise ValueError(f'Invalid configuration syntax for {key}') from None
-        os.environ.setdefault(key, ' '.join(tokens))
+        value = ' '.join(tokens)
+        if not os.environ.get(key):
+            os.environ[key] = value
 
 def enabled(name):
     return os.getenv(name, '').lower() in {'1', 'true', 'yes'}

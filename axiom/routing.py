@@ -10,6 +10,25 @@ from .generate import SYSTEM, REFUSAL
 from .excerpts import excerpts, terms
 
 EVIDENCE_ONLY = 'Evidence-only mode. Read the retrieved passages below.'
+DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
+
+def current_gemini_model():
+    model = os.getenv('GEMINI_MODEL', '').strip()
+    if model in {'', 'gemini-2.5-flash'}:
+        return DEFAULT_GEMINI_MODEL
+    return model
+
+def provider_ready():
+    if not enabled('ALLOW_EXTERNAL_INFERENCE'):
+        return False
+    return any(
+        enabled(permission) and os.getenv(key)
+        for permission, key in (
+            ('ALLOW_GROQ', 'GROQ_API_KEY'),
+            ('ALLOW_GEMINI', 'GEMINI_API_KEY'),
+            ('ALLOW_OPENROUTER', 'OPENROUTER_API_KEY'),
+        )
+    )
 
 def _answer_terms(text):
     words = terms(text)
@@ -46,8 +65,11 @@ def generate_events(question, hits, streaming=True):
         remaining -= len(text)
         evidence.append({'id': f'S{i}', 'source': chunk.source, 'page': chunk.page, 'text': text})
     messages = [{'role':'system','content':SYSTEM}, {'role':'user','content':json.dumps({'question':question[:2000], 'evidence':evidence}, ensure_ascii=False)}]
-    providers = [('groq','ALLOW_GROQ','GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','openai/gpt-oss-20b')),
-                 ('openrouter','ALLOW_OPENROUTER','OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openrouter/free'))]
+    providers = [
+        ('groq','ALLOW_GROQ','GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','openai/gpt-oss-20b')),
+        ('gemini','ALLOW_GEMINI','GEMINI_API_KEY','',current_gemini_model()),
+        ('openrouter','ALLOW_OPENROUTER','OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openrouter/free')),
+    ]
     if not enabled('ALLOW_EXTERNAL_INFERENCE'): return EVIDENCE_ONLY, trace
     for name, permission, key_name, url, model in providers:
         if not enabled(permission) or not os.getenv(key_name): continue
@@ -55,15 +77,25 @@ def generate_events(question, hits, streaming=True):
             trace['attempts'].append({'provider':name,'error':'model_not_allowed'}); continue
         if name == 'openrouter' and model != 'openrouter/free' and not model.endswith(':free'):
             trace['attempts'].append({'provider':name,'error':'model_not_free'}); continue
-        payload = {'model':model, 'messages':messages, 'max_tokens':800}
-        if name == 'openrouter': payload['provider'] = {'max_price': {'prompt':0, 'completion':0}}
+        if name == 'gemini':
+            url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+            payload = {
+                'systemInstruction': {'parts': [{'text': SYSTEM}]},
+                'contents': [{'role':'user','parts':[{'text': json.dumps({'question':question[:2000], 'evidence':evidence}, ensure_ascii=False)}]}],
+                'generationConfig': {'maxOutputTokens':800},
+            }
+            headers = {'x-goog-api-key': os.environ[key_name]}
+        else:
+            payload = {'model':model, 'messages':messages, 'max_tokens':800}
+            if name == 'openrouter': payload['provider'] = {'max_price': {'prompt':0,'completion':0}}
+            headers = {'Authorization':f'Bearer {os.environ[key_name]}'}
         start=time.perf_counter()
         try:
-            if streaming:
+            if streaming and name != 'gemini':
                 payload["stream"] = True
-            response=requests.post(url, headers={'Authorization':f'Bearer {os.environ[key_name]}'}, json=payload, timeout=30, **({"stream": True} if streaming else {}))
+            response=requests.post(url, headers=headers, json=payload, timeout=30, **({"stream": True} if streaming and name != 'gemini' else {}))
             response.raise_for_status()
-            if streaming:
+            if streaming and name != 'gemini':
                 text = ""
                 data = {}
                 finished = False
@@ -90,13 +122,18 @@ def generate_events(question, hits, streaming=True):
                                 yield {"delta": delta}
                 if not finished:
                     raise ValueError("Incomplete response")
+            elif name == 'gemini':
+                data=response.json()
+                candidates=data.get('candidates') or []
+                parts=candidates[0].get('content',{}).get('parts',[]) if candidates else []
+                text=''.join(part.get('text','') for part in parts)
             else:
                 data=response.json()
                 text=data['choices'][0]['message']['content'] or ""
             ids=re.findall(r'\[S(\d+)\]', text)
             if text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
                 text=REFUSAL
-            trace.update({'actual_provider':name, 'actual_model':data.get('model') or model, 'usage':data.get('usage'), 'fallback':False})
+            trace.update({'actual_provider':name, 'actual_model':data.get('model') or model, 'usage':data.get('usage') or data.get('usageMetadata'), 'fallback':False})
             trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1), 'status':'completed'})
             return text, trace
         except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
@@ -115,7 +152,7 @@ def fallback_reason(trace):
     if not enabled('ALLOW_EXTERNAL_INFERENCE'):
         return 'Evidence only · external inference is disabled.'
     reasons = []
-    for name in ('GROQ', 'OPENROUTER'):
+    for name in ('GROQ', 'GEMINI', 'OPENROUTER'):
         if not enabled('ALLOW_' + name):
             reasons.append(name + ' authorization disabled')
         elif not os.getenv(name + '_API_KEY'):

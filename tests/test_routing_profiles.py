@@ -7,7 +7,7 @@ from unittest.mock import patch, Mock
 import requests
 from axiom.config import PROFILES, load_env
 from axiom.core import Chunk, ingest
-from axiom.routing import answer, EVIDENCE_ONLY
+from axiom.routing import answer, EVIDENCE_ONLY, current_gemini_model
 from axiom.generate import REFUSAL
 from axiom.store import Store
 
@@ -123,6 +123,28 @@ class RoutingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'GROQ_MODEL':'existing'},clear=True):
             p=Path(d)/'.env'; p.write_text('GROQ_MODEL=override\nALLOW_GROQ=false\n')
             load_env(p); self.assertEqual(os.environ['GROQ_MODEL'],'existing'); self.assertEqual(os.environ['ALLOW_GROQ'],'false')
+
+    def test_empty_environment_value_is_filled_from_env_file(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {'GROQ_API_KEY':''},clear=True):
+            p=Path(d)/'.env'; p.write_text('GROQ_API_KEY=from-file\n')
+            load_env(p); self.assertEqual(os.environ['GROQ_API_KEY'],'from-file')
+
+    def test_deprecated_gemini_model_falls_back_to_current_free_flash(self):
+        with patch.dict(os.environ, {'GEMINI_MODEL':'gemini-2.5-flash'}, clear=True):
+            self.assertEqual(current_gemini_model(),'gemini-3.8-flash')
+
+    @patch('axiom.routing.requests.post')
+    @patch.dict(os.environ, {'ALLOW_EXTERNAL_INFERENCE':'true','ALLOW_GROQ':'false','ALLOW_GEMINI':'true','GEMINI_API_KEY':'dummy','GEMINI_MODEL':'gemini-2.5-flash','ALLOW_OPENROUTER':'false'}, clear=True)
+    def test_gemini_generation_uses_current_free_flash(self, post):
+        post.return_value=Mock(status_code=200, json=lambda:{
+            'model':'gemini-3.8-flash',
+            'candidates':[{'content':{'parts':[{'text':'Rajeev Gandhi is a software engineer [S1]'}]}}],
+        })
+        text,trace=answer('Who is Rajeev Gandhi?',self.hits)
+        self.assertEqual(text,'Rajeev Gandhi is a software engineer [S1]')
+        self.assertEqual(trace['actual_provider'],'gemini')
+        self.assertEqual(trace['actual_model'],'gemini-3.8-flash')
+        self.assertIn('models/gemini-3.8-flash:generateContent',post.call_args.args[0])
 
     def test_vector_metadata_mismatch_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:

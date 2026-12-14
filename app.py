@@ -22,7 +22,7 @@ from axiom.voice_component import voice_component
 from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
-from axiom.routing import answer, fallback_reason
+from axiom.routing import answer, fallback_reason, provider_ready
 from axiom.generate import REFUSAL
 from axiom.store import Store
 from axiom.voice import speech_controls, transcribe_audio
@@ -537,7 +537,7 @@ if page=='Knowledge Studio':
                 st.info(f"Hello. I can answer from your {len(docs)} indexed document(s), show their sources and listen for a local voice question.")
             else:
                 st.info("Hello. Add a document above, then ask a question or use the local voice companion below.")
-        if not enabled('ALLOW_EXTERNAL_INFERENCE') or not any(enabled('ALLOW_'+provider) and os.getenv(provider+'_API_KEY') for provider in ('GROQ','OPENROUTER')):
+        if not provider_ready():
             st.info(fallback_reason({'attempts':[]}))
         for i,message in enumerate(st.session_state.messages):
             render_message(message,i)
@@ -650,9 +650,7 @@ elif page=='AI Assistant':
     st.markdown('<div class="bridge-kicker">02 / AI ASSISTANT</div>',unsafe_allow_html=True)
     st.header('What would you like to understand?')
     scope_selector()
-    if not enabled('ALLOW_EXTERNAL_INFERENCE') or not any(
-        enabled('ALLOW_'+provider) and os.getenv(provider+'_API_KEY') for provider in ('GROQ','OPENROUTER')
-    ):
+    if not provider_ready():
         st.info(fallback_reason({'attempts':[]}))
     if not st.session_state.messages:
         st.caption('Ask about the documents in your knowledge library. Answers and sources appear here.')
