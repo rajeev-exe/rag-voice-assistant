@@ -22,3 +22,7 @@ def load_env(path='.env'):
 
 def enabled(name):
     return os.getenv(name, '').lower() in {'1', 'true', 'yes'}
+
+
+def cloud_authorized():
+    return enabled('ALLOW_EXTERNAL_INFERENCE') and enabled('ALLOW_GEMINI_LIVE')

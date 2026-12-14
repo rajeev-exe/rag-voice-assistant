@@ -13,7 +13,7 @@ if 'workspace' not in st.session_state:
 import numpy as np
 import requests
 import streamlit.components.v1 as components
-from axiom.config import PROFILES, enabled, load_env
+from axiom.config import PROFILES, cloud_authorized, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks, select_evidence
 from axiom.chat_component import chat_composer
 from axiom.dictation import dictation_hints
@@ -258,7 +258,7 @@ def handle_composer_action(action):
             st.session_state.processing_profile=profile
             st.rerun()
     if name=='voice':
-        if not enabled('ALLOW_EXTERNAL_INFERENCE') or not enabled('ALLOW_GEMINI_LIVE'):
+        if not cloud_authorized():
             st.error('Cloud voice is disabled by the authorization setting.')
             return
         st.session_state.voice_open=True

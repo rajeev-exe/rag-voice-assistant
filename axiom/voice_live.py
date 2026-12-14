@@ -6,6 +6,7 @@ import sys
 
 import websockets
 
+from .config import cloud_authorized
 from .voice_grounding import search_documents
 from .voice_protocol import parse_voice_message, voice_setup
 
@@ -26,6 +27,12 @@ class LiveVoiceSession:
 
     async def start(self):
         key = os.getenv("GEMINI_API_KEY")
+        if not cloud_authorized():
+            await self._send_browser({
+                "type": "error",
+                "message": "Cloud voice is disabled by the authorization setting.",
+            })
+            return
         if not key:
             await self._send_browser({
                 "type": "error",

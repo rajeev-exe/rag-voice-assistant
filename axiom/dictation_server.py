@@ -10,7 +10,7 @@ import numpy as np
 import websockets
 from faster_whisper import WhisperModel
 
-from .config import load_env
+from .config import cloud_authorized, load_env
 from .dictation import cloud_setup, parse_cloud_message
 from .voice_live import LiveVoiceSession
 
@@ -72,7 +72,7 @@ async def relay(websocket):
             action = message.get("action")
             if action == "start":
                 key = os.getenv("GEMINI_API_KEY")
-                if key:
+                if key and cloud_authorized():
                     try:
                         url = f"{GOOGLE_WS}?key={key}"
                         google = await websockets.connect(url, proxy=None)
@@ -87,9 +87,11 @@ async def relay(websocket):
                 else:
                     try:
                         local = LocalTranscriber()
+                        message = ("GEMINI_API_KEY missing. Using local speech."
+                                   if not key else "Cloud dictation disabled. Using local speech.")
                         await _send_json(websocket, {
                             "type": "fallback",
-                            "message": "GEMINI_API_KEY missing. Using local speech.",
+                            "message": message,
                         })
                         await _send_json(websocket, {"type": "ready", "mode": "local"})
                     except Exception:

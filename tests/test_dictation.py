@@ -1,7 +1,9 @@
 import json
 import unittest
+from unittest.mock import patch
 
 from axiom.dictation import cloud_setup, dictation_hints, parse_cloud_message
+from axiom.config import cloud_authorized
 from axiom.core import Chunk
 
 
@@ -29,6 +31,18 @@ class DictationTests(unittest.TestCase):
         self.assertEqual(parse_cloud_message(json.dumps(interim)), {"type": "interim", "text": "What skills"})
         self.assertEqual(parse_cloud_message(json.dumps(final)), {"type": "final", "text": "What skills are listed?"})
         self.assertEqual(parse_cloud_message(json.dumps(rate)), {"type": "error", "message": "Rate limit reached. Try again later."})
+
+    def test_cloud_authorization_requires_both_settings(self):
+        with patch.dict("os.environ", {
+            "ALLOW_EXTERNAL_INFERENCE": "true",
+            "ALLOW_GEMINI_LIVE": "true",
+        }, clear=True):
+            self.assertTrue(cloud_authorized())
+        with patch.dict("os.environ", {
+            "ALLOW_EXTERNAL_INFERENCE": "true",
+            "ALLOW_GEMINI_LIVE": "false",
+        }, clear=True):
+            self.assertFalse(cloud_authorized())
 
 
 if __name__ == "__main__":
