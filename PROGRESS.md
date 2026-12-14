@@ -180,3 +180,10 @@ Added a local WebSocket relay for `gemini-transcribe-live-1` and a faster-whispe
 Official Google Live transcription docs were checked for model, PCM format, interim/final fields and custom vocabulary. A real configured Gemini key connected to the Live API and returned a cloud-ready event. The no-key relay returned the expected fallback message and local-ready event. Chromium verified denied-microphone messaging and synthetic local/cloud relay readiness; physical microphone and audible transcription remain Unverified. Full suite: 59 passed. Code commit: `7c5de8d`.
 
 Learning questions: Why keep API keys in a local relay rather than the browser? Which transcript event should replace versus append text? What does synthetic media prove that a physical microphone does not?
+
+## Current request · item 4 Gemini Live conversation
+Added a full-screen voice view with animated orb, live captions and End. The voice button now asks for the one-time Google privacy consent, then starts automatic-turn microphone streaming through the local relay. The server uses `gemini-4-live` and falls back to `gemini-3.8-live`, with native audio, output transcription and interrupt handling. The Live session declares `search_documents`, which executes the existing shared-library retrieval and returns evidence-only passages.
+
+Chromium verified consent, cloud-ready status, the full-screen view, End and transcript insertion into chat. The configured Gemini key connected to `gemini-4-live`; the server setup and tool grounding tests passed. Physical microphone capture, speakers and natural conversation remain Unverified, so this item is Partial rather than Working. Full suite: 62 passed. Code commit: `56a8473`.
+
+Learning questions: Which Live event signals an interruption? How can tool results stay untrusted in a voice system prompt? Why must a voice transcript remain editable before it becomes chat history?
