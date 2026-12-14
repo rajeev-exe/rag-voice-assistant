@@ -9,7 +9,7 @@ Practice each pipeline and identify topics that need more work.
 - [ ] Manually test background noise, interruption, long pause, out-of-scope and ambiguous questions, spoken ticket IDs, fast speech, long answers, spoken injection, provider failure, and two rapid questions.
 - [ ] Explain what remains unverified and why citation-ID validation is not entailment.
 
-Live transcription, a reactive waveform, automatic playback and continuous conversation are unavailable or unverified.
+Live transcription and waveform rendering were verified with file-backed audio. Physical microphone quality and audible playback remain unverified. Automatic playback and continuous conversation are unavailable.
 
 Read the existing detailed reference: [Learning checklist](../docs/LEARNING_VALIDATION.md). Relevant code: `tests/, docs/INTERVIEW_GUIDE.md`.
 

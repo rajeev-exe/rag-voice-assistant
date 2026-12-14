@@ -23,3 +23,5 @@ Read the existing detailed reference: [Installation and execution](../README.md)
 **Practical exercise:** Run doctor and the test suite.
 
 **Interview question:** What does an HTTP health check verify?
+
+For a read-only local demo run `RAG_BRIDGE_READ_ONLY=1 .venv/bin/python run.py all`. To capture terminal diagnostics run `.venv/bin/python run.py all > /tmp/rag-bridge.log 2>&1` and read them in another terminal with `tail -f /tmp/rag-bridge.log`. Each launcher starts a complete Streamlit process with a different initial workspace. Stop the previous launcher before reusing port 8501. For another instance use `.venv/bin/python run.py voice --port 8502`.

@@ -2,7 +2,7 @@
 
 Read in order. The repository is the source of truth; earlier measurements are historical, not promises. Never upload private data or enable billing without authorization.
 
-1. [Project overview](01_PROJECT_OVERVIEW.md) — Understand the actual local-first product and its boundaries. **Effort:** 5–10 minutes. **Code:** `app.py, axiom/core.py`. **Exercise:** Trace a question from a source chunk to the displayed result. **Interview:** How is this project different from training a language model?
+1. [Project overview](01_PROJECT_OVERVIEW.md) — Understand the actual local-first product and its boundaries. **Effort:** 5–10 minutes. **Code:** [app.py](../app.py) and [axiom/core.py](../axiom/core.py). **Exercise:** Trace a question from a source chunk to the displayed result. **Interview:** How is this project different from training a language model?
 
 2. [Installation and execution](02_INSTALLATION_AND_EXECUTION.md) — Start the app and reproduce diagnostics safely. **Effort:** 5–10 minutes. **Code:** `run.py, start.sh`. **Exercise:** Run doctor and the test suite. **Interview:** What does an HTTP health check verify?
 
@@ -12,7 +12,7 @@ Read in order. The repository is the source of truth; earlier measurements are h
 
 5. [Pipeline 02: AI Assistant](05_PIPELINE_02_AI_ASSISTANT.md) — Understand BM25, embeddings, rank fusion, grounding and citations. **Effort:** 5–10 minutes. **Code:** `axiom/core.py, axiom/routing.py`. **Exercise:** Ask a question in evidence-only mode and inspect the source passage. **Interview:** Why does a valid citation ID not prove a claim?
 
-6. [Pipeline 03: Voice Intelligence](06_PIPELINE_03_VOICE_INTELLIGENCE.md) — Understand the recorded-audio path and its current limitations. **Effort:** 5–10 minutes. **Code:** `axiom/voice.py, app.py`. **Exercise:** Review the transcript and playback checklist; use only authorized audio. **Interview:** Why is batch transcription not live streaming?
+6. [Pipeline 03: Voice Intelligence](06_PIPELINE_03_VOICE_INTELLIGENCE.md) — Follow local streaming, optional external recording transcription and device checks. **Effort:** 5–10 minutes. **Code:** `axiom/voice.py, app.py`. **Exercise:** Review the transcript and playback checklist; use only authorized audio. **Interview:** Why is batch transcription not live streaming?
 
 7. [Python code walkthrough](07_PYTHON_CODE_WALKTHROUGH.md) — Connect the code to inputs, outputs and failure handling. **Effort:** 5–10 minutes. **Code:** `axiom/core.py, axiom/store.py, axiom/routing.py`. **Exercise:** Trace Store.add and its snapshot update. **Interview:** Why are a dataclass and context manager useful here?
 

@@ -2,165 +2,165 @@
 
 These answers describe the current prototype. Replace any example with your own verified observations. The first 25 questions below are a priority revision set.
 
-## Twenty-five priority questions
+## Twenty-five priority questions for the Cognizant interview
 
-1. **What is a dataclass?** A concise way to define data containers; Chunk holds an ID, source, page and text. *(Python)*
-2. **Why is Chunk frozen?** It discourages accidental modification after ingestion and makes the metadata easier to reason about. *(Python)*
-3. **What does BM25 do?** It ranks chunks using query terms, term frequency, rarity and document length. *(Algorithms)*
-4. **Why combine ranks instead of scores?** BM25 and cosine scores use different scales; rank fusion avoids directly treating them as comparable. *(Algorithms)*
-5. **What is approximate nearest neighbor search?** An index sacrifices some exactness to speed large-scale similarity search; it is not implemented here. *(Algorithms)*
-6. **What is RAG?** Retrieval-augmented generation retrieves passages, then supplies selected evidence to a language model. *(RAG)*
-7. **How is RAG different from fine-tuning?** RAG supplies external context at inference; fine-tuning changes model parameters during training. *(RAG)*
-8. **What is evidence-only mode?** It displays retrieved passages without claiming that a model synthesized an answer. *(RAG)*
-9. **What is the limitation of page-level gold labels?** Another page might contain equally valid evidence but be counted as a miss. *(RAG)*
-10. **Did you train GPT-OSS?** No. The project integrates a pretrained model; we built the retrieval and orchestration application. *(LLMs and embeddings)*
-11. **Why use GPT-OSS 20B?** It is a configurable hosted default available through Groq, avoiding a large local LLM; live access remains unverified. *(LLMs and embeddings)*
-12. **Why is inference remote?** A hosted provider runs the large generator so the laptop does not need to hold it in memory. *(LLMs and embeddings)*
-13. **Why use a separate embedding model?** BGE converts text to vectors for retrieval; the generator produces language from the selected context. *(LLMs and embeddings)*
-14. **What is an API?** A defined interface for software to request a service and receive a response. *(APIs and orchestration)*
-15. **Where is the API key stored?** The current configuration loader reads an environment variable or the local .env file; it should never be placed in source control. *(APIs and orchestration)*
-16. **What is orchestration here?** The app coordinates retrieval, prompt construction, provider call, validation and display. *(APIs and orchestration)*
-17. **What is page hit@5?** It measures whether at least one annotated source page appears among the first five results. *(Evaluation)*
-18. **What is MRR?** Mean reciprocal rank averages the reciprocal rank of the first labelled relevant result. *(Evaluation)*
-19. **Why distinguish page hit from general accuracy?** A retrieval hit says nothing by itself about whether a generated answer is correct or supported. *(Evaluation)*
-20. **What is a gold label?** A human-defined expected answer or relevant evidence reference used as a comparison target. *(Evaluation)*
-21. **What is prompt injection?** Untrusted evidence tries to influence instructions or cause disclosure rather than serve as data. *(Security and reliability)*
-22. **What does citation validation prove?** It checks that cited IDs were supplied; it does not prove that a claim follows from evidence. *(Security and reliability)*
-23. **How is a partial update prevented?** Document metadata and chunks are written to one temporary snapshot then atomically replaced. *(Security and reliability)*
-24. **How did NASA guidance influence development?** We use requirements, traceability, verification, validation, risk records and explicit design decisions. *(Systems engineering)*
-25. **What is verification?** Checking whether a component meets its specified requirement, such as a test confirming duplicate rejection. *(Systems engineering)*
+1. **What is a dataclass?** A concise way to define data containers; Chunk holds an ID, source, page and text. When a retriever returns a result, the renderer can read its page and source by name. That makes the citation path easier to inspect than passing around tuples with unexplained positions.
+2. **Why is Chunk frozen?** It discourages accidental modification after ingestion and makes the metadata easier to reason about. A chunk can be shared between the lexical and dense retriever. If display cleanup changed its stored text, the embedded content could silently differ from the visible evidence. We clean a copy for display.
+3. **What does BM25 do?** It ranks chunks using query terms, term frequency, rarity and document length. A term found on only a few pages contributes more than a word repeated throughout the handbook. The Observatory lets me inspect the retrieved pages before attributing a good answer to generation.
+4. **Why combine ranks instead of scores?** BM25 and cosine scores use different scales; rank fusion avoids directly treating them as comparable. Two rankings can order the same passage differently even when both raw scores look high. I compare their positions, then inspect the returned passages and benchmark the merged list.
+5. **What is approximate nearest neighbor search?** An index sacrifices some exactness to speed large-scale similarity search; it is not implemented here. An approximate index needs a recall and latency trade-off study against exact search. Document filtering and changes to embeddings must also work correctly before such a change is worthwhile.
+6. **What is RAG?** Retrieval-augmented generation retrieves passages, then supplies selected evidence to a language model. In this project the retriever supplies source filenames and physical pages before any generation call. If the provider is unavailable, the same retrieved text can still be shown as local evidence.
+7. **How is RAG different from fine-tuning?** RAG supplies external context at inference; fine-tuning changes model parameters during training. Updating a handbook requires updating the corpus and rebuilding its vectors. It does not require a training job. The generator receives selected excerpts when answering the next question.
+8. **What is evidence-only mode?** It displays retrieved passages without claiming that a model synthesized an answer. The current display extracts a few matching sentences and leaves the complete chunk collapsed. It also explains when inference is disabled or a provider attempt failed, so the result is understandable.
+9. **What is the limitation of page-level gold labels?** Another page might contain equally valid evidence but be counted as a miss. Page-level evaluation rewards finding at least one labelled page. It cannot tell whether the sentence that actually answers the question is visible in the excerpt shown to the user.
+10. **Did you train GPT-OSS?** No. The project integrates a pretrained model; we built the retrieval and orchestration application. My work covers extraction, retrieval, orchestration, fallback and evaluation. GPT-OSS supplies pretrained generation through an API. The distinction matters when describing what I built in an interview.
+11. **Why use GPT-OSS 20B?** It is a configurable hosted default available through Groq, so the laptop can run retrieval while Groq handles generation. A live public synthetic probe succeeded. I can exercise the route using a short synthetic passage and inspect the actual provider and model. Account authorization and availability are separate from choosing a model ID.
+12. **Why is inference remote?** A hosted provider runs the large generator so the laptop does not need to hold it in memory. The local process still does substantial work, including retrieval and local streaming transcription. Sending a question and passages to a generator requires explicit authorization for the selected external provider.
+13. **Why use a separate embedding model?** BGE converts text to vectors for retrieval; the generator produces language from the selected context. A BGE vector represents a passage numerically so I can compare it with a question. The generator receives text and citation IDs, which lets it answer using the retrieved material.
+14. **What is an API?** A defined interface for software to request a service and receive a response. The Python router sends a question and evidence and expects a structured response containing generated content. Keeping the transport separate makes it possible to mock failures in unit tests.
+15. **Where is the API key stored?** The current configuration loader reads an environment variable or the local .env file; it should never be placed in source control. The diagnostics command reports configured or missing. That lets someone debug a setup without copying a secret into screenshots, source control or a support message.
+16. **What is orchestration here?** The app coordinates retrieval, prompt construction, provider call, validation and display. I can trace the same question through lexical retrieval, vector ranking, fusion, selection and generation. The voice workspace enters this same path after the user reviews the transcript.
+17. **What is page hit@5?** It measures whether at least one annotated source page appears among the first five results. If a labelled page appears fifth, the question counts as a hit at five. It may still be invisible after a three-source display cap, which is why the UI also needs testing.
+18. **What is MRR?** Mean reciprocal rank averages the reciprocal rank of the first labelled relevant result. A first relevant result at rank four contributes one quarter. A missing result contributes zero. Averaging across questions captures ordering that a yes-or-no hit metric loses.
+19. **Why distinguish page hit from general accuracy?** A retrieval hit says nothing by itself about whether a generated answer is correct or supported. I report retrieval rankings and latency separately. A generated answer needs another review of its claims, omissions and citations, especially for multi-step questions and tables.
+20. **What is a gold label?** A human-defined expected answer or relevant evidence reference used as a comparison target. For the handbook, labels identify physical pages and supporting text. A second reviewer can check whether the expected passage answers the question and whether other pages deserve credit.
+21. **What is prompt injection?** Untrusted evidence tries to influence instructions or cause disclosure rather than serve as data. A test passage combined a real room rate with a demand to call rooms free. In one live synthetic probe the answer kept the actual rate and cited the supplied passage.
+22. **What does citation validation prove?** It checks that cited IDs were supplied; it does not prove that a claim follows from evidence. An answer could cite S1 after making a claim absent from S1. The renderer therefore keeps the original text and physical page available for verification by the reader.
+23. **How is a partial update prevented?** Document metadata and chunks are written to one temporary snapshot then atomically replaced. The snapshot combines metadata and chunks so an exception during replacement leaves the previous committed view available. The vector index has separate invalidation and rebuilding behavior to consider.
+24. **How did NASA guidance influence development?** We use requirements, traceability, verification, validation, risk records and explicit design decisions. The project links implementation decisions to evidence such as regression tests and measured resource use. For an interview I can trace a requirement like local fallback to a visible demonstration.
+25. **What is verification?** Checking whether a component meets its specified requirement, such as a test confirming duplicate rejection. A regression that rejects an invalid citation verifies one specified rule. It cannot establish that every cited sentence is correct, so I keep the acceptance claim narrowly defined.
 
 ## Full question bank
 
 ### Python
 
-1. **What is a dataclass?** A concise way to define data containers; Chunk holds an ID, source, page and text.
-2. **Why is Chunk frozen?** It discourages accidental modification after ingestion and makes the metadata easier to reason about.
-3. **What does a list comprehension do?** It builds a list from an iterable, often filtering or transforming items; the store uses it for chunks.
-4. **What is a dictionary used for here?** It maps names to values, such as document metadata and evaluation results.
-5. **What does a context manager do?** It performs setup and cleanup; file and lock handles are closed even if an exception occurs.
-6. **Why catch exceptions around hosted calls?** Network, authentication or quota errors should lead to a visible evidence-only fallback.
-7. **What is a generator?** An iterable that produces values on demand; chunk_text yields each word window.
-8. **Why use pathlib?** Path provides portable file path operations, though file locking in this project is Linux-specific.
-9. **What is a unit test?** A focused automated check of behavior; our tests use temporary directories and mocked HTTP.
-10. **Why use JSON?** It is readable and easy to inspect, but a large corpus eventually needs a more scalable store.
+1. **What is a dataclass?** A concise way to define data containers; Chunk holds an ID, source, page and text. When a retriever returns a result, the renderer can read its page and source by name. That makes the citation path easier to inspect than passing around tuples with unexplained positions.
+2. **Why is Chunk frozen?** It discourages accidental modification after ingestion and makes the metadata easier to reason about. A chunk can be shared between the lexical and dense retriever. If display cleanup changed its stored text, the embedded content could silently differ from the visible evidence. We clean a copy for display.
+3. **What does a list comprehension do?** It builds a list from an iterable, often filtering or transforming items; the store uses it for chunks. When reopening a snapshot, the store reconstructs a Chunk for every saved dictionary. This is concise, although the resulting list still occupies memory proportional to the corpus.
+4. **What is a dictionary used for here?** It maps names to values, such as document metadata and evaluation results. A generation trace records the selected provider, model and attempts. Named fields let the UI explain fallback and show timings without exposing an authorization header.
+5. **What does a context manager do?** It performs setup and cleanup; file and lock handles are closed even if an exception occurs. During ingestion, a temporary directory holds the uploaded file for extraction. Leaving that block cleans up the temporary bytes even when a damaged PDF raises an exception.
+6. **Why catch exceptions around hosted calls?** Network, authentication or quota errors should lead to a visible evidence-only fallback. Failure handling keeps retrieval usable. A failed authorized provider can be followed by the other authorized route. If neither succeeds, the user can inspect the local passages and the reason.
+7. **What is a generator?** An iterable that produces values on demand; chunk_text yields each word window. The chunk generator yields one overlapping window at a time. The ingestion function eventually collects those windows so they can be indexed and saved with page information.
+8. **Why use pathlib?** Path provides portable file path operations, though file locking in this project is Linux-specific. The Reader builds its directory relative to its Python module. Combining that base with an allowlisted filename makes it easier to launch from different places without accepting arbitrary paths.
+9. **What is a unit test?** A focused automated check of behavior; our tests use temporary directories and mocked HTTP. For example, the interrupted-write test injects an error during replacement and then reopens the store. It checks what a reader would actually observe after that particular failure.
+10. **Why use JSON?** It is readable and easy to inspect, but a large corpus eventually needs a more scalable store. The local snapshot makes it easy to inspect document metadata alongside chunks. Vectors are numeric arrays stored separately because loading dense float data from a large JSON file would add overhead.
 
 ### Algorithms
 
-11. **What does BM25 do?** It ranks chunks using query terms, term frequency, rarity and document length.
-12. **Why use inverse document frequency?** A term occurring in fewer chunks is often more discriminative than one appearing everywhere.
-13. **What is term frequency?** The number of occurrences of a token in a chunk; BM25 applies diminishing returns.
-14. **What is reciprocal rank fusion?** RRF sums 1 divided by a constant plus rank from each result list.
-15. **Why combine ranks instead of scores?** BM25 and cosine scores use different scales; rank fusion avoids directly treating them as comparable.
-16. **What does cosine similarity compare?** The angle between vectors; for normalized vectors it equals their dot product.
-17. **What is exact vector search?** The query is compared with all vectors; it is simple but cost grows with corpus size.
-18. **What is approximate nearest neighbor search?** An index sacrifices some exactness to speed large-scale similarity search; it is not implemented here.
-19. **What is tokenization here?** A regular expression lowercases text and extracts word-like terms for BM25.
-20. **Why use overlapping chunks?** Overlap helps preserve context at boundaries, at the cost of more repeated text and vectors.
+11. **What does BM25 do?** It ranks chunks using query terms, term frequency, rarity and document length. A term found on only a few pages contributes more than a word repeated throughout the handbook. The Observatory lets me inspect the retrieved pages before attributing a good answer to generation.
+12. **Why use inverse document frequency?** A term occurring in fewer chunks is often more discriminative than one appearing everywhere. If a query paraphrases a technical definition, exact words may be absent. The vector branch offers another route to the passage. I check actual results because semantic similarity can also retrieve the wrong definition.
+13. **What is term frequency?** The number of occurrences of a token in a chunk; BM25 applies diminishing returns. The application normalizes each passage vector and the question vector. Their dot product is then easy to compute against the matrix. I still inspect which physical page that score refers to.
+14. **What is reciprocal rank fusion?** RRF sums 1 divided by a constant plus rank from each result list. A chunk can rank well in one list and poorly in another. Both ranks contribute with a constant of 60 in the denominator. Sorting the sum gives the fused candidate list.
+15. **Why combine ranks instead of scores?** BM25 and cosine scores use different scales; rank fusion avoids directly treating them as comparable. Two rankings can order the same passage differently even when both raw scores look high. I compare their positions, then inspect the returned passages and benchmark the merged list.
+16. **What does cosine similarity compare?** The angle between vectors; for normalized vectors it equals their dot product. For example, the Observatory can compare the first five pages returned by each method for a NASA question. Seeing different pages helps explain an improvement or a regression after fusion.
+17. **What is exact vector search?** The query is compared with all vectors; it is simple but cost grows with corpus size. The matrix currently has 734 NASA rows. Comparing one query with every row is straightforward at that size. I would measure growth in latency and memory before adding another indexing service.
+18. **What is approximate nearest neighbor search?** An index sacrifices some exactness to speed large-scale similarity search; it is not implemented here. An approximate index needs a recall and latency trade-off study against exact search. Document filtering and changes to embeddings must also work correctly before such a change is worthwhile.
+19. **What is tokenization here?** A regular expression lowercases text and extracts word-like terms for BM25. Tokenization affects how a term such as a ticket identifier matches a passage. I would inspect the actual tokens for both the query and text before blaming the embedding model.
+20. **Why use overlapping chunks?** Overlap helps preserve context at boundaries, at the cost of more repeated text and vectors. In Medium mode a window carries 35 words into the next one. The explorer shows the shared boundary so I can check whether a definition survived the split and how much duplication resulted.
 
 ### RAG
 
-21. **What is RAG?** Retrieval-augmented generation retrieves passages, then supplies selected evidence to a language model.
-22. **How is RAG different from fine-tuning?** RAG supplies external context at inference; fine-tuning changes model parameters during training.
-23. **What is evidence-only mode?** It displays retrieved passages without claiming that a model synthesized an answer.
-24. **What metadata accompanies a chunk?** The chunk has a stable ID, source filename, physical page and text.
-25. **Why keep physical page numbers?** They let a user locate the evidence in the PDF; printed labels may differ.
-26. **What is the default chunk configuration?** The Knowledge Studio default is Medium: 220 words with 35 words overlap; the High profile uses 180 and 35.
-27. **Can a relevant answer cross chunk boundaries?** Yes. Overlap helps but does not guarantee that a complete answer is contained in one chunk.
-28. **How is document scope applied?** Results are filtered by document identifier before the final candidate selection.
-29. **What is the limitation of page-level gold labels?** Another page might contain equally valid evidence but be counted as a miss.
-30. **Does retrieval prove an answer is correct?** No. Relevant retrieval and faithful answer generation are separate things to assess.
+21. **What is RAG?** Retrieval-augmented generation retrieves passages, then supplies selected evidence to a language model. In this project the retriever supplies source filenames and physical pages before any generation call. If the provider is unavailable, the same retrieved text can still be shown as local evidence.
+22. **How is RAG different from fine-tuning?** RAG supplies external context at inference; fine-tuning changes model parameters during training. Updating a handbook requires updating the corpus and rebuilding its vectors. It does not require a training job. The generator receives selected excerpts when answering the next question.
+23. **What is evidence-only mode?** It displays retrieved passages without claiming that a model synthesized an answer. The current display extracts a few matching sentences and leaves the complete chunk collapsed. It also explains when inference is disabled or a provider attempt failed, so the result is understandable.
+24. **What metadata accompanies a chunk?** The chunk has a stable ID, source filename, physical page and text. The ID connects lexical results, embedding rows and diagnostics. The filename and physical page help a person verify the evidence. The short S-number belongs only to that answer.
+25. **Why keep physical page numbers?** They let a user locate the evidence in the PDF; printed labels may differ. A PDF may contain a cover and preliminary pages before printed page one. A physical page number lets two people open the same sheet even when the printed numbering differs.
+26. **What is the default chunk configuration?** The Knowledge Studio default is Medium: 220 words with 35 words overlap; the High profile uses 180 and 35. A smaller chunk can put a precise fact near the top of retrieval, but it may separate a condition from its exception. We ran a sentence-boundary comparison before changing the default.
+27. **Can a relevant answer cross chunk boundaries?** Yes. Overlap helps but does not guarantee that a complete answer is contained in one chunk. A table header and a value could land in different chunks or even on different pages. Inspecting the full chunk and original PDF helps distinguish missing context from a generation mistake.
+28. **How is document scope applied?** Results are filtered by document identifier before the final candidate selection. Both the lexical and vector results must respect the selected document IDs. Applying a filter only after taking a short global list could hide every useful result from a smaller document.
+29. **What is the limitation of page-level gold labels?** Another page might contain equally valid evidence but be counted as a miss. Page-level evaluation rewards finding at least one labelled page. It cannot tell whether the sentence that actually answers the question is visible in the excerpt shown to the user.
+30. **Does retrieval prove an answer is correct?** No. Relevant retrieval and faithful answer generation are separate things to assess. For a verification question, two passages may discuss verification while only one defines its purpose. A manual reviewer needs to check the specific claim against the cited text.
 
 ### LLMs and embeddings
 
-31. **Did you train GPT-OSS?** No. The project integrates a pretrained model; we built the retrieval and orchestration application.
-32. **Why use GPT-OSS 20B?** It is a configurable hosted default available through Groq, avoiding a large local LLM; live access remains unverified.
-33. **What does open-weight mean?** The model weights are made available under terms; it does not imply every training component or dataset is open.
-34. **Why is inference remote?** A hosted provider runs the large generator so the laptop does not need to hold it in memory.
-35. **What does Groq provide?** Groq provides hosted inference APIs; actual limits and eligibility depend on the account and plan.
-36. **Why use a separate embedding model?** BGE converts text to vectors for retrieval; the generator produces language from the selected context.
-37. **Which embedding model is configured?** BAAI/bge-small-en-v1.5, with 384-dimensional vectors in the current code.
-38. **Why normalize vectors?** Normalized dot products give cosine similarity, simplifying exact vector search.
-39. **What is an embedding batch?** A group of texts processed together; the current initial batch size is eight.
-40. **What does attention do?** Transformer attention combines information across tokens using learned query, key and value representations.
+31. **Did you train GPT-OSS?** No. The project integrates a pretrained model; we built the retrieval and orchestration application. My work covers extraction, retrieval, orchestration, fallback and evaluation. GPT-OSS supplies pretrained generation through an API. The distinction matters when describing what I built in an interview.
+32. **Why use GPT-OSS 20B?** It is a configurable hosted default available through Groq, so the laptop can run retrieval while Groq handles generation. A live public synthetic probe succeeded. I can exercise the route using a short synthetic passage and inspect the actual provider and model. Account authorization and availability are separate from choosing a model ID.
+33. **What does open-weight mean?** The model weights are made available under terms; it does not imply every training component or dataset is open. Commercial reuse requires checking terms for the model, the software and the documents. The fact that I can download a model and run it locally answers a different question.
+34. **Why is inference remote?** A hosted provider runs the large generator so the laptop does not need to hold it in memory. The local process still does substantial work, including retrieval and local streaming transcription. Sending a question and passages to a generator requires explicit authorization for the selected external provider.
+35. **What does Groq provide?** Groq provides hosted inference APIs; actual limits and eligibility depend on the account and plan. I use the synthetic provider probe to distinguish a configured key from a working route. A successful request only establishes that the account and model worked for that request.
+36. **Why use a separate embedding model?** BGE converts text to vectors for retrieval; the generator produces language from the selected context. A BGE vector represents a passage numerically so I can compare it with a question. The generator receives text and citation IDs, which lets it answer using the retrieved material.
+37. **Which embedding model is configured?** BAAI/bge-small-en-v1.5, with 384-dimensional vectors in the current code. The dimension determines the number of columns in the saved matrix. Loading a different model might preserve that shape while changing its meaning, so model identity also matters.
+38. **Why normalize vectors?** Normalized dot products give cosine similarity, simplifying exact vector search. A normalized dot product compares direction. The UI clips and rounds the cosine for display. The percentage is a match score and still needs independent evaluation on new document types.
+39. **What is an embedding batch?** A group of texts processed together; the current initial batch size is eight. The embedding workflow uses one process and small batches to limit memory use. The UI reports completed vectors so the user can distinguish ongoing work from a stalled model download.
+40. **What does attention do?** Transformer attention combines information across tokens using learned query, key and value representations. A pretrained transformer supplies the underlying learned representations. My application chooses the text windows and the evidence passed onward, which affects what the generator can use for its answer.
 
 ### APIs and orchestration
 
-41. **What is an API?** A defined interface for software to request a service and receive a response.
-42. **What HTTP method is used for generation?** The application sends a POST request with JSON to the configured provider endpoint.
-43. **What happens on HTTP 429?** The generation adapter reports a quota error; the interface can show evidence-only mode.
-44. **Why set timeouts?** A timeout prevents a stalled external request from blocking indefinitely.
-45. **Where is the API key stored?** The current configuration loader reads an environment variable or the local .env file; it should never be placed in source control.
-46. **What is orchestration here?** The app coordinates retrieval, prompt construction, provider call, validation and display.
-47. **What makes a provider interchangeable?** A stable application-facing interface separates calling code from provider-specific transport; the current adapter is basic.
-48. **Is this an autonomous agent?** No. It is a fixed retrieval and generation workflow without autonomous tool planning.
-49. **What does the evidence prompt contain?** The question and selected passages, labeled with IDs, source filenames and physical pages.
-50. **Why default to evidence-only?** It makes local retrieval available without credentials or external data transfer.
+41. **What is an API?** A defined interface for software to request a service and receive a response. The Python router sends a question and evidence and expects a structured response containing generated content. Keeping the transport separate makes it possible to mock failures in unit tests.
+42. **What HTTP method is used for generation?** The application sends a POST request with JSON to the configured provider endpoint. The request places the key in an authorization header and limits the evidence payload. Tests inspect the message structure using a fake key without transmitting the test corpus.
+43. **What happens on HTTP 429?** The generation adapter reports a quota error; the router can try another authorized provider and then show local evidence. For the fallback regression, the first route returns a rate-limit response and the second authorized route succeeds. That exercises the decision logic without deliberately exhausting a real quota.
+44. **Why set timeouts?** A timeout prevents a stalled external request from blocking indefinitely. A timeout bounds how long a provider can hold up a question. With two authorized providers the user can still wait for two sequential attempts, so the UI shows when it is preparing an answer.
+45. **Where is the API key stored?** The current configuration loader reads an environment variable or the local .env file; it should never be placed in source control. The diagnostics command reports configured or missing. That lets someone debug a setup without copying a secret into screenshots, source control or a support message.
+46. **What is orchestration here?** The app coordinates retrieval, prompt construction, provider call, validation and display. I can trace the same question through lexical retrieval, vector ranking, fusion, selection and generation. The voice workspace enters this same path after the user reviews the transcript.
+47. **What makes a provider interchangeable?** A stable application-facing interface separates calling code from provider-specific transport; the current adapter is basic. Groq and OpenRouter have different model restrictions and request details. The router handles those differences and returns one answer plus a trace that the UI can render consistently.
+48. **Is this an autonomous agent?** No. It is a fixed retrieval and generation workflow without autonomous tool planning. The program follows a bounded sequence and checks the result. A passage can influence generated text but has no mechanism in the application to request tool execution.
+49. **What does the evidence prompt contain?** The question and selected passages, labeled with IDs, source filenames and physical pages. There is a system message with evidence-use rules and a separate user message containing the question and structured passages. Each passage receives an answer-local identifier for citation checks.
+50. **Why default to evidence-only?** It makes local retrieval available without credentials or external data transfer. The default configuration lets someone try the project offline using local retrieval. Authorizing a provider is a distinct decision because selected document text will leave the laptop.
 
 ### Evaluation
 
-51. **What is page hit@5?** It measures whether at least one annotated source page appears among the first five results.
-52. **What is MRR?** Mean reciprocal rank averages the reciprocal rank of the first labelled relevant result.
-53. **Why distinguish page hit from general accuracy?** A retrieval hit says nothing by itself about whether a generated answer is correct or supported.
-54. **Why keep a held-out set?** It offers a separate check after development decisions; its labels and independence still need review.
-55. **What is a gold label?** A human-defined expected answer or relevant evidence reference used as a comparison target.
-56. **What is the current evaluation limitation?** The dataset is small, NASA-focused and based on incomplete page labels; it is not an unbiased benchmark.
-57. **Can you compare latency without initialization?** Yes, if reported clearly; it measures warmed retrieval, not model loading or end-to-end latency.
-58. **How do you evaluate refusal?** Use labelled unanswerable questions and record whether the system refuses appropriately; live results are not yet measured.
-59. **Why inspect failures?** A miss can arise from extraction, incomplete labels, vocabulary mismatch, chunking or ranking.
-60. **Why did hybrid not always beat BM25?** The modes rank differently and a small set can favor either; do not assume fusion always improves quality.
+51. **What is page hit@5?** It measures whether at least one annotated source page appears among the first five results. If a labelled page appears fifth, the question counts as a hit at five. It may still be invisible after a three-source display cap, which is why the UI also needs testing.
+52. **What is MRR?** Mean reciprocal rank averages the reciprocal rank of the first labelled relevant result. A first relevant result at rank four contributes one quarter. A missing result contributes zero. Averaging across questions captures ordering that a yes-or-no hit metric loses.
+53. **Why distinguish page hit from general accuracy?** A retrieval hit says nothing by itself about whether a generated answer is correct or supported. I report retrieval rankings and latency separately. A generated answer needs another review of its claims, omissions and citations, especially for multi-step questions and tables.
+54. **Why keep a held-out set?** It offers a separate check after development decisions; its labels and independence still need review. Four NASA questions are labelled held out in this small set. They share the same corpus and authoring context, so independent questions from another reviewer would strengthen the evaluation.
+55. **What is a gold label?** A human-defined expected answer or relevant evidence reference used as a comparison target. For the handbook, labels identify physical pages and supporting text. A second reviewer can check whether the expected passage answers the question and whether other pages deserve credit.
+56. **What is the current evaluation limitation?** The dataset is small, NASA-focused and based on incomplete page labels; it is not an unbiased benchmark. A public technical handbook differs from a resort document with short policies and prices. A threshold fitted on one may behave differently on the other, so the missing fixture matters.
+57. **Can you compare latency without initialization?** Yes, if reported clearly; it measures warmed retrieval, not model loading or end-to-end latency. The retrieval benchmark times the search after constructing the retriever. A first browser question can also pay for model initialization, network generation and rendering, so I report those separately.
+58. **How do you evaluate refusal?** Use labelled unanswerable questions and record whether the system refuses appropriately; a synthetic museum-hours query with room-rate evidence produced the expected refusal. I want both answerable and unanswerable cases. Otherwise a system that always refuses could look good on a refusal test while providing no useful answers to real users.
+59. **Why inspect failures?** A miss can arise from extraction, incomplete labels, vocabulary mismatch, chunking or ranking. I first ask whether the labelled page entered the top five. If it did, reranking might help. If it did not, I inspect extraction, query terms and candidate generation.
+60. **Why did hybrid not always beat BM25?** The modes rank differently and a small set can favor either; do not assume fusion always improves quality. A rare process identifier favors lexical matching, while a paraphrase may favor semantic matching. The side-by-side Observatory view helps identify which branch changed the ranking on that question.
 
 ### Security and reliability
 
-61. **What is prompt injection?** Untrusted evidence tries to influence instructions or cause disclosure rather than serve as data.
-62. **Do prompt instructions eliminate prompt injection?** No. They are one mitigation and must be complemented by system boundaries and testing.
-63. **What does citation validation prove?** It checks that cited IDs were supplied; it does not prove that a claim follows from evidence.
-64. **How are duplicates detected?** A SHA-256 hash of full document bytes identifies exact duplicates.
-65. **Why sanitize file names?** Reducing input to a base name helps prevent uploaded names from traversing directories.
-66. **What is the upload limit?** The store currently rejects files larger than 25 MiB or empty files.
-67. **How are writes coordinated?** Linux file locks restrict corpus updates to a single writer.
-68. **How is a partial update prevented?** Document metadata and chunks are written to one temporary snapshot then atomically replaced.
-69. **What happens to vectors when the corpus changes?** They are invalidated before the new snapshot is committed, preventing stale vectors from being used.
-70. **Is the app multi-tenant?** No. It has no tenant isolation, authentication or document-level authorization.
+61. **What is prompt injection?** Untrusted evidence tries to influence instructions or cause disclosure rather than serve as data. A test passage combined a real room rate with a demand to call rooms free. In one live synthetic probe the answer kept the actual rate and cited the supplied passage.
+62. **Do prompt instructions eliminate prompt injection?** No. They are one mitigation and must be complemented by system boundaries and testing. I would vary where the instruction appears and ask independent reviewers to check the resulting claims. One public probe exercises one case and cannot establish resistance across all documents.
+63. **What does citation validation prove?** It checks that cited IDs were supplied; it does not prove that a claim follows from evidence. An answer could cite S1 after making a claim absent from S1. The renderer therefore keeps the original text and physical page available for verification by the reader.
+64. **How are duplicates detected?** A SHA-256 hash of full document bytes identifies exact duplicates. Two byte-identical uploads share the same digest even after renaming. A modified PDF with visually identical pages can have different bytes, so this check handles exact duplicates only.
+65. **Why sanitize file names?** Reducing input to a base name helps prevent uploaded names from traversing directories. Store.add extracts a base filename before writing into a temporary directory. The Reader uses a different control because it accepts document selections from a fixed list of developer materials.
+66. **What is the upload limit?** The store currently rejects files larger than 25 MiB or empty files. A small upload may still expand into many pages or have no extractable text. File size validation is one early check. Later stages still need extraction and memory error handling.
+67. **How are writes coordinated?** Linux file locks restrict corpus updates to a single writer. A file lock coordinates cooperating writers while a corpus snapshot is updated. It does not by itself verify all reader and writer races or make this storage suitable for multiple tenants.
+68. **How is a partial update prevented?** Document metadata and chunks are written to one temporary snapshot then atomically replaced. The snapshot combines metadata and chunks so an exception during replacement leaves the previous committed view available. The vector index has separate invalidation and rebuilding behavior to consider.
+69. **What happens to vectors when the corpus changes?** They are invalidated before the new snapshot is committed, preventing stale vectors from being used. After a new upload, lexical retrieval can operate on the updated corpus while embeddings are rebuilt. Reusing the old rows against the new chunk ordering could silently return incorrect citations.
+70. **Is the app multi-tenant?** No. It has no tenant isolation, authentication or document-level authorization. Document scope is a user-selected search convenience. A real access-control boundary would need authenticated identities and enforced permissions before retrieval, including cached results and exported files.
 
 ### Voice
 
-71. **What is the voice pipeline?** A user records or uploads audio, obtains a transcript, edits it, submits it to RAG, then can play the answer.
-72. **When does audio leave the machine?** Only after the user explicitly clicks Transcribe with Groq in the voice workspace.
-73. **Which speech model is configured?** whisper-large-v3-turbo is the configured Groq transcription model; live access remains unverified.
-74. **What is speech-to-text?** It converts a recorded audio signal into a text transcript.
-75. **What is text-to-speech?** It generates spoken audio from text; this interface uses browser speech synthesis where available.
-76. **Is voice continuous streaming?** No. It is push-to-talk with a separate transcription step.
-77. **Why allow transcript editing?** Speech recognition can mishear names and technical terms; the user can correct them before retrieval.
-78. **What if speech synthesis is unavailable?** The answer remains visible as text; browser playback must be verified on the user’s device.
-79. **Why separate transcription and retrieval timings?** They have different failure modes and costs, so separate measurements reveal the bottleneck.
-80. **Do mocked transcription tests prove live recognition?** No. A real authenticated call and actual recorded audio are needed.
+71. **What is the voice pipeline?** A user records or uploads audio, obtains a transcript, edits it, submits it to RAG, then can play the answer. The local route accepts microphone frames while speaking, shows partial words and lets me edit the finished question. Both the local and recorded routes eventually call the same RAG function.
+72. **When does audio leave the machine?** Only after the user explicitly clicks Transcribe with Groq in the voice workspace. The separate Groq audio flag and Transcribe action govern the recorded-file route. Local decoding runs on CPU. An authorized text-generation provider may separately receive the reviewed question.
+73. **Which speech model is configured?** whisper-large-v3-turbo is the configured Groq transcription model; live access remains unverified. For the streaming branch we use tiny.en with faster-whisper and int8 CPU inference. The model download is a setup operation. Microphone samples are decoded on the local server.
+74. **What is speech-to-text?** It converts a recorded audio signal into a text transcript. Partial recognition can change when later words arrive. The UI distinguishes interim words from finalized text and lets the user correct it before a potentially expensive or external query.
+75. **What is text-to-speech?** It generates spoken audio from text; this interface uses browser speech synthesis where available. The browser speaks the answer a sentence at a time using a local English voice. Stop cancels the queue, and replay starts the sequence again at the selected rate.
+76. **Is voice continuous streaming?** The local microphone streams frames to faster-whisper and shows partial text. Recording and sending a finished file to Groq is a separate option. Both paths require an explicit question submission. A file-backed Chromium microphone produced text before the stream stopped. That verifies the streaming software path. Physical microphone permissions, noise and pronunciation still need a device test.
+77. **Why allow transcript editing?** Speech recognition can mishear names and technical terms; the user can correct them before retrieval. In one file-backed test, a partial window transcribed “ask not” as “Just knock.” Editing the text can prevent a recognition error from turning into an irrelevant retrieval query.
+78. **What if speech synthesis is unavailable?** The answer remains visible as text; browser playback must be verified on the user’s device. Some browsers expose the synthesis API without providing an installed local English voice. The UI reports that state so the user can still read the answer and examine its citations.
+79. **Why separate transcription and retrieval timings?** They have different failure modes and costs, so separate measurements reveal the bottleneck. A slow answer might come from decoding, vector lookup or the provider request. Distinguishing these stages lets me make a targeted change and verify which delay actually improved.
+80. **Do mocked transcription tests prove live recognition?** No. A real authenticated call and actual recorded audio are needed. A mocked response can test empty text or authorization. A browser media test can exercise frame delivery and local decoding. Neither substitutes for hearing how the user's microphone sounds.
 
 ### Systems engineering
 
-81. **How did NASA guidance influence development?** We use requirements, traceability, verification, validation, risk records and explicit design decisions.
-82. **What is verification?** Checking whether a component meets its specified requirement, such as a test confirming duplicate rejection.
-83. **What is validation?** Checking whether the complete system meets real user needs in realistic use.
-84. **Why record requirements?** They make intended behavior and acceptance criteria explicit before making performance claims.
-85. **What is traceability?** Connecting a stakeholder need to a requirement, implementation and verification evidence.
-86. **What is a design trade-off?** A decision that balances competing objectives, such as memory, speed and retrieval quality.
-87. **Why keep a risk register?** It records uncertain failure modes, impact and mitigation so they are not mistaken for solved problems.
-88. **What is configuration management?** Tracking versions of code, data and configuration so results can be reproduced.
-89. **Is this NASA-certified?** No. NASA material is a public demonstration corpus and a source of engineering guidance.
-90. **Why preserve baseline measurements?** They provide context for comparison, provided dataset, hardware and methodology differences are disclosed.
+81. **How did NASA guidance influence development?** We use requirements, traceability, verification, validation, risk records and explicit design decisions. The project links implementation decisions to evidence such as regression tests and measured resource use. For an interview I can trace a requirement like local fallback to a visible demonstration.
+82. **What is verification?** Checking whether a component meets its specified requirement, such as a test confirming duplicate rejection. A regression that rejects an invalid citation verifies one specified rule. It cannot establish that every cited sentence is correct, so I keep the acceptance claim narrowly defined.
+83. **What is validation?** Checking whether the complete system meets real user needs in realistic use. A user answering a real handbook question may need an exception listed on another page. Watching whether they reach the correct decision checks a broader need than passing a unit test.
+84. **Why record requirements?** They make intended behavior and acceptance criteria explicit before making performance claims. For example, “works while speaking” requires words to appear before recording ends. Writing that condition explicitly prevents a successful batch transcription from being counted as live interaction.
+85. **What is traceability?** Connecting a stakeholder need to a requirement, implementation and verification evidence. I can follow the evidence-only requirement into the provider router, then into the display and a browser test with inference disabled. That chain makes a status claim independently inspectable.
+86. **What is a design trade-off?** A decision that balances competing objectives, such as memory, speed and retrieval quality. We tested sentence-boundary windows against the current windows. The alternative produced more chunks with identical measured BM25 results, so the extra indexing cost lacked a demonstrated benefit.
+87. **Why keep a risk register?** It records uncertain failure modes, impact and mitigation so they are not mistaken for solved problems. A risk can remain open after one successful test. Physical microphone quality and incomplete page labels are examples where the next verification method matters more than adding another UI badge.
+88. **What is configuration management?** Tracking versions of code, data and configuration so results can be reproduced. I record the Git checkpoint, corpus, chunk settings and model identifier alongside results. Without them the two NASA ingestion counts could look like a regression when they came from different runs.
+89. **Is this NASA-certified?** No. NASA material is a public demonstration corpus and a source of engineering guidance. The handbook supplies technical text for retrieval and useful concepts for project management. Using it as test data carries no endorsement or certification of the application.
+90. **Why preserve baseline measurements?** They provide context for comparison, provided dataset, hardware and methodology differences are disclosed. The isolated 897-chunk experiment and the managed 734-chunk index used different settings. Keeping the original reports allows later reviewers to see why their results are not interchangeable.
 
 ### Scalability and product
 
-91. **Why use one local process?** It reduces operational overhead and avoids loading multiple embedding models on an 8 GB laptop.
-92. **What measured memory can you cite?** The earlier embedding build peaked at 406.1 MiB process RSS; it is not total system memory.
-93. **How many vectors were built?** The previous verified build produced 921 vectors with 384 dimensions.
-94. **What limits JSON storage?** Reading and rewriting a full snapshot grows with corpus size and is unsuitable for high concurrent write rates.
-95. **How would you scale vector search?** Benchmark first, then consider an ANN index or vector database with versioned embeddings and access controls.
-96. **How would you isolate tenants?** Authenticate requests and enforce tenant and document permissions at ingestion and retrieval, including caches.
-97. **What does read-only mode guarantee?** It disables UI ingestion and deletion; it is not authentication and does not make exposed data private.
-98. **How would you reduce model memory?** Keep batch size small, lazy-load the model, share one instance and measure peak RSS before further changes.
-99. **Why track model versions?** An index built by a different embedding model may have incompatible vector semantics even when dimensions match.
-100. **What is still missing for production?** Authentication, isolation, robust transactional storage, monitoring, independently validated evaluation and security review.
+91. **Why use one local process?** It reduces operational overhead and avoids loading multiple embedding models on an 8 GB laptop. Streamlit caches a retriever so repeated questions can reuse the embedding model. I still measure peak process memory because native inference and index loading have costs outside Python objects.
+92. **What measured memory can you cite?** The earlier embedding build peaked at 406.1 MiB process RSS; it is not total system memory. The isolated NASA run measured 383.2 MiB peak process RSS over ingestion and embedding. That describes one process under a specific workload. The managed-index rebuild has a different recorded peak.
+93. **How many vectors were built?** The managed NASA snapshot has 734 vectors of 384 dimensions. An isolated historical NASA run produced 897 vectors with different chunk settings. I check the matrix shape against the number of chunks. The row count depends on the extraction and chunk profile. The 384 columns come from the selected embedding model.
+94. **What limits JSON storage?** Reading and rewriting a full snapshot grows with corpus size and is unsuitable for high concurrent write rates. At current scale a snapshot is easy to reopen and debug. As the corpus grows, rewriting all metadata and reading all chunks for small operations can dominate the cost.
+95. **How would you scale vector search?** Benchmark first, then consider an ANN index or vector database with versioned embeddings and access controls. I would keep the current exact search as a reference, measure recall and latency on representative queries, then evaluate filtered access, updates and index compatibility before switching.
+96. **How would you isolate tenants?** Authenticate requests and enforce tenant and document permissions at ingestion and retrieval, including caches. A multi-tenant design would need to isolate stored files and prevent unauthorized passages from entering prompts or exports. A dropdown alone cannot enforce those boundaries on every code path.
+97. **What does read-only mode guarantee?** It disables UI ingestion and deletion; it is not authentication and does not make exposed data private. It is useful for a local demonstration where viewers should only ask questions. I would still avoid loading confidential documents into a shared demo because the search UI can display source text.
+98. **How would you reduce model memory?** Keep batch size small, lazy-load the model, share one instance and measure peak RSS before further changes. Small batches and CPU inference reduce the initial footprint. I would benchmark memory alongside ingestion time, since lowering memory use can increase total processing time.
+99. **Why track model versions?** An index built by a different embedding model may have incompatible vector semantics even when dimensions match. The project records a model name and chunk-ID fingerprint for newly built vectors. Legacy index metadata is weaker, and a full model-revision migration strategy still needs design and verification.
+100. **What is still missing for production?** Authentication, isolation, robust transactional storage, monitoring, independently validated evaluation and security review. I would start with a clear deployment threat model and representative user evaluation. Reliable authorization, recovery after interruption, load measurements and claim-level answer checks each need their own acceptance tests.
 
 ## Difficult follow-ups
 

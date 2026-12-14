@@ -10,7 +10,6 @@ Start with [the guided Reading Studio](reader/00_START_HERE.md). The Developer O
 
 ```sh
 cd ~/Documents/'Project current'/'RAG Model'
-python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.txt
 python run.py doctor
@@ -19,15 +18,15 @@ python run.py all
 
 Open http://127.0.0.1:8501. Use `python run.py ingest`, `python run.py query`, or `python run.py voice` to open a focused workspace. `./start.sh` provides a menu. `--port 8502` changes the port. Only one process is needed for the full dashboard. `python run.py evaluate` compares retrieval modes on the local managed index using the exploratory NASA reference set; it does not evaluate generated answers. The original four-question baseline remains in `eval/session_results.json`.
 
-Knowledge Studio accepts multiple PDF/TXT/Markdown files, creates a local `data/knowledge` index and provides a chunk explorer. Document removal changes the searchable index; it does not delete the original file. Files are held in memory during ingestion. Use category and document selectors to restrict search. BM25 document statistics are still computed across the full corpus. Extraction can omit or scramble tables, diagrams and scanned text. Page numbers refer to physical PDF pages. Editing the corpus invalidates vectors.
+Knowledge Studio accepts multiple PDF/TXT/Markdown files, creates a local `data/knowledge` index and provides a chunk explorer. Document removal changes the searchable index; it does not delete the original file. Files are held in memory during ingestion. Use the document selector to restrict search. BM25 document statistics are still computed across the full corpus. Extraction can omit or scramble tables, diagrams and scanned text. Page numbers refer to physical PDF pages. Editing the corpus invalidates vectors.
 
 BM25 and evidence-only mode require no model or key. For semantic/hybrid retrieval, install `python -m pip install -r requirements-dense.txt`. New ingestion builds semantic vectors; an existing index can be rebuilt from Developer Observatory. This downloads BAAI/bge-small-en-v1.5 and may take time and memory. Do not run parallel embedding jobs on limited RAM.
 
 ## Hosted generation and voice
 
-The optional local `.env` template defaults to evidence-only. See [API setup](docs/API_SETUP.md) for provider-specific authorization, privacy and free-plan checks. A provider key alone does not authorize transmission. Run `python run.py test-providers` to test an explicitly authorized route with a small synthetic passage. Groq and OpenRouter are not live-verified in this environment.
+The optional local `.env` template defaults to evidence-only. See [API setup](docs/API_SETUP.md) for provider-specific authorization, privacy and free-plan checks. A provider key alone does not authorize transmission. Run `python run.py test-providers` to test an explicitly authorized route with a small synthetic passage. Both authorized routes completed synthetic generation probes. Current results are in [the resume ledger](PROGRESS.md).
 
-Voice supports recorded-audio transcription after explicit authorization and user action, then uses the same retrieval pipeline. Browser speech playback is available where supported but was not verified here. Live interim transcription and continuous voice conversation are not implemented.
+Voice Intelligence supports a local streaming microphone with faster-whisper and an editable transcript. Chromium verified speech, waveform, edit and submission using a file-backed microphone. Physical microphone and audible playback still need device verification. A separate authorized option transcribes a finished recording through Groq. See the [voice walkthrough and device checklist](reader/06_PIPELINE_03_VOICE_INTELLIGENCE.md).
 
 ## Verify
 

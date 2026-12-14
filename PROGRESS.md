@@ -45,3 +45,7 @@ Learning questions: Which candidate misses can reranking fix? What does a refusa
 ## Scope and validation refinements
 Added local low-confidence transcript confirmation, evidence playback, limited conflicting-number comparison, in-app guide links and five excerpt/fixture regressions plus a numeric disagreement regression. A conflict is marked only for otherwise identically worded excerpts from distinct documents. General contradiction detection remains open.
 Learning questions: Which conflicts escape literal comparison? What happens without a local synthesis voice? Why validate a Reader link against an allowlist?
+
+## Phase 4
+Updated the Reader with stage-by-stage tables, provider setup, blueprint differences, failure analysis, local voice verification and a 100-question interview bank with expanded spoken answers and 25 priority questions. Chromium verified Previous, Next and an allowlisted chapter deep link. At 390 px viewport width the Observatory had no horizontal page overflow. Startup loading appeared in a browser animation frame. The physical Chromium microphone request returned NotSupportedError; the file-backed stream verified edit and submit through to cited results. Re-running the historical 0687f84 tree produced exactly 34 passing tests. Current suite: 44 passing.
+Learning questions: When does a source link provide evidence? Which answers require a human reviewer? Why separate device verification from browser simulation?
