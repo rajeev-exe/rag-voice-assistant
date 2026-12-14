@@ -98,3 +98,7 @@ Start the React application using the React conversation workspace instructions 
 Launch with `.venv/bin/python run.py all --port 8501`. The launcher reuses a healthy React runtime. FastAPI serves the React build and relays live audio on the same port. Port 8502 belongs to the legacy relay. The active path is run.py → axiom/platform_api.py → session_history, session_search, Store, Retriever and provider routing. The React composer and voice panel share one chat stream. app.py, legacy_app.py and components/ remain fallback or test entry points. No first-party files were deleted.
 
 Uploads, vectors and SQLite history belong to the current backend runtime. Refresh retains saved turns. Restart cleans the temporary library; local cleanup cannot determine external provider retention. Previously created persistent legacy data is outside this cleanup. Physical microphone recognition and audible playback still require device testing.
+
+Continued verification: Chromium exercised two-file synthesis, conversation rename
+and delete, and the launcher reused the same runtime ID. The active runtime was
+then restarted to leave documents and conversations empty.
