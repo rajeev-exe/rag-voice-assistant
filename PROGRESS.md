@@ -119,3 +119,8 @@ Inspected the live retrieval path, router and generation prompt. The question re
 Replayed the same question against the currently configured Groq route and the same selected NASA context. Groq returned a correct cited definition with model openai/gpt-oss-20b. Therefore the fixed cutoff and current parser did not cause this replay's refusal. The original refusal is consistent with an intermittent model refusal. Added a conservative recovery for that exact provider refusal: return a query-matching sentence verbatim from the already retrieved evidence with its source ID. It cannot introduce facts outside the supplied chunk. Empty evidence still returns the refusal. Unit regression covers the page-13 definition and an unsupported no-evidence query. Targeted routing suite: 12 passed.
 
 Learning questions: What exact content reaches the provider? What failure can a deterministic extractive recovery handle? Why does a retrieval score not establish answer correctness?
+
+## Current user task · Item 2 shared library scope
+Existing uploads are already appended to the same persistent corpus with per-document chunk IDs and source/page metadata. Duplicate SHA-256 detection and document removal are implemented. Replaced the multi-select that implied no selection semantics with an explicit “All documents” default and optional single-file search. Both typed and voice paths use the shared active scope. Targeted store and routing tests passed. Running browser verification of the selector remains pending.
+
+Learning questions: Which store operation prevents duplicate chunks? Why default to all documents? How do chunk IDs preserve source identity?
