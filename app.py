@@ -1,4 +1,5 @@
 """RAG Bridge: local-first knowledge, conversation and voice workspaces."""
+import base64
 import json
 import os
 import resource
@@ -14,6 +15,7 @@ import requests
 import streamlit.components.v1 as components
 from axiom.config import PROFILES, enabled, load_env
 from axiom.core import Dense, Retriever, load_chunks, select_evidence
+from axiom.chat_component import chat_composer
 from axiom.excerpts import excerpts, terms, numeric_disagreements
 import html
 import re
@@ -76,6 +78,16 @@ h1,h2,h3{color:#f4f4f5;letter-spacing:-.035em} p{color:#c4c4cb}
 .bridge-step,.bridge-sample{animation:bridge-reveal .28s ease-out both;background:#192638;border:1px solid #3a506d;border-radius:10px;padding:8px 12px;margin:5px 0}
 [data-testid="stProgress"] [role="progressbar"]>div{transition:width .25s ease}
 a:focus-visible,button:focus-visible{outline:3px solid #b3d3ff;outline-offset:2px}
+.bridge-nav{display:none!important}
+.block-container{max-width:920px;padding-top:2rem;padding-bottom:130px}
+[data-testid="stStatusWidget"]{display:none}
+[data-testid="stChatMessage"]{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+[data-testid="stChatMessage"]>div{padding:0!important}
+iframe[title^="axiom.chat_component"]{position:fixed!important;left:50%!important;bottom:18px!important;transform:translateX(-50%)!important;width:min(880px,calc(100vw - 32px))!important;z-index:1000!important}
+@media(max-width:620px){
+ .block-container{padding-top:1rem;padding-bottom:115px}
+ iframe[title^="axiom.chat_component"]{bottom:10px!important;width:calc(100vw - 20px)!important}
+}
 </style>''', unsafe_allow_html=True)
 store=Store()
 mode=os.getenv('RAG_BRIDGE_MODE','all')
@@ -96,19 +108,7 @@ if requested in all_pages: st.session_state.workspace=requested
 page=st.session_state.workspace
 docs=store.documents()
 startup.empty()
-nav_html=f'''<nav class="bridge-nav" aria-label="Primary navigation">
-<a class="bridge-brand" href="?workspace=RAG%20Assistant" target="_top" aria-label="RAG Assistant">
-<span class="bridge-brand-mark">◈</span><span>RAG Bridge</span></a>
-<div class="bridge-links">
-<a class="bridge-link" href="#library">Documents</a>
-<a class="bridge-link" href="#conversation">Conversation</a>
-<a class="bridge-link" href="#voice">Voice</a>
-</div>
-<div class="bridge-meta">
-<span class="bridge-ready"><b>●</b> {'Knowledge ready' if docs else 'System ready'} · {len(docs)} docs</span>
-<a class="bridge-observatory" href="?workspace=Developer%20Observatory" target="_top" aria-label="Developer Observatory" title="Developer Observatory">⌘</a>
-</div></nav>'''
-st.markdown(nav_html,unsafe_allow_html=True)
+st.markdown('',unsafe_allow_html=True)
 root=store.root if store.version() else Path('data/index') if Path('data/index/chunks.json').exists() else Path('data/demo_index')
 
 @st.cache_resource(max_entries=2)
@@ -219,6 +219,14 @@ def render_message(message, message_key):
             export=message['text']+'\n\nSources\n'+'\n\n'.join(f'[S{i}] {source} — physical page {pg}\n{text}' for i,(source,pg,text,_) in enumerate(message['evidence'],1))
             st.download_button('Download answer and sources',export,file_name='rag-bridge-answer.txt',mime='text/plain',key=f'export-{message_key}')
 
+def render_minimal_message(message):
+    with st.chat_message(message['role']):
+        st.write(message['text'])
+        if message['role']=='assistant' and message.get('evidence'):
+            for source,page,text,_ in message['evidence']:
+                with st.popover(f'{source} · p{page}'):
+                    st.text(text)
+
 def scope_selector():
     docs=store.documents() if root==store.root else []
     if not docs: return
@@ -227,7 +235,55 @@ def scope_selector():
                         key='document_scope')
     st.session_state.active_scope=[] if choice=='All documents' else [mapping[choice]]
 
-if page in {'Knowledge Studio','RAG Assistant'}:
+def handle_composer_action(action):
+    if not action:
+        return
+    event_id=action.get('id')
+    if event_id and event_id==st.session_state.get('last_composer_event'):
+        return
+    if event_id:
+        st.session_state.last_composer_event=event_id
+    name=action.get('action')
+    if name=='send':
+        perform_query(action.get('text','').strip())
+        st.rerun()
+    if name=='profile':
+        profile=action.get('profile')
+        if profile in {'Medium','High'}:
+            st.session_state.processing_profile=profile
+            st.rerun()
+    if name=='upload':
+        if read_only:
+            st.error('This workspace is read-only.')
+            return
+        try:
+            profile=st.session_state.get('processing_profile','Medium')
+            size,overlap=PROFILES[profile]
+            for file in action.get('files',[]):
+                store.add(file['name'],base64.b64decode(file['data']),size=size,overlap=overlap,profile=profile)
+            get_retriever.clear()
+            with st.spinner('Building the local search index…'):
+                store.build_vectors()
+            get_retriever.clear()
+            st.rerun()
+        except ValueError as exc:
+            st.error(str(exc))
+        except Exception as exc:
+            st.error(f'Upload failed ({type(exc).__name__}).')
+    if name=='upload_error':
+        st.error(action.get('message','The files could not be read.'))
+    if name=='remove':
+        if read_only:
+            st.error('This workspace is read-only.')
+            return
+        try:
+            store.remove(action['id'])
+            get_retriever.clear()
+            st.rerun()
+        except (ValueError,KeyError) as exc:
+            st.error(str(exc))
+
+if page=='Knowledge Studio':
     st.markdown('<div class="bridge-kicker">RAG BRIDGE</div><div class="bridge-title">RAG Assistant</div>',unsafe_allow_html=True)
     st.markdown('<div id="library"></div>',unsafe_allow_html=True)
     st.subheader('Your documents')
@@ -402,6 +458,28 @@ if page in {'Knowledge Studio','RAG Assistant'}:
                     components.html(speech_controls(spoken),height=145)
                 elif score is not None and score<50:
                     st.caption('This is not clearly mentioned in your documents.')
+
+elif page=='RAG Assistant':
+    if 'processing_profile' not in st.session_state:
+        st.session_state.processing_profile='Medium'
+    _,settings=st.columns([20,1])
+    with settings.popover('⚙',help='Settings'):
+        if st.button('Developer tools'):
+            switch_to('Developer Observatory')
+            st.rerun()
+        if st.button('Reader'):
+            st.query_params['reading']=READER_FILES[0]
+            switch_to('Developer Observatory')
+            st.rerun()
+    for i,message in enumerate(st.session_state.messages):
+        render_minimal_message(message)
+    action=chat_composer(
+        documents=[{'id':d['id'],'name':d['name']} for d in store.documents()],
+        profile=st.session_state.processing_profile,
+        read_only=read_only,
+        key='chat_composer',
+    )
+    handle_composer_action(action)
 
 elif page=='AI Assistant':
     st.markdown('<div class="bridge-kicker">02 / AI ASSISTANT</div>',unsafe_allow_html=True)
