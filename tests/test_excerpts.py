@@ -12,6 +12,10 @@ class ExcerptTests(unittest.TestCase):
         passage = "24 3.0 NASA Program/Project Life Cycle NASA SYSTEMS ENGINEERING HANDBOOK The architec- ture has 12 units. Ask someone else."
         self.assertEqual(excerpts("architecture", passage), ["The architecture has 12 units."])
 
+    def test_removes_generic_page_footer_and_joins_hyphen_break(self):
+        passage = "The sys-\ntems engineer owns the plan. Confidential · Page 12"
+        self.assertEqual(excerpts("systems engineer", passage), ["The systems engineer owns the plan."])
+
     def test_unrelated_passage_hidden(self):
         self.assertEqual(excerpts("Breakfast hours?", "The submarine has a radio."), [])
 

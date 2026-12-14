@@ -97,3 +97,9 @@ The repeat upload after retaining the extraction label showed extraction and emb
 Learning questions: What work is included in end-to-end ingestion time? How does server RSS differ from total machine memory? Why can a smaller index still take longer in another run?
 
 The current session first inspected c748112 and created the inventory checkpoint 24e05cb. The broader Phase 0 handoff above also describes the view after that first inventory commit. Existing screenshots and VS Code settings were left outside the commits.
+
+## P1 generic display cleanup
+
+Display cleanup now removes standalone page numbers, NASA and generic copyright/confidential footer text, and joins hyphen line breaks before sentence selection. A focused test covers a generic footer and a NASA running header. Full suite: 45 passing.
+
+Learning questions: Why remove page noise before sentence ranking? Which footer text can contain a valid source sentence? What should remain in the full-chunk expander?

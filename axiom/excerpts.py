@@ -2,17 +2,34 @@
 import re
 
 STOP = set("a an of in on to it at as is be or by do me my i we us if than then they their please can you your many much have has had what which could would should where when who why does did how the and for are was were from with about that this have tell give explain according document handbook".split())
+FOOTNOTES = "¹²³⁴⁵⁶⁷⁸⁹"
 
 
 def terms(text):
     return set(re.findall(r"[\w-]+", text.casefold())) - STOP
 
 
+def clean_display_text(text):
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        stripped = re.sub(r"^\d+\s+.{0,100}?NASA SYSTEMS ENGINEERING HANDBOOK\s+", "", stripped, flags=re.I)
+        stripped = re.sub(r"\s*(?:[·–-]\s*)?(?:confidential|copyright|all rights reserved).*?$", "", stripped, flags=re.I)
+        if re.fullmatch(r"(?:page\s*)?\d+", stripped, re.I):
+            continue
+        if re.search(r"NASA/SP[-\s]?\d|NASA SYSTEMS ENGINEERING HANDBOOK|National Aeronautics and Space Administration", stripped, re.I):
+            continue
+        if re.search(r"\b(?:copyright|confidential|all rights reserved)\b", stripped, re.I) and len(stripped) < 120:
+            continue
+        lines.append(re.sub(rf"^[{FOOTNOTES}]+(?:\s+|$)", "", stripped))
+    cleaned = " ".join(lines)
+    cleaned = re.sub(r"(?<=\w)-\s+(?=\w)", "", cleaned)
+    cleaned = re.sub(rf"[{FOOTNOTES}]+(?=\s|$)", "", cleaned)
+    return " ".join(cleaned.split())
+
+
 def excerpts(question, text):
-    text = re.sub(r"^\d+\s+.{0,100}?NASA SYSTEMS ENGINEERING HANDBOOK\s+", "", text)
-    cleaned = re.sub(r"(?<=[a-z])-\s+(?=[a-z])", "", text)
-    cleaned = re.sub(r"[¹²³⁴⁵⁶⁷⁸⁹]+(?=\s|$)", "", cleaned)
-    cleaned = " ".join(cleaned.split())
+    cleaned = clean_display_text(text)
     sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9“])", cleaned)
     query = terms(question)
     complete = [(i,s) for i,s in enumerate(sentences) if re.search(r'[.!?]["”)]?$',s)]
