@@ -35,3 +35,15 @@ Local tiny.en decoded the public JFK sample with VAD. At 1.35× speed and with t
 Local eSpeak NG supplied public synthetic phrases to the decoder. It recognized the museum-ticket question and the spoken instruction about free rooms. It rendered “ticket T X nine zero seven” as “Dick at DXi in 0 7,” “What about the other one?” as “What's up out today on there? One.” and “verification” as “manifestation.” It recognized the separate validation question. These errors make transcript review particularly important for acronyms and ambiguous follow-ups. The separate browser test verified editing and submitting a transcript. Playing long answers, stopping audible speech and two rapid physical-microphone turns still require a device check.
 
 A browser control test supplied a simulated local voice and exercised sentence advance, stop, replay and 1.5× speed. Audible output still requires checking an installed voice on your machine.
+
+## React live speech walkthrough
+
+In frontend/src/speech.ts, capture opens the relay, waits for provider setup and requests the microphone. The browser mixes one channel into a 16 kHz AudioContext. frontend/public/pcm.js collects 1,600 samples per frame and transfers the buffer off the audio thread. FastAPI receives binary frames while a second task reads provider events. axiom/platform_api.py cancels both tasks when either finishes.
+
+An interim event replaces the visible hypothesis. A final event appends a committed segment in VERBATIM mode. In Voice Live, a pause after detected audio activity or Finish utterance ends capture. The committed text goes to the same chat endpoint as a typed question. Browser synthesis starts after the reply returns. Interrupt releases capture and cancels playback.
+
+Device check: use harmless test documents, allow microphone access, and say “Explain the difference between verification and validation.” Watch for text before finishing the sentence. Compare the final wording with what you said. Review the source, listen for the complete reply, interrupt playback and check that the next question starts cleanly. Repeat with denied permission and a disconnected microphone.
+
+1. Why must a revision replace the current hypothesis?
+2. Why does capture wait for the provider's setup acknowledgement?
+3. How does releasing microphone tracks before playback reduce feedback?

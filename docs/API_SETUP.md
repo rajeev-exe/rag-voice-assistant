@@ -14,3 +14,13 @@ RAG Bridge defaults to local evidence-only operation. External inference sends t
 Gemini is not integrated; its availability and terms must be reviewed before any implementation. Browser text-to-speech may use browser-supplied voices and its data handling depends on the browser and voice configuration.
 
 Resume verification supersedes the historical readiness note above. Both authorized providers responded to synthetic generation probes. The current playback component restricts synthesis to a local English voice. The recorded Groq audio route has a separate authorization flag.
+
+## React live transcription
+
+Rotate previously shared credentials through the issuing provider. Keep replacements only in the server environment. The current loader uses the first definition of each key in the file and gives existing process variables precedence. Consolidate duplicate entries locally.
+
+For Gemini, confirm the selected AI Studio project has billing disabled and access to the dedicated model. Then set ALLOW_EXTERNAL_INFERENCE, ALLOW_GEMINI, ALLOW_GEMINI_AUDIO and GEMINI_TRANSCRIBE_FREE_VERIFIED to true and configure GEMINI_API_KEY. Restart FastAPI. The relay requests gemini-transcribe-live-1 only. The free and paid tiers have different prices and data handling. Use nonconfidential speech on the free tier. [Model pricing](https://aistudio.google.com/docs/pricing#gemini-transcribe-live-1)
+
+Without this configuration, React offers browser recognition when available and asks permission before starting it. Browser recognition may use the vendor's servers. [Browser speech recognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)
+
+GENERATION_FREE_VERIFIED enables the existing provider router for React. Set it only after checking zero-cost configuration, key rotation and authorization for every enabled generation provider and the documents transmitted. Otherwise React returns local evidence excerpts.

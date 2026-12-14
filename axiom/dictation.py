@@ -40,10 +40,11 @@ def parse_cloud_message(raw):
             return {"type": "error", "message": "Rate limit reached. Try again later."}
         return {"type": "error", "message": "Cloud dictation unavailable. Typed chat still works."}
     content = message.get("serverContent", {})
-    interim = content.get("interimInputTranscription")
-    if interim and interim.get("text"):
-        return {"type": "interim", "text": interim["text"]}
+    # A committed segment takes precedence over a concurrent preview.
     final = content.get("inputTranscription")
     if final and final.get("text") is not None:
         return {"type": "final", "text": final["text"]}
+    interim = content.get("interimInputTranscription")
+    if interim and interim.get("text"):
+        return {"type": "interim", "text": interim["text"]}
     return None

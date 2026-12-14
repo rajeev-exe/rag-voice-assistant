@@ -88,3 +88,7 @@ resolving the verified failure.
 
 Remove synthetic test data from the active store before handoff. The final
 customer application must start with 0 documents, 0 chunks, and no valid vectors.
+
+## React and voice checkpoint
+
+Start the React application using the React conversation workspace instructions in README.md. The prior Streamlit launcher remains available. See docs/NEXT_GENERATION_IMPLEMENTATION_REPORT.md for browser verification, account requirements and outstanding acceptance tests.

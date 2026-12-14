@@ -51,3 +51,7 @@ Verify the lexical baseline against the NASA seed questions, inspect misses, and
 
 ## Resume decisions
 Retained fixed page windows after the sentence-boundary BM25 trial tied the baseline. Kept the lightweight term-overlap reranker on development improvement with unchanged four-question held-out MRR. Both experiments and the display thresholds are recorded in PROGRESS.md. Streaming uses local WebRTC and CPU tiny.en with VAD. Installed distribution metadata identifies faster-whisper, CTranslate2 and streamlit-webrtc as MIT, and aiortc and PyAV as BSD-3-Clause. Playwright for browser verification is Apache-2.0. Review the model card, bundled codec libraries, transitive dependencies and corpus terms before commercial redistribution.
+
+## React live transcription milestone
+
+Added a same-origin loopback React/FastAPI entry point after inspecting the Streamlit checkout. Reused its document snapshot and provider router. The dedicated relay omits document-derived vocabulary to avoid transmitting library names or passages during recognition. Account verification stays separate from browser protocol testing. Three walkthrough questions are in reader/06_PIPELINE_03_VOICE_INTELLIGENCE.md.

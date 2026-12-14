@@ -28,6 +28,14 @@ def _answer_terms(text):
 
 
 def answer(question, hits):
+    result = generate_events(question, hits, streaming=False)
+    try:
+        next(result)
+    except StopIteration as completed:
+        return completed.value
+
+
+def generate_events(question, hits, streaming=True):
     trace = {'requested_provider': 'groq', 'actual_provider': None, 'actual_model': None, 'attempts': [], 'fallback': True}
     if not hits: return REFUSAL, trace
     remaining = ANSWER_CONTEXT_CHARS
@@ -51,10 +59,40 @@ def answer(question, hits):
         if name == 'openrouter': payload['provider'] = {'max_price': {'prompt':0, 'completion':0}}
         start=time.perf_counter()
         try:
-            response=requests.post(url, headers={'Authorization':f'Bearer {os.environ[key_name]}'}, json=payload, timeout=30)
+            if streaming:
+                payload["stream"] = True
+            response=requests.post(url, headers={'Authorization':f'Bearer {os.environ[key_name]}'}, json=payload, timeout=30, **({"stream": True} if streaming else {}))
             response.raise_for_status()
-            data=response.json()
-            text=data['choices'][0]['message']['content'] or ''
+            if streaming:
+                text = ""
+                data = {}
+                finished = False
+                with response:
+                    for line in response.iter_lines(chunk_size=1):
+                        if time.perf_counter()-start > 60:
+                            raise ValueError("Generation deadline exceeded")
+                        if not line.startswith(b"data:"):
+                            continue
+                        raw = line[5:].strip()
+                        if raw == b"[DONE]":
+                            finished = True
+                            break
+                        event = json.loads(raw)
+                        if event.get("model"):
+                            data["model"] = event["model"]
+                        choices = event.get("choices") or []
+                        if choices:
+                            delta = choices[0].get("delta", {}).get("content")
+                            if delta:
+                                text += delta
+                                if len(text) > 20000:
+                                    raise ValueError("Response too long")
+                                yield {"delta": delta}
+                if not finished:
+                    raise ValueError("Incomplete response")
+            else:
+                data=response.json()
+                text=data['choices'][0]['message']['content'] or ""
             ids=re.findall(r'\[S(\d+)\]', text)
             if text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
                 text=REFUSAL
@@ -62,6 +100,8 @@ def answer(question, hits):
             trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1), 'status':'completed'})
             return text, trace
         except (requests.RequestException, ValueError, KeyError, TypeError, IndexError) as exc:
+            if streaming:
+                yield {"reset": True}
             status = getattr(getattr(exc,'response',None),'status_code',None)
             trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1),'error':f'http_{status}' if status else type(exc).__name__})
             # Authentication errors are not retried; another explicitly authorized provider may be tried.

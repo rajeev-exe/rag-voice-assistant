@@ -2,11 +2,23 @@
 
 Your Knowledge. Connected. Conversational. Developed with Rajeev Gandhi as a CPU-first, local single-user prototype. NASA is a demonstration corpus; the same ingestion code accepts other PDF, TXT and Markdown documents. This is not a production SaaS system.
 
+## React conversation workspace
+
+Build once with Node 22.12+ and start FastAPI from the repository root.
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+(cd frontend && npm ci && npm run build)
+.venv/bin/python -m uvicorn axiom.platform_api:app --host 127.0.0.1 --port 8510
+```
+
+Open http://127.0.0.1:8510. The React workspace shares the local document store with the earlier launcher. It adds SQLite conversations, an editable dictation composer and a separate voice conversation screen. See [verification and remaining acceptance tests](docs/NEXT_GENERATION_IMPLEMENTATION_REPORT.md).
+
 ## Getting started and learning
 
 Start with [the guided Reading Studio](reader/00_START_HERE.md). The Developer Observatory also provides an allowlisted in-app Reader; the files are documentation and are never automatically ingested into the knowledge base.
 
-## Start locally
+## Start the Streamlit fallback
 
 ```sh
 cd ~/Documents/'Project current'/'RAG Model'

@@ -7,3 +7,6 @@ streamlit-webrtc==0.79.1
 websockets>=15,<18
 # faster-whisper 1.2.1 uses the metadata_errors read argument supported here.
 av==16.1.0
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+python-multipart>=0.0.20,<1
