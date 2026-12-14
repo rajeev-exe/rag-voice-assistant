@@ -139,3 +139,8 @@ Learning questions: How can anchors reduce navigation friction? Which components
 Added three modes with Live voice assistant as default, a prominent listening toggle, and conditional recorder or file picker for Push to talk and Upload audio file. Live mode uses the local transcription path without requiring Groq. Python compilation passes. Chromium verified the default mode and microphone toggle. The automated dropdown-switch browser script timed out, and AppTest cannot initialize the WebRTC media component. Push-to-talk/file-mode interaction is therefore Partial pending browser validation. Physical microphone stays Unverified.
 
 Learning questions: Which audio leaves the machine in each mode? What does the large listening toggle control? Why can AppTest fail for browser media components?
+
+## Current user task · Item 5 spoken operation commands
+Added a single configurable command tuple and case-insensitive terminal phrase stripping. Finalized local transcripts ending in one of the three specified phrases automatically submit the remaining question. Added an explicit Send button for manual submission. Unit tests pass for all phrases, punctuation and non-terminal occurrences. Running browser microphone recognition and command-triggered retrieval were not verified, so this item is Partial.
+
+Learning questions: Why require the command at the end? What does removing command text protect retrieval from? How can an unclear transcript affect auto-send?

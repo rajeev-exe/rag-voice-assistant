@@ -366,7 +366,12 @@ if page in {'Knowledge Studio','RAG Assistant'}:
         if 'pending_transcript' in st.session_state:
             st.session_state.transcript=st.session_state.pop('pending_transcript')
         transcript=st.text_area('Transcript · editable',key='transcript',max_chars=2000)
-        if st.button('Ask your knowledge',disabled=not transcript.strip()):
+        send_voice=st.button('Send',disabled=not transcript.strip())
+        if st.session_state.pop('pending_voice_send',False):
+            st.session_state.transcript=transcript
+            perform_query(transcript)
+            st.rerun()
+        if send_voice:
             perform_query(transcript)
             st.rerun()
         if st.session_state.messages:

@@ -7,6 +7,21 @@ import streamlit as st
 from faster_whisper import WhisperModel
 from streamlit_webrtc import WebRtcMode, webrtc_streamer
 
+OPERATION_COMMANDS = (
+    "start operation",
+    "start your operation",
+    "start your RAG operation",
+)
+
+
+def remove_operation_command(transcript):
+    import re
+    alternatives = "|".join(re.escape(command) for command in sorted(OPERATION_COMMANDS, key=len, reverse=True))
+    match = re.search(r"\b(?:" + alternatives + r")\s*[.!?]*\s*$", transcript, re.I)
+    if not match:
+        return transcript.strip(), False
+    return transcript[:match.start()].strip(" ,.!?"), True
+
 
 @st.cache_resource
 def speech_model():
@@ -98,6 +113,10 @@ def live_microphone(playing=False):
             state["decoded"] = len(samples)
             if finish:
                 state["final"] = (state["final"]+" "+state["partial"]).strip()[-2000:]
+                state["final"], should_send = remove_operation_command(state["final"])
+                if should_send and state["final"]:
+                    st.session_state.pending_transcript = state["final"]
+                    st.session_state.pending_voice_send = True
                 state.update(samples=np.empty(0,dtype=np.float32),partial="",decoded=0,quiet=0)
         if state["wave"]:
             st.line_chart(state["wave"], height=90)
