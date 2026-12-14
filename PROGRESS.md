@@ -173,3 +173,10 @@ Replaced the visible Documents, Conversation and Voice sections with one clean c
 Chromium verified the current app at 390 px with no horizontal overflow, a growing borderless text box, Enter submission, answer rendering, collapsed source chips without percentages, the Medium/High selector, plus-list upload/remove, and the settings popover with Developer tools and Reader. The live resume answer remained correct after the UI change. Full suite: 56 passed. Code commit: `b7dba03`.
 
 Learning questions: How should a custom component communicate events without exposing a key? Which Streamlit component message fields must be present for a ready event? How can fixed composer positioning preserve narrow-window usability?
+
+## Current request · item 3 live dictation
+Added a local WebSocket relay for `gemini-transcribe-live-1` and a faster-whisper fallback. The browser captures PCM, streams it to `127.0.0.1:8502`, and receives interim/final text without ever receiving `GEMINI_API_KEY`. The relay sends file names and ranked document key terms as custom vocabulary hints. The composer writes interim text into its growing box, supports editing and Enter submit, and shows short missing-key, denied-microphone, connection and rate-limit messages.
+
+Official Google Live transcription docs were checked for model, PCM format, interim/final fields and custom vocabulary. A real configured Gemini key connected to the Live API and returned a cloud-ready event. The no-key relay returned the expected fallback message and local-ready event. Chromium verified denied-microphone messaging and synthetic local/cloud relay readiness; physical microphone and audible transcription remain Unverified. Full suite: 59 passed. Code commit: `7c5de8d`.
+
+Learning questions: Why keep API keys in a local relay rather than the browser? Which transcript event should replace versus append text? What does synthetic media prove that a physical microphone does not?
