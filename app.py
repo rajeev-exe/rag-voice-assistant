@@ -247,10 +247,13 @@ elif page=='Developer Observatory':
 else:
     st.markdown('<div class="bridge-kicker">03 / VOICE INTELLIGENCE</div>',unsafe_allow_html=True)
     st.header('A conversation with your knowledge.')
-    st.markdown('<div class="bridge-orb" aria-hidden="true"></div>',unsafe_allow_html=True)
-    st.caption('Ready · Push-to-talk recording. The orb is decorative, not audio-reactive.')
     scope_selector()
-    st.info('Recording remains local until you choose Transcribe. Groq processes submitted audio externally. Live interim transcription is not available in this version.')
+    if st.toggle('Use live local microphone'):
+        from axiom.live_voice import live_microphone
+        live_microphone()
+    st.caption('Recorded-file transcription sends audio to Groq when authorized. Live microphone transcription uses local CPU inference.')
+    if 'pending_transcript' in st.session_state:
+        st.session_state.transcript=st.session_state.pop('pending_transcript')
     sound=st.audio_input('Record a question')
     upload=st.file_uploader('Or choose a recording',type=['wav','mp3','m4a','ogg','webm'])
     sound=sound or upload

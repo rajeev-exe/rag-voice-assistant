@@ -25,3 +25,7 @@ Show startup library access, file reads and expanded question status. Visual ver
 
 ## P3 styling
 Replaced orange CSS and set the framework dark theme. Added focus rings and blur with opaque fallback. Learning questions: Which colors come from Streamlit? Which panels remain readable without blur? How is reduced motion respected?
+
+## P4 and Phase 1
+Installed faster-whisper and streamlit-webrtc in the existing venv. The local microphone branch loads tiny.en on CPU, applies VAD and supports partial and editable final text. Physical microphone still unverified. Browser verified three workspace screens, Reader Next and a public NASA query with visible search status and source expanders. Confirmed localhost:8501. Current NASA benchmark in eval/resume_nasa.json. In-memory chunk experiment: 220-word windows with 35-word overlap yielded 734 chunks; choosing the last sentence end between words 141 and 220 yielded 762. Both BM25 runs had hit@1 .50, hit@5 .75 and MRR@5 .592. Retained existing chunking.
+Learning questions: What bounds interim decoding cost? Why use voice activity detection? What does a simulated microphone verify?

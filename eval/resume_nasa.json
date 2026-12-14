@@ -1,0 +1,2076 @@
+{
+  "description": "Exploratory; one or more labelled physical pages per question, incomplete relevance labels; page hit equals recall only for these single-page labels. Corpus inspected during authoring; held-out is not independently validated. No answer/refusal metrics.",
+  "split": "all",
+  "results": {
+    "bm25": {
+      "sample_count": 20,
+      "page_hit_at_1": 0.5,
+      "page_hit_at_3": 0.65,
+      "page_hit_at_5": 0.75,
+      "mrr_at_5": 0.5916666666666667,
+      "median_ms": 5.233955000107926,
+      "cases": [
+        {
+          "id": "nasa-01",
+          "question": "Who ensures that a system technically fulfills the defined needs and requirements?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 7.773240000005899,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 59,
+              "id": "8eeb4887a4dc57a2:59:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 202,
+              "id": "8eeb4887a4dc57a2:202:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 196,
+              "id": "8eeb4887a4dc57a2:196:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 172,
+              "id": "8eeb4887a4dc57a2:172:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-02",
+          "question": "Who is involved in the systems engineering process?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 5.858481999894138,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 238,
+              "id": "8eeb4887a4dc57a2:238:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 165,
+              "id": "8eeb4887a4dc57a2:165:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 51,
+              "id": "8eeb4887a4dc57a2:51:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 222,
+              "id": "8eeb4887a4dc57a2:222:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-03",
+          "question": "Which three sets of common technical processes are described?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 5.2196450001247285,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 233,
+              "id": "8eeb4887a4dc57a2:233:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 83,
+              "id": "8eeb4887a4dc57a2:83:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-04",
+          "question": "How many common technical processes does the handbook discuss?",
+          "split": "development",
+          "rank": 3,
+          "latency_ms": 6.565331000047081,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 238,
+              "id": "8eeb4887a4dc57a2:238:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 126,
+              "id": "8eeb4887a4dc57a2:126:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-05",
+          "question": "Which process follows product verification in the SE engine?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 6.176208999931987,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 88,
+              "id": "8eeb4887a4dc57a2:88:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            }
+          ]
+        },
+        {
+          "id": "nasa-06",
+          "question": "What is process 17 in the SE engine?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 6.41107399997054,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 203,
+              "id": "8eeb4887a4dc57a2:203:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-07",
+          "question": "Which processes establish and evolve technical plans?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 4.59833000013532,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 17,
+              "id": "8eeb4887a4dc57a2:17:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 150,
+              "id": "8eeb4887a4dc57a2:150:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 124,
+              "id": "8eeb4887a4dc57a2:124:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 34,
+              "id": "8eeb4887a4dc57a2:34:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 127,
+              "id": "8eeb4887a4dc57a2:127:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-08",
+          "question": "Which lifecycle phases are covered in the overview of the SE engine?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 6.171851000090101,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-09",
+          "question": "How often does the SE engine cycle technical management processes across the phases?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 6.658333000132188,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 203,
+              "id": "8eeb4887a4dc57a2:203:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-10",
+          "question": "What is the purpose of Pre-Phase A concept studies?",
+          "split": "development",
+          "rank": 4,
+          "latency_ms": 5.2482650000911235,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 31,
+              "id": "8eeb4887a4dc57a2:31:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 33,
+              "id": "8eeb4887a4dc57a2:33:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 28,
+              "id": "8eeb4887a4dc57a2:28:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-11",
+          "question": "What can the ConOps help identify?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 4.0231719999610505,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 33,
+              "id": "8eeb4887a4dc57a2:33:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 58,
+              "id": "8eeb4887a4dc57a2:58:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 62,
+              "id": "8eeb4887a4dc57a2:62:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 58,
+              "id": "8eeb4887a4dc57a2:58:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-12",
+          "question": "What should operational scenarios include besides normal situations?",
+          "split": "development",
+          "rank": 2,
+          "latency_ms": 4.225118000022121,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 105,
+              "id": "8eeb4887a4dc57a2:105:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 262,
+              "id": "8eeb4887a4dc57a2:262:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 263,
+              "id": "8eeb4887a4dc57a2:263:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-13",
+          "question": "What does product verification demonstrate?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 3.062534000036976,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 224,
+              "id": "8eeb4887a4dc57a2:224:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 156,
+              "id": "8eeb4887a4dc57a2:156:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 105,
+              "id": "8eeb4887a4dc57a2:105:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 71,
+              "id": "8eeb4887a4dc57a2:71:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 59,
+              "id": "8eeb4887a4dc57a2:59:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-14",
+          "question": "What does product validation demonstrate?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 2.741323000009288,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 113,
+              "id": "8eeb4887a4dc57a2:113:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 224,
+              "id": "8eeb4887a4dc57a2:224:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 83,
+              "id": "8eeb4887a4dc57a2:83:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 136,
+              "id": "8eeb4887a4dc57a2:136:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 198,
+              "id": "8eeb4887a4dc57a2:198:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-15",
+          "question": "What does validation relate back to?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 3.14318200003072,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 21,
+              "id": "8eeb4887a4dc57a2:21:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 224,
+              "id": "8eeb4887a4dc57a2:224:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 99,
+              "id": "8eeb4887a4dc57a2:99:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 21,
+              "id": "8eeb4887a4dc57a2:21:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 59,
+              "id": "8eeb4887a4dc57a2:59:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-16",
+          "question": "What happens to design change cost later in the life cycle?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 5.8972419999463455,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 22,
+              "id": "8eeb4887a4dc57a2:22:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 74,
+              "id": "8eeb4887a4dc57a2:74:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 22,
+              "id": "8eeb4887a4dc57a2:22:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 78,
+              "id": "8eeb4887a4dc57a2:78:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 58,
+              "id": "8eeb4887a4dc57a2:58:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-17",
+          "question": "What does technical requirements definition transform stakeholder expectations into?",
+          "split": "held_out",
+          "rank": 4,
+          "latency_ms": 4.6871499998815125,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 16,
+              "id": "8eeb4887a4dc57a2:16:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-18",
+          "question": "What is the purpose of Phase E?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 3.8676010001381655,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 268,
+              "id": "8eeb4887a4dc57a2:268:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 42,
+              "id": "8eeb4887a4dc57a2:42:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 236,
+              "id": "8eeb4887a4dc57a2:236:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-19",
+          "question": "What is the purpose of logical decomposition?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 4.32801300007668,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 73,
+              "id": "8eeb4887a4dc57a2:73:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 266,
+              "id": "8eeb4887a4dc57a2:266:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-20",
+          "question": "What are technical performance measures used to confirm?",
+          "split": "held_out",
+          "rank": 2,
+          "latency_ms": 6.905748999997741,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 71,
+              "id": "8eeb4887a4dc57a2:71:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 168,
+              "id": "8eeb4887a4dc57a2:168:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 65,
+              "id": "8eeb4887a4dc57a2:65:0"
+            }
+          ]
+        }
+      ]
+    },
+    "dense": {
+      "sample_count": 20,
+      "page_hit_at_1": 0.3,
+      "page_hit_at_3": 0.45,
+      "page_hit_at_5": 0.5,
+      "mrr_at_5": 0.37666666666666665,
+      "median_ms": 10.476752000045053,
+      "cases": [
+        {
+          "id": "nasa-01",
+          "question": "Who ensures that a system technically fulfills the defined needs and requirements?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 16.207531999953062,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 67,
+              "id": "8eeb4887a4dc57a2:67:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 210,
+              "id": "8eeb4887a4dc57a2:210:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 207,
+              "id": "8eeb4887a4dc57a2:207:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 67,
+              "id": "8eeb4887a4dc57a2:67:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 69,
+              "id": "8eeb4887a4dc57a2:69:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-02",
+          "question": "Who is involved in the systems engineering process?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 10.71598599992285,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 13,
+              "id": "8eeb4887a4dc57a2:13:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-03",
+          "question": "Which three sets of common technical processes are described?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 11.375974000202405,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 5,
+              "id": "8eeb4887a4dc57a2:5:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-04",
+          "question": "How many common technical processes does the handbook discuss?",
+          "split": "development",
+          "rank": 3,
+          "latency_ms": 10.450742000102764,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 8,
+              "id": "8eeb4887a4dc57a2:8:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 5,
+              "id": "8eeb4887a4dc57a2:5:3"
+            }
+          ]
+        },
+        {
+          "id": "nasa-05",
+          "question": "Which process follows product verification in the SE engine?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 10.121317000084673,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 25,
+              "id": "8eeb4887a4dc57a2:25:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 91,
+              "id": "8eeb4887a4dc57a2:91:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 87,
+              "id": "8eeb4887a4dc57a2:87:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-06",
+          "question": "What is process 17 in the SE engine?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 11.494156000026123,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:3"
+            }
+          ]
+        },
+        {
+          "id": "nasa-07",
+          "question": "Which processes establish and evolve technical plans?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 9.826691999933246,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 126,
+              "id": "8eeb4887a4dc57a2:126:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 124,
+              "id": "8eeb4887a4dc57a2:124:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 127,
+              "id": "8eeb4887a4dc57a2:127:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 126,
+              "id": "8eeb4887a4dc57a2:126:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-08",
+          "question": "Which lifecycle phases are covered in the overview of the SE engine?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 12.051004000113608,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 243,
+              "id": "8eeb4887a4dc57a2:243:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-09",
+          "question": "How often does the SE engine cycle technical management processes across the phases?",
+          "split": "development",
+          "rank": 2,
+          "latency_ms": 14.840499999991152,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-10",
+          "question": "What is the purpose of Pre-Phase A concept studies?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 12.142724000113958,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 31,
+              "id": "8eeb4887a4dc57a2:31:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 32,
+              "id": "8eeb4887a4dc57a2:32:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 33,
+              "id": "8eeb4887a4dc57a2:33:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 33,
+              "id": "8eeb4887a4dc57a2:33:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-11",
+          "question": "What can the ConOps help identify?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 9.347543999865593,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 263,
+              "id": "8eeb4887a4dc57a2:263:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 261,
+              "id": "8eeb4887a4dc57a2:261:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 63,
+              "id": "8eeb4887a4dc57a2:63:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-12",
+          "question": "What should operational scenarios include besides normal situations?",
+          "split": "development",
+          "rank": 5,
+          "latency_ms": 9.502480000037394,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 105,
+              "id": "8eeb4887a4dc57a2:105:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 150,
+              "id": "8eeb4887a4dc57a2:150:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 263,
+              "id": "8eeb4887a4dc57a2:263:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-13",
+          "question": "What does product verification demonstrate?",
+          "split": "development",
+          "rank": 2,
+          "latency_ms": 8.073953999883088,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 21,
+              "id": "8eeb4887a4dc57a2:21:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 99,
+              "id": "8eeb4887a4dc57a2:99:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 109,
+              "id": "8eeb4887a4dc57a2:109:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-14",
+          "question": "What does product validation demonstrate?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 7.78143699994871,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 136,
+              "id": "8eeb4887a4dc57a2:136:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 110,
+              "id": "8eeb4887a4dc57a2:110:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 113,
+              "id": "8eeb4887a4dc57a2:113:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 109,
+              "id": "8eeb4887a4dc57a2:109:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-15",
+          "question": "What does validation relate back to?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 8.924979999846983,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 136,
+              "id": "8eeb4887a4dc57a2:136:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 115,
+              "id": "8eeb4887a4dc57a2:115:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 113,
+              "id": "8eeb4887a4dc57a2:113:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 92,
+              "id": "8eeb4887a4dc57a2:92:3"
+            }
+          ]
+        },
+        {
+          "id": "nasa-16",
+          "question": "What happens to design change cost later in the life cycle?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 11.46770600007585,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 22,
+              "id": "8eeb4887a4dc57a2:22:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 22,
+              "id": "8eeb4887a4dc57a2:22:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 77,
+              "id": "8eeb4887a4dc57a2:77:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 77,
+              "id": "8eeb4887a4dc57a2:77:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 79,
+              "id": "8eeb4887a4dc57a2:79:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-17",
+          "question": "What does technical requirements definition transform stakeholder expectations into?",
+          "split": "held_out",
+          "rank": null,
+          "latency_ms": 10.502761999987342,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 16,
+              "id": "8eeb4887a4dc57a2:16:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 201,
+              "id": "8eeb4887a4dc57a2:201:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-18",
+          "question": "What is the purpose of Phase E?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 9.13459100002001,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 268,
+              "id": "8eeb4887a4dc57a2:268:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 42,
+              "id": "8eeb4887a4dc57a2:42:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-19",
+          "question": "What is the purpose of logical decomposition?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 9.519405999981245,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 192,
+              "id": "8eeb4887a4dc57a2:192:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 74,
+              "id": "8eeb4887a4dc57a2:74:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-20",
+          "question": "What are technical performance measures used to confirm?",
+          "split": "held_out",
+          "rank": null,
+          "latency_ms": 10.809225999992123,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 71,
+              "id": "8eeb4887a4dc57a2:71:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 169,
+              "id": "8eeb4887a4dc57a2:169:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 169,
+              "id": "8eeb4887a4dc57a2:169:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 141,
+              "id": "8eeb4887a4dc57a2:141:1"
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "sample_count": 20,
+      "page_hit_at_1": 0.45,
+      "page_hit_at_3": 0.7,
+      "page_hit_at_5": 0.8,
+      "mrr_at_5": 0.5725,
+      "median_ms": 10.2158204999796,
+      "cases": [
+        {
+          "id": "nasa-01",
+          "question": "Who ensures that a system technically fulfills the defined needs and requirements?",
+          "split": "development",
+          "rank": 3,
+          "latency_ms": 13.041399000030651,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 59,
+              "id": "8eeb4887a4dc57a2:59:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 201,
+              "id": "8eeb4887a4dc57a2:201:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 67,
+              "id": "8eeb4887a4dc57a2:67:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 210,
+              "id": "8eeb4887a4dc57a2:210:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-02",
+          "question": "Who is involved in the systems engineering process?",
+          "split": "development",
+          "rank": 2,
+          "latency_ms": 10.873339999989184,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 238,
+              "id": "8eeb4887a4dc57a2:238:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 165,
+              "id": "8eeb4887a4dc57a2:165:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 14,
+              "id": "8eeb4887a4dc57a2:14:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-03",
+          "question": "Which three sets of common technical processes are described?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 10.39937599989571,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 233,
+              "id": "8eeb4887a4dc57a2:233:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-04",
+          "question": "How many common technical processes does the handbook discuss?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 10.028603999899133,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 239,
+              "id": "8eeb4887a4dc57a2:239:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 8,
+              "id": "8eeb4887a4dc57a2:8:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-05",
+          "question": "Which process follows product verification in the SE engine?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 10.717311000007612,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 25,
+              "id": "8eeb4887a4dc57a2:25:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 88,
+              "id": "8eeb4887a4dc57a2:88:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-06",
+          "question": "What is process 17 in the SE engine?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 10.68422800017288,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-07",
+          "question": "Which processes establish and evolve technical plans?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 9.06278000002203,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 17,
+              "id": "8eeb4887a4dc57a2:17:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 127,
+              "id": "8eeb4887a4dc57a2:127:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 124,
+              "id": "8eeb4887a4dc57a2:124:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 125,
+              "id": "8eeb4887a4dc57a2:125:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 126,
+              "id": "8eeb4887a4dc57a2:126:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-08",
+          "question": "Which lifecycle phases are covered in the overview of the SE engine?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 12.466045999872222,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 3,
+              "id": "8eeb4887a4dc57a2:3:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-09",
+          "question": "How often does the SE engine cycle technical management processes across the phases?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 12.477693999926487,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 19,
+              "id": "8eeb4887a4dc57a2:19:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:3"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 18,
+              "id": "8eeb4887a4dc57a2:18:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 15,
+              "id": "8eeb4887a4dc57a2:15:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 123,
+              "id": "8eeb4887a4dc57a2:123:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-10",
+          "question": "What is the purpose of Pre-Phase A concept studies?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 10.589860999971279,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 31,
+              "id": "8eeb4887a4dc57a2:31:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 33,
+              "id": "8eeb4887a4dc57a2:33:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 33,
+              "id": "8eeb4887a4dc57a2:33:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-11",
+          "question": "What can the ConOps help identify?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 9.148362999894744,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 62,
+              "id": "8eeb4887a4dc57a2:62:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 63,
+              "id": "8eeb4887a4dc57a2:63:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-12",
+          "question": "What should operational scenarios include besides normal situations?",
+          "split": "development",
+          "rank": 3,
+          "latency_ms": 9.427964999986216,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 105,
+              "id": "8eeb4887a4dc57a2:105:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 20,
+              "id": "8eeb4887a4dc57a2:20:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 60,
+              "id": "8eeb4887a4dc57a2:60:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 263,
+              "id": "8eeb4887a4dc57a2:263:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-13",
+          "question": "What does product verification demonstrate?",
+          "split": "development",
+          "rank": 5,
+          "latency_ms": 8.125968000058492,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 105,
+              "id": "8eeb4887a4dc57a2:105:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 136,
+              "id": "8eeb4887a4dc57a2:136:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 224,
+              "id": "8eeb4887a4dc57a2:224:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 21,
+              "id": "8eeb4887a4dc57a2:21:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-14",
+          "question": "What does product validation demonstrate?",
+          "split": "development",
+          "rank": null,
+          "latency_ms": 7.3166750000837055,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 136,
+              "id": "8eeb4887a4dc57a2:136:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 113,
+              "id": "8eeb4887a4dc57a2:113:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 224,
+              "id": "8eeb4887a4dc57a2:224:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 83,
+              "id": "8eeb4887a4dc57a2:83:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-15",
+          "question": "What does validation relate back to?",
+          "split": "development",
+          "rank": 2,
+          "latency_ms": 8.788835000132167,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 99,
+              "id": "8eeb4887a4dc57a2:99:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 21,
+              "id": "8eeb4887a4dc57a2:21:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 98,
+              "id": "8eeb4887a4dc57a2:98:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 136,
+              "id": "8eeb4887a4dc57a2:136:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 224,
+              "id": "8eeb4887a4dc57a2:224:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-16",
+          "question": "What happens to design change cost later in the life cycle?",
+          "split": "development",
+          "rank": 1,
+          "latency_ms": 12.279971999987538,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 22,
+              "id": "8eeb4887a4dc57a2:22:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 22,
+              "id": "8eeb4887a4dc57a2:22:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 79,
+              "id": "8eeb4887a4dc57a2:79:2"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 78,
+              "id": "8eeb4887a4dc57a2:78:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 74,
+              "id": "8eeb4887a4dc57a2:74:0"
+            }
+          ]
+        },
+        {
+          "id": "nasa-17",
+          "question": "What does technical requirements definition transform stakeholder expectations into?",
+          "split": "held_out",
+          "rank": 4,
+          "latency_ms": 10.585215999981301,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 16,
+              "id": "8eeb4887a4dc57a2:16:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 56,
+              "id": "8eeb4887a4dc57a2:56:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 24,
+              "id": "8eeb4887a4dc57a2:24:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 64,
+              "id": "8eeb4887a4dc57a2:64:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-18",
+          "question": "What is the purpose of Phase E?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 9.877160000087315,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 41,
+              "id": "8eeb4887a4dc57a2:41:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 268,
+              "id": "8eeb4887a4dc57a2:268:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 42,
+              "id": "8eeb4887a4dc57a2:42:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 264,
+              "id": "8eeb4887a4dc57a2:264:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 43,
+              "id": "8eeb4887a4dc57a2:43:1"
+            }
+          ]
+        },
+        {
+          "id": "nasa-19",
+          "question": "What is the purpose of logical decomposition?",
+          "split": "held_out",
+          "rank": 1,
+          "latency_ms": 9.3290849999903,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 75,
+              "id": "8eeb4887a4dc57a2:75:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 192,
+              "id": "8eeb4887a4dc57a2:192:2"
+            }
+          ]
+        },
+        {
+          "id": "nasa-20",
+          "question": "What are technical performance measures used to confirm?",
+          "split": "held_out",
+          "rank": 3,
+          "latency_ms": 10.03226500006349,
+          "returned": [
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 204,
+              "id": "8eeb4887a4dc57a2:204:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 71,
+              "id": "8eeb4887a4dc57a2:71:1"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 72,
+              "id": "8eeb4887a4dc57a2:72:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 168,
+              "id": "8eeb4887a4dc57a2:168:0"
+            },
+            {
+              "source": "nasa_systems_engineering_handbook.pdf",
+              "page": 168,
+              "id": "8eeb4887a4dc57a2:168:1"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
