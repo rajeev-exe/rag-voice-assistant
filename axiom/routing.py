@@ -6,6 +6,7 @@ import time
 import requests
 from .config import enabled
 from .generate import SYSTEM, REFUSAL
+from .excerpts import excerpts, terms
 
 EVIDENCE_ONLY = 'Evidence-only mode. Read the retrieved passages below.'
 
@@ -37,6 +38,15 @@ def answer(question, hits):
             response.raise_for_status()
             data=response.json()
             text=data['choices'][0]['message']['content'] or ''
+            if text.strip() == REFUSAL:
+                query_terms = terms(question)
+                for index, passage in enumerate(evidence, 1):
+                    sentences = excerpts(question, passage['text'])
+                    supported = [sentence for sentence in sentences
+                                 if len(query_terms & terms(sentence)) >= min(2, len(query_terms))]
+                    if supported and query_terms:
+                        text = supported[0] + f' [S{index}]'
+                        break
             ids=re.findall(r'\[S(\d+)\]', text)
             if text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
                 text=REFUSAL

@@ -112,3 +112,10 @@ Added an in-app status that checks browser API support, enumerated audio inputs 
 Manual check: launch the app, enable Use live local microphone, allow microphone access for 127.0.0.1, choose the real input and press START. Confirm partial words appear while speaking, pause for final text, edit it, and submit. If the status reports an error, follow its browser/device instructions and record the exact displayed error.
 
 Learning questions: Which process owns browser microphone permission? How can container device access differ from host access? Why can simulated frames not verify a physical microphone?
+
+## Current user task · Item 1 false refusal
+Inspected the live retrieval path, router and generation prompt. The question returns page 13 at cosine 0.9035, so the UI's .677 cutoff retains it. Router payload includes the question and selected chunk text with source/page and [S1] IDs, bounded to 12,000 characters. The generation instruction requires cited factual claims and asks for an exact refusal only when evidence is insufficient. Groq's request uses 800 output tokens. Response parsing reads `choices[0].message.content`, accepts the exact refusal, and otherwise replaces an answer lacking valid supplied citation IDs with that refusal.
+
+Replayed the same question against the currently configured Groq route and the same selected NASA context. Groq returned a correct cited definition with model openai/gpt-oss-20b. Therefore the fixed cutoff and current parser did not cause this replay's refusal. The original refusal is consistent with an intermittent model refusal. Added a conservative recovery for that exact provider refusal: return a query-matching sentence verbatim from the already retrieved evidence with its source ID. It cannot introduce facts outside the supplied chunk. Empty evidence still returns the refusal. Unit regression covers the page-13 definition and an unsupported no-evidence query. Targeted routing suite: 12 passed.
+
+Learning questions: What exact content reaches the provider? What failure can a deterministic extractive recovery handle? Why does a retrieval score not establish answer correctness?
