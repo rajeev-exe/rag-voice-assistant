@@ -27,3 +27,9 @@ Repeat with background noise, fast speech, a long pause and a spoken ticket ID. 
 | Decode, axiom/live_voice.py speech_model and preview | Bounded audio window → tiny.en CPU int8 interim words. VAD filters speech. Silence or a full window finalizes text. | Say a technical acronym and compare interim and final spelling. | Why can the partial transcript change? |
 | Edit and submit, app.py | Finished transcript → edited query → perform_query. | Correct a ticket ID, submit and inspect the displayed user message. | Why keep confirmation separate from recording? |
 | Speak, axiom/voice.py speech_controls | Answer → sentences → local English synthesis voice. | Test stop and replay at two speeds. A browser without a local voice reports that limitation. | Why restrict the synthesis voice? |
+
+## Automated listening cases
+
+Local tiny.en decoded the public JFK sample with VAD. At 1.35× speed and with two seconds of silence inserted mid-sentence, it retained “ask not what your country can do for you.” Adding seeded white noise with RMS 0.035 changed “Americans” to “American.” These are observations for one recording.
+
+Local eSpeak NG supplied public synthetic phrases to the decoder. It recognized the museum-ticket question and the spoken instruction about free rooms. It rendered “ticket T X nine zero seven” as “Dick at DXi in 0 7,” “What about the other one?” as “What's up out today on there? One.” and “verification” as “manifestation.” It recognized the separate validation question. These errors make transcript review particularly important for acronyms and ambiguous follow-ups. The separate browser test verified editing and submitting a transcript. Playing long answers, stopping audible speech and two rapid physical-microphone turns still require a device check.

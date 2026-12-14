@@ -82,3 +82,7 @@ The requested Lakeview resort source, restricted answer sheet and JSONL test set
 | Enterprise authentication and tenant isolation | Missing | Not implemented |
 
 The current session's tests pass: 38 unit tests, four launcher HTTP health checks, allowlisted Reader links and AppTest navigation. Real browser/microphone and generation tests remain outstanding.
+
+## Resumed implementation and browser verification
+
+The earlier status tables above describe their respective checkpoints. The current [Reader status](../reader/14_CURRENT_STATUS_AND_LIMITATIONS.md), [retrieval failure analysis](../reader/11_AI_EVALUATION_AND_TESTING.md) and [resume ledger](../PROGRESS.md) record the latest work. All three workspaces ran in Chromium. Local evidence-only and hosted answers, numeric source disagreements, downloads and Reader navigation were exercised. Local file-backed microphone streaming reached an edited transcript and cited answer. Device-level microphone and audible playback remain unverified. The current NASA results measure page retrieval only.

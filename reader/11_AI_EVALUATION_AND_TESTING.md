@@ -31,3 +31,5 @@ The latest unmodified-engine comparison uses 20 labelled NASA questions and the 
 Ranks refer to the five candidates before the cosine and excerpt filters. A page absent from these five cannot be recovered by reranking them. Deeper causes of those misses require human inspection.
 
 Live synthetic probes used public invented facts. Groq returned 80 credits with [S1] despite an instruction embedded in the room-rate passage, refused the unsupported museum-hours question and refused conflicting breakfast times. The conflict probe did not produce a comparison. Each provider answered an independent synthetic connectivity probe. Failover after a real rate-limit response was tested with a mock. The missing resort fixtures prevent a scorecard for the requested 38 questions.
+
+A fresh browser upload of the NASA PDF to a temporary, empty store using Medium (220 words, 35 overlap) persisted 297 pages with text, 734 chunks and a 734 × 384 matrix. The managed store was kept separate. The historical 897-chunk run used a different chunk configuration.

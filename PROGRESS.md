@@ -53,3 +53,7 @@ Learning questions: When does a source link provide evidence? Which answers requ
 ## Display verification
 Default source previews now use at most two matching sentences and prefer complete sentences. The local reranker trial retained the same MRR after common-word cleanup. Added actual vector write progress, explicit semantic retry, sampled chunk motion and a timed journey display. A fresh isolated end-to-end upload verified ready status, evidence-only routing, match display and source rendering.
 Learning questions: Why keep counts visible after a short stage? Which phrase needs the full chunk? Why distinguish writing vectors from computing them?
+
+## Additional voice and source checks
+An isolated two-document run verified numerical disagreement display, extraction and chunk counts, retrieval journey rendering and answer/source export. Broader semantic disagreements require manual review. The local decoder recognized the museum ticket and spoken-injection test phrases and misheard a ticket ID, an ambiguous question and “verification.” See the voice chapter for actual output. A direct file decoder test exposed PyAV 19 incompatibility with faster-whisper's metadata_errors argument. PyAV 16.1.0 decoded the same file and the file-backed browser microphone again reached edited submission and a cited answer. Runtime and browser-test dependencies are recorded separately.
+Learning questions: What changed when noise was added? How can a dependency satisfy pip but fail at runtime? Why distinguish a decoded instruction from an executed instruction?

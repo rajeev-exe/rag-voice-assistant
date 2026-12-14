@@ -147,13 +147,15 @@ def perform_query(question):
             stages['Local rerank ms']=round((time.perf_counter()-ranked_at)*1000,2)
         hits=[(c, score) for c,score in candidates
               if excerpts(retrieval_query,c.text) and cosine.get(c.id,1) >= 0.677][:3]
+        weak=[(c.source,c.page,cosine.get(c.id)) for c,_ in candidates
+              if not excerpts(retrieval_query,c.text) or cosine.get(c.id,1)<0.677]
         retrieval_ms=(time.perf_counter()-started)*1000
         st.write(f'Found {len(hits)} passages.')
         status.update(label='Preparing your answer…',state='running')
         generated=time.perf_counter()
         # The prior user question is supplied only for explicit, short follow-ups.
         response,trace=answer(retrieval_query,hits)
-        trace.update({'stages':stages,'chunks':[c.id for c,_ in hits],
+        trace.update({'weak':weak,'stages':stages,'chunks':[c.id for c,_ in hits],
                       'match':[cosine.get(c.id) for c,_ in hits],'retrieval_ms':round(retrieval_ms,1),'generation_ms':round((time.perf_counter()-generated)*1000,1), 'strategy':'hybrid' if model_ready() else 'BM25','passages':len(hits)})
         status.update(label='Search complete',state='complete')
     st.session_state.messages.append({'role':'assistant','text':response,'evidence':[(c.source,c.page,c.text,float(score)) for c,score in hits], 'trace':trace, 'question':retrieval_query})
@@ -168,6 +170,11 @@ def render_message(message, message_key):
             st.caption('Not Found · no passage met the evidence filter.')
         if trace:
             st.caption(('Evidence only' if trace['fallback'] else f"{trace['actual_provider']} · {trace['actual_model']}")+' · citation IDs do not prove factual support')
+        if trace and trace.get('weak'):
+            with st.expander('Weak matches · excluded from the answer'):
+                for source,pg,similarity in trace['weak']:
+                    match=f' · match score {max(0,min(100,round(similarity*100)))}%' if similarity is not None else ''
+                    st.caption(f'{source} · physical page {pg}{match}')
         if message.get('evidence'):
             if trace and trace['fallback']:
                 st.caption(fallback_reason(trace))
@@ -410,13 +417,17 @@ if page=='Developer Observatory':
             source=st.selectbox('Document',available_sources)
             selected=[c for c in chunks if c.source==source]
             lengths=[len(c.text.split()) for c in selected]
-            st.caption(f'{len(selected)} chunks · {len({c.page for c in selected})} pages with chunks · mean {sum(lengths)/len(lengths):.1f} words · section labels unavailable')
+            metadata=next((d for d in store.documents() if d['name']==source),{})
+            st.caption(f"{len(selected)} chunks · {len({c.page for c in selected})} pages with chunks · mean {sum(lengths)/len(lengths):.1f} words · configured overlap {metadata.get('overlap','unknown')} words")
             import pandas as pd
             histogram=chunk_length_histogram(selected)
             st.bar_chart(pd.DataFrame({'chunk length (words)':list(histogram), 'chunks':list(histogram.values())}).set_index('chunk length (words)'))
             index=st.number_input('Chunk',min_value=1,max_value=len(selected),value=1,step=1)-1
             chunk=selected[index]
             st.caption(f'{chunk.source} · physical page {chunk.page} · ID {chunk.id} · {len(chunk.text.split())} words')
+            first_on_page=next(c for c in selected if c.page==chunk.page)
+            heading=re.match(r'^\d+\s+(\d+(?:\.\d+)+\s+.{1,100}?)\s+NASA SYSTEMS ENGINEERING HANDBOOK',first_on_page.text)
+            st.caption('Page section · '+(heading.group(1) if heading else 'No recognized section header'))
             previous=selected[index-1] if index and selected[index-1].page==chunk.page else None
             overlap,rest=shared_boundary(previous.text,chunk.text) if previous else ('',chunk.text)
             if overlap:
