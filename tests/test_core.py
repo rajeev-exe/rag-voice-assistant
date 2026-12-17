@@ -39,10 +39,10 @@ class CoreTests(unittest.TestCase):
             source = Path(directory) / "policy.txt"
             source.write_text(" ".join(f"word{i}" for i in range(200)), encoding="utf-8")
             chunks = ingest(source)
-            self.assertEqual(len(chunks), 2)
+            self.assertEqual(len(chunks), 1)
             self.assertTrue(all(c.source == "policy.txt" and c.page == 1 for c in chunks))
-            self.assertNotEqual(chunks[0].id, chunks[1].id)
-            self.assertEqual(chunks[0].text.split()[-35:], chunks[1].text.split()[:35])
+            self.assertEqual(chunks[0].text, source.read_text())
+            self.assertEqual((chunks[0].metadata['char_start'], chunks[0].metadata['char_end']), (0, len(source.read_text())))
             index = Path(directory) / "chunks.json"
             save_chunks(chunks, index)
             self.assertEqual(load_chunks(index), chunks)

@@ -68,8 +68,24 @@ function App() {
     [search, setSearch] = useState(""),
     [busy, setBusy] = useState(false),
     [listening, setListening] = useState(false),
-    [level, setLevel] = useState(0),
     [pulse, setPulse] = useState<Progress[]>([]);
+  const levelRef = useRef(0), orbRef = useRef<HTMLDivElement|null>(null), lastWave = useRef(0);
+  useEffect(() => {
+    if (panel !== "Voice" || phase !== "listening") return;
+    let frame = 0;
+    const animate = () => {
+      if (document.hidden) { frame = 0; return; }
+      if (orbRef.current) orbRef.current.style.transform = `scale(${1 + Math.min(levelRef.current * 1.4, .16)})`;
+      frame = requestAnimationFrame(animate);
+    };
+    const onVisible = () => {
+      if (!document.hidden && !frame && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        frame = requestAnimationFrame(animate);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    onVisible();
+    return () => { document.removeEventListener("visibilitychange", onVisible); cancelAnimationFrame(frame); if (orbRef.current) orbRef.current.style.transform = ""; };
+  }, [panel, phase]);
   const [diagnostics, setDiagnostics] = useState("");
   useEffect(() => {
     if (panel === "Developer")
@@ -225,7 +241,7 @@ function App() {
     session.current = null;
     window.speechSynthesis?.cancel();
     setListening(false);
-    setLevel(0);
+    levelRef.current = 0;
     setBusy(false);
     setStatus("");
   }
@@ -355,8 +371,11 @@ function App() {
     try {
       session.current = capture(cloud, {
         activity: (level) => {
-          setLevel(level);
-          setWave(prev=>[...prev.slice(-31),level]);
+          levelRef.current = level;
+          if (performance.now() - lastWave.current > 100) {
+            lastWave.current = performance.now();
+            setWave(prev=>[...prev.slice(-31),level]);
+          }
           if (voice && level > 0.012) {
             clearTimeout(pause.current);
             pause.current = setTimeout(() => session.current?.end(), 1800);
@@ -382,7 +401,7 @@ function App() {
           if(speechEnd.current!==null)setSttMs(performance.now()-speechEnd.current);
           clearTimeout(pause.current);
           session.current = null;
-          setLevel(0);
+          levelRef.current = 0;
           setListening(false);
           setStatus("");
           if (voice && value.trim()) {
@@ -727,7 +746,7 @@ function App() {
             {panel === "Voice" && (
               <>
                 <div className="wave">
-                  <div className={"orb "+phase} aria-hidden="true" />
+                  <div ref={orbRef} className={"orb "+phase} aria-hidden="true" />
                   <div className="wavebars" aria-label="Recent microphone amplitude">{wave.map((v,i)=><i key={i} style={{height:2+Math.min(1,v*6)*32}}/>)}</div>
                 </div>
                 <h3>{phase}</h3>

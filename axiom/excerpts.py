@@ -30,6 +30,11 @@ def clean_display_text(text):
 
 def excerpts(question, text):
     cleaned = clean_display_text(text)
+    if not re.search(r"\b(?:email|phone|contact|number|url|website|linkedin)\b", question, re.I):
+        cleaned = re.sub(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", "", cleaned)
+        cleaned = re.sub(r"(?:\+?\d[\d() .-]{7,}\d)", "", cleaned)
+        cleaned = re.sub(r"(?:https?://|www\.|linkedin\.com/)\S+", "", cleaned)
+        cleaned = " ".join(cleaned.split())
     sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9“])", cleaned)
     query = terms(question)
     complete = [(i,s) for i,s in enumerate(sentences) if re.search(r'[.!?]["”)]?$',s)]

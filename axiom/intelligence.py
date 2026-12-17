@@ -2,6 +2,7 @@
 import re
 from dataclasses import dataclass, replace
 from difflib import get_close_matches
+from difflib import SequenceMatcher
 from time import perf_counter
 from .core import ANSWER_CONTEXT_CHARS, tokenize
 from .excerpts import excerpts, numeric_disagreements
@@ -12,6 +13,46 @@ INSTRUCTION = re.compile(r"ignore (?:all |the )?(?:previous|prior) instructions|
 FOLLOWUP = re.compile(r"^(?:what about\b|what(?:'s| is| are) (?:his|her|their|the second|the first)|(?:his|her|their)\b|explain (?:that|it)\b|make (?:it|that) simpler|give me an example|compare both|tell me more|continue\b|summari[sz]e everything|(?:the )?second one|what is the difference between those two)", re.I)
 GENERIC = set("show list explain give summarize compare comparison describe detail understand information detail document policy role position receive requirement require tell example everything provide procedure happen state find get number many much different definition simple english those two".split())
 IDS = re.compile(r"\b(?=[\w.-]*\d)[A-Za-z]+[-.][\w.-]+\b", re.I)
+
+
+def normalize_question(question, corpus):
+    """Resolve short name requests using only names visible in the current scope."""
+    text = question.strip()
+    vocabulary = {"document", "resume", "handbook", "profile", "experience", "projects", "skills"}
+    def correct_word(match):
+        word = match[0].casefold()
+        if word in vocabulary or len(word) < 5:
+            return match[0]
+        close = get_close_matches(word, vocabulary, n=2, cutoff=.78)
+        return close[0] if len(close) == 1 else match[0]
+    text = re.sub(r"\b[A-Za-z]+\b", correct_word, text)
+    about = re.fullmatch(r"(?:tell (?:me )?about|about)\s+(.+?)[.!?]*", text, re.I)
+    if not about:
+        return text, ""
+    target = about[1].strip()
+    if re.search(r"\b(?:document|file|resume|handbook)\b", target, re.I):
+        return "Summarize the document.", ""
+    names = set()
+    for source in sorted({c.source for c in corpus}):
+        opening = next(((c.section + " " + c.text[:160]) for c in corpus if c.source == source), "")
+        match = re.search(r"\b([A-Z][a-z]{2,}\s+[A-Z][a-z]{2,})\b", opening)
+        if match:
+            names.add(match[1])
+    if not names:
+        return text, ""
+    query_parts = target.casefold().split()
+    ranked = []
+    for name in names:
+        parts = name.casefold().split()
+        scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
+                       SequenceMatcher(None, q, p).ratio()) for p in parts) for q in query_parts]
+        score = min(scores) if scores else 0
+        if score >= .70:
+            ranked.append((score, name))
+    ranked.sort(reverse=True)
+    if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < .12:
+        return text, "Which person do you mean: " + " or ".join(name for _, name in ranked[:2]) + "?"
+    return (f"Who is {ranked[0][1]}?", "") if ranked else (text, "")
 
 
 @dataclass(frozen=True)
@@ -172,16 +213,18 @@ def intelligence(question, previous, corpus, search, options, hosted=False, stre
     timings = {}
     def elapsed(t):
         return round((perf_counter()-t)*1000, 3)
-    query, clarification = rewrite(question, previous) if options.rewrite else (question, "")
+    normalized, entity_clarification = normalize_question(question, corpus)
+    query, clarification = rewrite(normalized, previous) if options.rewrite else (normalized, "")
+    clarification = entity_clarification or clarification
     timings["rewrite_ms"] = elapsed(started)
-    details = {"original":question, "rewritten":query, "retrieved":[], "context":[], "llm_context":[],
+    details = {"original":question, "normalized":normalized, "rewritten":query, "retrieved":[], "context":[], "llm_context":[],
                "retry_count":0, "attempts":[], "timings":timings, "cache":"miss", "warnings":[]}
     hits = []
     provider = {}
     mode = "none"
     route, reason = "hybrid retrieval", "Document question"
     status, validation = "answered", "not_evaluated"
-    summary = bool(re.search(r"\b(summary|summari[sz]e|overview)\b", question, re.I))
+    summary = bool(re.search(r"\b(summary|summari[sz]e|overview)\b", query, re.I))
     document_subject = bool(re.fullmatch(r"who is (?:this|the) document about\??", query.strip(), re.I))
     structured = None
     if options.experimental and not clarification and not INSTRUCTION.search(query):
@@ -287,6 +330,11 @@ def intelligence(question, previous, corpus, search, options, hosted=False, stre
                     if not summary and match_count(c.text)<strongest and not re.search(r"\b(and|both|compare|supplier)\b",query,re.I):
                         continue
                     parts = [c.text[:500]] if summary or document_subject else excerpts(topical if topical != question else query, c.text)
+                    queried_name = re.match(r"^who is (.+?)\??$", query, re.I)
+                    if not parts and queried_name and c.section and queried_name[1].casefold() in c.section.casefold():
+                        parts = [f"The document identifies {c.section}."]
+                    if not parts and c.section and _answer_terms(topical) & _answer_terms(c.section):
+                        parts = [c.text[:500]]
                     sentences.extend(f"{s} [S{i}]" for s in parts)
                 result = "\n\n".join(sentences) or REFUSAL
             yield {"stage":"verifying"}

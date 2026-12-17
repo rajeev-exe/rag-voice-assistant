@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {memo,useEffect,useState} from "react";
 import type {Message} from "./Answer";
 
 type Diagnosis = {stage:string; action:string; verification:string};
@@ -43,9 +43,11 @@ export function Comparison(){
     <button disabled={busy} onClick={run}>{busy?"Measuring…":"Run three synthetic provider requests"}</button><pre>{output}</pre></>
 }
 type Block={id:string;text:string;section:string;page:number;parent:string;embedded:boolean};
-export function ChunkMap({document,selected}:{document:string;selected:string[]}){
-  const [blocks,setBlocks]=useState<Block[]>([]),[current,pick]=useState<Block|null>(null);
-  useEffect(()=>{let active=true;fetch("/api/chunks?document="+encodeURIComponent(document)).then(r=>r.json()).then(bs=>{if(active)setBlocks(bs)});return()=>{active=false}},[document]);
-  return <><div className="chunkmap">{blocks.map((b,i)=><button key={b.id} aria-label={"Inspect chunk "+(i+1)} data-hit={selected.includes(b.id)} onClick={()=>pick(b)}>{i+1}</button>)}</div>
+export const ChunkMap = memo(function ChunkMap({document,selected}:{document:string;selected:string[]}){
+  const [blocks,setBlocks]=useState<Block[]>([]),[current,pick]=useState<Block|null>(null),[page,setPage]=useState(0);
+  useEffect(()=>{let active=true;setPage(0);fetch("/api/chunks?document="+encodeURIComponent(document)).then(r=>r.json()).then(bs=>{if(active)setBlocks(bs)});return()=>{active=false}},[document]);
+  const start=page*50;
+  return <><div className="chunkmap">{blocks.slice(start,start+50).map((b,i)=><button key={b.id} aria-label={"Inspect chunk "+(start+i+1)} data-hit={selected.includes(b.id)} onClick={()=>pick(b)}>{start+i+1}</button>)}</div>
+    {blocks.length>50 && <div><button disabled={page===0} onClick={()=>setPage(page-1)}>Previous chunks</button><span>{start+1}–{Math.min(start+50,blocks.length)} of {blocks.length}</span><button disabled={start+50>=blocks.length} onClick={()=>setPage(page+1)}>Next chunks</button></div>}
     {current && <><p>Page {current.page} · {current.section||"Untitled section"} · {current.embedded?"Embedded":"Lexical only"}</p><p>{current.text}</p><small>Parent {current.parent}</small></>}</>
-}
+});

@@ -58,6 +58,12 @@ Added a same-origin loopback React/FastAPI entry point after inspecting the Stre
 
 ## V3 milestones
 
+## V6 environment and measured performance
+
+Use the installed Fedora host Node through `flatpak-spawn --host`; the editor shell is a Flatpak runtime. Cache only the registered Qdrant BGE-small ONNX conversion under `~/.cache/rag-bridge-fastembed`, outside application session storage, and load it offline after download. FastEmbed lists the conversion as MIT; review the upstream BAAI model card and bundled notices before commercial reuse. Keep one CPU encoder and batch size 8. Warm it in a background startup thread because the resume profile attributed about half of cold processing to model load. The new span chunker keeps exact extracted-text offsets and complete sentences. It deliberately retains an oversized sentence as one chunk if the source has no safe boundary.
+
+Learning questions: How do CPU cold-start and first-inference costs differ? When does a heading detector over-segment a PDF? Why must session-data cleanup leave public model weights intact?
+
 **P0.** Partition the existing stores by local browser capability. Keep the retrieval and answer traces in the same temporary workspace. Learning questions: Which lookup first enforces ownership? What label distinguishes missing retrieval from context loss? Why can perfect recall coexist with a wrong answer?
 
 **P1.** Share the chat engine for every transcript and use browser speech playback. Optional local transcribing uses one cached tiny.en model. Learning questions: When can interim text change? Which event approximates first audible output? How does cancellation discard stale UI events?

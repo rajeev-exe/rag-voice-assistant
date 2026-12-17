@@ -40,6 +40,45 @@ def chunk_text(text, size=180, overlap=35):
             break
 
 
+def structured_spans(text, size=220, overlap=30):
+    """Return exact source spans, preferring paragraph and sentence boundaries.
+
+    Overlap repeats complete sentences. A single long sentence is retained
+    whole, because splitting it would destroy the source's meaning.
+    """
+    sentences = []
+    for paragraph in re.finditer(r"\S[\s\S]*?(?=\n\s*\n|\Z)", text):
+        base = paragraph.start()
+        body = paragraph.group().rstrip()
+        for match in re.finditer(r"\S[\s\S]*?(?:[.!?](?=\s|$)|(?=\Z))", body):
+            start, end = base + match.start(), base + match.end()
+            if text[start:end].strip():
+                sentences.append((start, end))
+    result = []
+    group = []
+    count = 0
+    for span in sentences:
+        words = len(text[span[0]:span[1]].split())
+        if group and count + words > size:
+            result.append((group[0][0], group[-1][1]))
+            tail = []
+            tail_words = 0
+            for old in reversed(group):
+                n = len(text[old[0]:old[1]].split())
+                if tail_words + n > overlap:
+                    break
+                tail.insert(0, old)
+                tail_words += n
+            group, count = tail, tail_words
+        group.append(span)
+        count += words
+    if group:
+        final = (group[0][0], group[-1][1])
+        if not result or final != result[-1]:
+            result.append(final)
+    return result
+
+
 def ingest(path, size=180, overlap=35, on_progress=None):
     from .parsing import FORMATS, pages
     path = Path(path)
@@ -52,22 +91,33 @@ def ingest(path, size=180, overlap=35, on_progress=None):
         if on_progress:
             on_progress({'stage':'extraction', 'page':page, 'total_pages':total, 'chunks':len(chunks)})
         section = ""
+        section_number = 0
         index = 0
-        for block_no, (kind, text) in enumerate(blocks):
+        for block_no, block in enumerate(blocks):
+            kind, text = block[:2]
+            base_offset = block[2] if len(block) > 2 else 0
             metadata = {}
             if kind == "row":
                 metadata["cells"] = text
                 text = " | ".join(f"{k}: {v}" for k,v in text.items())
             if kind == "heading":
                 section = text
+                section_number += 1
                 continue
             if not text.strip():
                 continue
             if kind == "row" and len(text) > ANSWER_CONTEXT_CHARS:
                 raise ValueError("Table row exceeds the context budget")
-            parent = f"{digest}:{page}:block{block_no}"
-            for part in ([text] if kind == "row" else chunk_text(text, size, overlap)):
-                chunks.append(Chunk(f"{digest}:{page}:{index}", path.name, page, part, section, parent, metadata))
+            parent = (f"{digest}:{page}:section{section_number}" if path.suffix.lower() == ".pdf"
+                      else f"{digest}:{page}:block{block_no}")
+            spans = [(0, len(text))] if kind == "row" else structured_spans(text, size, overlap)
+            for start, end in spans:
+                part = text[start:end]
+                if not part.strip():
+                    continue
+                chunk_meta = {**metadata, "chunk_index": index, "parent_section_id": parent}
+                chunk_meta.update(char_start=base_offset+start, char_end=base_offset+end)
+                chunks.append(Chunk(f"{digest}:{page}:{index}", path.name, page, part, section, parent, chunk_meta))
                 index += 1
             if on_progress and text.count("\ufffd") > len(text) * .01:
                 on_progress({"stage":"warning","page":page,"message":"Text contains replacement characters"})

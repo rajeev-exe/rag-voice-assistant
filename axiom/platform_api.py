@@ -35,6 +35,13 @@ load_env()
 @asynccontextmanager
 async def lifespan(app):
     app.state.workspaces = Workspaces()
+    # Load the already-cached CPU model before the first upload when possible.
+    # The request path uses the same lock and singleton if it arrives first.
+    def warm_embedding():
+        from .session_search import MODEL_LOCK, encoder
+        with MODEL_LOCK:
+            encoder()
+    Thread(target=warm_embedding, daemon=True, name="rag-bge-warmup").start()
     try:
         yield
     finally:

@@ -12,6 +12,28 @@ from xml.etree import ElementTree as ET
 FORMATS = {".pdf", ".txt", ".md", ".csv", ".docx", ".pptx", ".png", ".jpg", ".jpeg"}
 
 
+def pdf_blocks(text):
+    """Keep PDF page offsets while separating short visible section headings."""
+    blocks = []
+    start = 0
+    position = 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.strip()
+        heading = (4 <= len(stripped) <= 100 and
+                   (stripped.isupper() or
+                    (len(stripped) <= 60 and stripped.istitle() and not re.search(r"[.!?:]", stripped)) or
+                    bool(re.match(r"^\d+(?:\.\d+)*\s+[A-Z][^.!?]{2,}$", stripped))))
+        if heading:
+            if text[start:position].strip():
+                blocks.append(("paragraph", text[start:position], start))
+            blocks.append(("heading", stripped, position))
+            start = position + len(line)
+        position += len(line)
+    if text[start:].strip():
+        blocks.append(("paragraph", text[start:], start))
+    return blocks
+
+
 def table_blocks(rows):
     header = next(rows, [])
     if not header or any(not h.strip() for h in header) or len(set(header)) != len(header):
@@ -86,7 +108,7 @@ def pages(path):
                             "1800","-png",str(path),str(prefix)], capture_output=True, timeout=30)
                         if proc.returncode == 0:
                             text = ocr(prefix.with_suffix(".png"))
-                yield [("paragraph", text)]
+                yield pdf_blocks(text)
         return len(reader.pages), extract()
     if suffix in {".docx", ".pptx"}:
         blocks = list(office_pages(path))

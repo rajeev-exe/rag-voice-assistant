@@ -370,7 +370,6 @@ summary {
   border-radius: 50%;
   background: radial-gradient(circle at 50% 43%, #d1d1d1 0, #8b8b8b 15%, #3c3c3c 48%, #202020 67%, #171717 72%);
   box-shadow: 0 0 0 18px #232323, 0 0 70px #ffffff12;
-  animation: voiceIdle 4.2s ease-in-out infinite;
 }
 .voiceOrbButton:hover {
   background: radial-gradient(circle at 50% 43%, #e1e1e1 0, #9a9a9a 16%, #444 48%, #222 68%, #171717 72%);
@@ -425,9 +424,6 @@ summary {
 }
 .keyboardClose {
   color: #aaa;
-}
-@keyframes voiceIdle {
-  50% { transform: scale(1.025); box-shadow: 0 0 0 22px #232323, 0 0 82px #ffffff16; }
 }
 [role="status"] {
   font-size: 13px;
@@ -521,8 +517,8 @@ summary {
   color: #fff;
 }
 .orb {width:110px;height:110px;border-radius:50%;margin:8px auto 20px;background:radial-gradient(circle at 34% 27%,#dadada,#696969 40%,#272727 77%);box-shadow:0 0 0 1px #888}
-.orb.listening,.orb.transcribing,.orb.speaking {animation:breathe 1.8s ease-in-out infinite alternate}
-@keyframes breathe {to{transform:scale(1.05);box-shadow:0 0 20px #aaa5}}
+.orb.transcribing,.orb.speaking {animation:breathe 1.8s ease-in-out infinite alternate}
+@keyframes breathe {to{transform:scale(1.05);opacity:.82}}
 @media(prefers-reduced-motion:reduce){.orb{animation:none!important}}
 .drawer dl div{display:flex;justify-content:space-between;border-bottom:1px solid #444;padding:4px}
 .drawer pre{white-space:pre-wrap;overflow-wrap:anywhere}

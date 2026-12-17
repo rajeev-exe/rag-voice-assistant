@@ -10,7 +10,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from axiom.core import Chunk, Retriever
 from axiom.failures import diagnose
-from axiom.intelligence import Options, intelligence, rewrite, support, enough
+from axiom.intelligence import Options, intelligence, rewrite, support, enough, normalize_question
 from axiom.platform_api import app
 from axiom.dictation import cloud_setup
 from axiom.store import Store
@@ -139,6 +139,28 @@ class EngineeringTests(unittest.TestCase):
         answer,_,trace=stop.exception.value
         self.assertIn("Mira Shah",answer)
         self.assertEqual(trace["status"],"answered")
+
+    def test_document_derived_name_variants_and_document_typo(self):
+        corpus=[Chunk("profile","profile.txt",1,"Mira Shah is a software engineer. She has Python skills.")]
+        self.assertEqual(normalize_question("Tell about Mir.",corpus)[0],"Who is Mira Shah?")
+        self.assertEqual(normalize_question("Tell about Myra Shah.",corpus)[0],"Who is Mira Shah?")
+        self.assertEqual(normalize_question("tell about the dpcument you have",corpus)[0],"Summarize the document.")
+
+    def test_structured_pdf_spans_keep_sentences_and_offsets(self):
+        from axiom.core import ingest
+        page = "Mira Shah is an engineer. She uses Python. Her project is Atlas."
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root,"resume.pdf")
+            with open(path,"wb") as handle:handle.write(b"synthetic fixture")
+            with patch("axiom.parsing.pages",return_value=(3,iter([[('paragraph',page)]]*3))):
+                chunks=ingest(path,size=7,overlap=2)
+        self.assertEqual({c.page for c in chunks},{1,2,3})
+        self.assertTrue(chunks)
+        self.assertEqual(len({c.id for c in chunks}),len(chunks))
+        for c in chunks:
+            self.assertTrue(c.text.strip())
+            self.assertEqual(page[c.metadata['char_start']:c.metadata['char_end']],c.text)
+            self.assertTrue(c.text.endswith('.'))
 
     def test_claim_checks(self):
         hits=[(Chunk("a","A",1,"The allowance is 12 days."),0.)]
