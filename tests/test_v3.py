@@ -148,6 +148,7 @@ class EngineeringTests(unittest.TestCase):
         resume=[Chunk("resume","resume.txt",1,"Rajeev Gandhi is a Computer Science undergraduate. He has Python skills.")]
         self.assertEqual(normalize_question("Rajiv Gandhi",resume)[0],"Who is Rajeev Gandhi?")
         self.assertEqual(normalize_question("Rajeev Gandhi's profile",resume)[0],"Who is Rajeev Gandhi?")
+        self.assertEqual(normalize_question("Who is Rajiv Gandhi?",resume)[0],"Who is Rajeev Gandhi?")
 
     def test_ingest_emits_real_chunk_created_events(self):
         from axiom.core import ingest

@@ -32,6 +32,22 @@ def normalize_question(question, corpus):
         for match in re.finditer(r"\b([A-Z][a-z]{2,}\s+[A-Z][a-z]{2,})\b", opening):
             names.add(match[1])
 
+    explicit_name = re.fullmatch(r"who is (.+?)\??", text, re.I)
+    if explicit_name and names:
+        target = explicit_name[1].strip()
+        target_parts = target.casefold().split()
+        ranked = []
+        for name in names:
+            name_parts = name.casefold().split()
+            scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
+                           SequenceMatcher(None, q, p).ratio()) for p in name_parts) for q in target_parts]
+            score = min(scores) if scores else 0
+            if score >= .65:
+                ranked.append((score, name))
+        if ranked:
+            ranked.sort(reverse=True)
+            return f"Who is {ranked[0][1]}?", ""
+
     profile_request = re.fullmatch(r"(.+?)(?:'s)?\s+(?:professional\s+)?profile[.!?]*", text, re.I)
     if profile_request:
         target = profile_request[1].strip().replace("'s","").strip()
@@ -43,7 +59,7 @@ def normalize_question(question, corpus):
                 scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
                                SequenceMatcher(None, q, p).ratio()) for p in name_parts) for q in target_parts]
                 score = min(scores) if scores else 0
-                if score >= .70:
+                if score >= .65:
                     ranked.append((score, name))
             if ranked:
                 ranked.sort(reverse=True)
@@ -62,7 +78,7 @@ def normalize_question(question, corpus):
             scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
                            SequenceMatcher(None, q, p).ratio()) for p in name_parts) for q in target_parts]
             score = min(scores) if scores else 0
-            if score >= .70:
+            if score >= .65:
                 ranked.append((score, name))
         if ranked:
             ranked.sort(reverse=True)
@@ -83,7 +99,7 @@ def normalize_question(question, corpus):
         scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
                        SequenceMatcher(None, q, p).ratio()) for p in parts) for q in query_parts]
         score = min(scores) if scores else 0
-        if score >= .70:
+        if score >= .65:
             ranked.append((score, name))
     ranked.sort(reverse=True)
     if len(ranked) > 1 and ranked[0][0] - ranked[1][0] < .12:
@@ -354,7 +370,7 @@ def intelligence(question, previous, corpus, search, options, hosted=False, stre
             validation = "passed"
             details["warnings"].append("Matching statements contain different numbers")
         elif sufficient:
-            if hosted:
+            if hosted and not re.match(r"^who is .+", query, re.I):
                 t = perf_counter()
                 result, provider = yield from generate_events(query, hits, streaming=streaming)
                 timings["generation_ms"] = elapsed(t)
