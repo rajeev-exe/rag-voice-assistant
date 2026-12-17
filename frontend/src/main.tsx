@@ -1,3 +1,10 @@
-import { createRoot } from "react-dom/client";
-import Stage from "./stage/Stage";
-createRoot(document.getElementById("root")!).render(<Stage />);
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import App from './App';
+import './styles.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

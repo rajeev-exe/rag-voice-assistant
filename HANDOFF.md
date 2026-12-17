@@ -196,3 +196,19 @@ See docs/V8_STATUS.md for V8 decisions and measured results. Historical results 
   4. F1-G2: split transcript/answer/composer features and lazy observatory/settings/palette overlays.
   5. H-J: performance/accessibility/cleanup/full browser verification and final report.
 - C is partial: a Canvas 2D Fibonacci sphere is wired to the voice drawer and amplitude ref, with reduced-motion fallback and unit geometry coverage. WebGL, full state motion, audio analyser/VAD, fallbacks and measured 60 fps are not complete.
+
+## Live frontend connection — 2026-12-18
+
+Work is on `v8-new-frontend`. Preserved the incoming UI replacement and all `frontend_old/` files. Changed only `frontend/src/api/live.ts` within frontend source; set ignored `frontend/.env` to live mode. Added Accept-negotiated SSE wrappers in `axiom/platform_api.py`, `docs/API_MAP.md`, and `tests/test_live_sse.py`. Existing NDJSON routes, launcher, static mount, retrieval/generation logic and provider integrations remain intact.
+
+Root causes: the adapter omitted `/api/health` workspace initialization and required upload profile, expected live SSE from a JSON event-log route, and called nonexistent `/api/ask`. Upload now streams directly; chat uses a bounded per-adapter conversation ID and current upload scope. SSE answers deliver validated final text in one token event, avoiding unvalidated provisional text that this UI cannot retract. This is streamed transport, not incremental verified token generation.
+
+Verified: TypeScript/Vite production build using already installed local packages (no install; reused ignored node_modules links). Full Python suite: 86 passed. Added real consecutive TestClient requests for ingest event order, chat/citations, refusal, ingestion error and independent workspace cookies. Chromium at localhost:8501 uploaded actual Resume_FEB.pdf (2 pages, 11 chunks), displayed a cited response to “Tell about Rajiv Gandhi”, and exercised mocked English SpeechRecognition (`en-IN`) plus speech output callback. Backend test runtime disables external inference; no private resume text was sent to hosted providers. Backend restarted to load SSE support; previous session data were cleared.
+
+Not verified: physical microphone/speakers, hosted STT/providers, independent answer correctness, the broader intelligence recovery regressions, NASA retrieval/refusal metrics or baseline comparison. Retrieval logic intentionally unchanged for this connection task. Existing `engine.ts` sets vectors equal to chunks at readiness; its display is unreliable when embeddings are unavailable. This was documented instead of changing a second frontend source file against the edit restriction. Identity questions before upload are also still blocked by that engine. No observatory/reader overlays added.
+
+Startup: `.venv/bin/python run.py all --port 8501`. The active verification server uses `ALLOW_EXTERNAL_INFERENCE=false GENERATION_FREE_VERIFIED=false`.
+
+Learning questions: How should the UI represent missing embeddings? When can validated answer text be streamed safely? How should conversational scope change when a second document is uploaded?
+
+NASA ingestion follow-up: actual local handbook completed in the isolated temporary backend: 297 extraction-page events, 2,179 chunk-created events, real batches through embedding, and final ready at 252,888.9 ms. Chromium showed moving counters without page errors; final browser counters were not verified. A duplicate browser replay was stopped to avoid repeating the embedding run. Temporary port 8503 runtime was stopped; port 8501 remains active. These are ingestion observations, not retrieval-quality or answer-evaluation metrics. Mocked speech test verifies callbacks and English configuration only.

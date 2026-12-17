@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import resource
+import re
 from queue import Queue, Empty
 from threading import Thread
 from contextlib import asynccontextmanager, suppress
@@ -190,7 +191,7 @@ def document_events(document_id: str, w: Owned):
 
 
 @app.post("/api/documents/stream")
-def upload_stream(w: Owned, file: UploadFile = File(), profile: str = Form()):
+def upload_stream(request: Request, w: Owned, file: UploadFile = File(), profile: str = Form()):
     store, search = w.store, w.search
     if enabled("RAG_BRIDGE_READ_ONLY"):
         raise HTTPException(403, "Document library is read-only")
@@ -236,13 +237,40 @@ def upload_stream(w: Owned, file: UploadFile = File(), profile: str = Form()):
             emit({"stage":"error","message":"Document processing failed."})
 
     def stream():
+        chunk_index = 0
         Thread(target=ingest_file, daemon=True).start()
         while True:
             event = updates.get()
-            yield json.dumps(event) + "\n"
+            if "text/event-stream" in request.headers.get("accept", ""):
+                mapped = ingest_sse_event(event, chunk_index)
+                if event["stage"] == "chunk_created":
+                    chunk_index += 1
+                if mapped:
+                    yield "data: " + json.dumps(mapped) + "\n\n"
+            else:
+                yield json.dumps(event) + "\n"
             if event["stage"] in {"ready", "error"}:
                 break
-    return StreamingResponse(stream(), media_type="application/x-ndjson")
+    return StreamingResponse(stream(), media_type="text/event-stream" if "text/event-stream" in request.headers.get("accept", "") else "application/x-ndjson")
+
+
+def ingest_sse_event(event, index):
+    stage = event["stage"]
+    if stage == "extraction":
+        return dict(type="extract_page", page=event["page"], pages_total=event["total_pages"])
+    if stage == "chunk_created":
+        c = event["chunk"]
+        return dict(type="chunk_created", index=index, page=c["page"], token_count=c["token_count"],
+                    overlap_prev_chars=c["overlap_with_previous"], text_preview=c["text"][:500])
+    if stage == "embedding":
+        return dict(type="embedding_batch", done=event.get("chunks", event.get("completed", 0)), total=event["total"])
+    if stage == "indexed":
+        return dict(type="index_progress", done=event["chunks"], total=event["chunks"])
+    if stage == "ready":
+        return dict(type="ingest_ready", total_ms=event["elapsed_ms"], document_id=event["document"]["document_id"])
+    if stage == "error":
+        return dict(type="ingest_error", message_safe=event["message"])
+    return None
 
 
 @app.get("/api/conversations")
@@ -391,7 +419,27 @@ class Question(BaseModel):
 
 
 @app.post("/api/chat/stream")
-def chat_stream(q: Question, w: Owned):
+def chat_stream(request: Request, q: Question, w: Owned):
+    if "text/event-stream" in request.headers.get("accept", ""):
+        def stream():
+            # Publish the validated final answer; provisional provider tokens may
+            # be replaced by citation validation and cannot be retracted by this UI.
+            for event in chat_events(q, w):
+                if "messages" not in event:
+                    continue
+                answer = event["messages"][-1]
+                trace = answer["trace"]
+                chunks = [c for c in w.store.chunks() if not q.scope or c.metadata.get("document_id") == q.scope or c.id.startswith(q.scope[:16]+":")]
+                indexes = {c.id: i for i, c in enumerate(chunks)}
+                frames = [{"type":"context_selected", "chunk_indexes":[indexes[s["id"]] for s in answer["sources"] if s["id"] in indexes]}]
+                if trace["status"] in {"refused", "clarification"}:
+                    frames.append({"type":"refusal" if trace["status"] == "refused" else "clarify", "message":answer["text"]})
+                else:
+                    frames.extend([{"type":"gen_token", "text":answer["text"]},
+                                   {"type":"gen_done", "citations":list(dict.fromkeys(re.findall(r"\[S\d+\]", answer["text"])))}])
+                for frame in frames:
+                    yield "data: " + json.dumps(frame) + "\n\n"
+        return StreamingResponse(stream(), media_type="text/event-stream")
     return StreamingResponse((json.dumps(event) + "\n" for event in chat_events(q, w)),
                              media_type="application/x-ndjson")
 
