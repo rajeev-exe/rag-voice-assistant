@@ -7,9 +7,11 @@ interface Recognition {
   abort(): void;
   onresult:
     | ((e: {
-        results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
+        results: ArrayLike<{ isFinal: boolean; 0: { transcript: string; confidence?:number } }>;
       }) => void)
     | null;
+  onspeechend: (() => void) | null;
+  onstart: (() => void) | null;
   onend: (() => void) | null;
   onerror: ((e: { error: string }) => void) | null;
 }
@@ -24,6 +26,7 @@ export interface Capture {
   cancel(): void;
 }
 interface Events {
+  speechEnd(): void;
   ready(): void;
   activity(level: number): void;
   text(value: string): void;
@@ -53,6 +56,13 @@ export function capture(cloud: boolean, events: Events): Capture {
     rec.lang = "en-US";
     rec.onresult = (e) => {
       const results = Array.from(e.results);
+      const uncertain=results.find(r=>r.isFinal && typeof r[0].confidence==="number" && r[0].confidence>0 && r[0].confidence<0.45);
+      if(uncertain && active){
+        events.text(results.map(r=>r[0].transcript).join(" "));
+        fail("Recognition was uncertain. Please repeat or edit the draft.");
+        rec.abort();
+        return;
+      }
       committed = results
         .filter((r) => r.isFinal)
         .map((r) => r[0].transcript)
@@ -61,8 +71,9 @@ export function capture(cloud: boolean, events: Events): Capture {
     };
     rec.onerror = (e) => fail("Browser recognition: " + e.error);
     rec.onend = finish;
+    rec.onspeechend = () => { if(active) events.speechEnd() };
+    rec.onstart = () => { if(active) events.ready() };
     rec.start();
-    events.ready();
     return {
       end: () => rec.stop(),
       cancel: () => {
@@ -101,7 +112,7 @@ export function capture(cloud: boolean, events: Events): Capture {
     if (m.type === "ready") {
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: true },
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
         });
         if (!active || ending) {
           release();
@@ -121,8 +132,11 @@ export function capture(cloud: boolean, events: Events): Capture {
           const frame = new Int16Array(e.data);
           let energy = 0;
           for (const sample of frame) energy += (sample / 32768) ** 2;
-          if (!ending && active)
-            events.activity(Math.sqrt(energy / frame.length));
+          if (!ending && active) {
+            const rms=Math.sqrt(energy/frame.length);
+            if(rms>.012) events.speechEnd();
+            events.activity(rms);
+          }
           if (socket.bufferedAmount > 64000) {
             fail("Audio connection overloaded.");
             release();
@@ -130,7 +144,7 @@ export function capture(cloud: boolean, events: Events): Capture {
           } else if (active && socket.readyState === 1) socket.send(e.data);
         };
         await ctx.resume();
-        events.ready();
+        if(active && !ending) events.ready();
       } catch {
         fail("Microphone setup failed. Check browser permission.");
         release();

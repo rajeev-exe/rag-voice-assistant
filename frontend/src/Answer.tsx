@@ -7,6 +7,7 @@ export type Source = {
   page: number;
   passage: string;
   available: boolean;
+  version?:number; section?:string; parent?:string;
   rank?: number;
   score?: number;
   method?: string;
@@ -19,17 +20,20 @@ export type Message = {
   provider?: string;
   sources: Source[];
   feedback?: number;
+  trace?: {original:string;rewritten:string;context:string[];retrieved:string[];llm_context:string[];diagnosis:{stage:string;action:string;verification:string};status:string};
 };
 export function Answer({
   m,
   show,
   speak,
+  diagnose,
   retry,
   disabled,
 }: {
   m: Message;
   show: (s: Source) => void;
   speak: () => void;
+  diagnose: () => void;
   retry: () => void;
   disabled: boolean;
 }) {
@@ -139,6 +143,7 @@ export function Answer({
         >
           ⓘ
         </button>
+        {m.trace && <button onClick={diagnose}>Diagnose</button>}
         <small>{notice}</small>
       </div>
     </article>

@@ -13,4 +13,12 @@ ROOT=Path(__file__).resolve().parent.parent / 'reader'
 
 def read_document(name):
     if name not in FILES: raise ValueError('Document is not in the reader allowlist')
-    return (ROOT / name).read_text(encoding='utf-8')
+    text=(ROOT/name).read_text(encoding='utf-8')
+    additions={
+        '09_SYSTEM_DESIGN_AND_ARCHITECTURE.md':['architecture.md','scaling.md'],
+        '11_AI_EVALUATION_AND_TESTING.md':['failures.md'],
+        '12_INTERVIEW_QUESTIONS_AND_ANSWERS.md':['interview-map.md'],
+        '06_PIPELINE_03_VOICE_INTELLIGENCE.md':['latency.md','voice-tests.md'],
+    }
+    sections=[(ROOT.parent/'docs'/f).read_text(encoding='utf-8') for f in additions.get(name,[])]
+    return '\n\n'.join([*sections,text])

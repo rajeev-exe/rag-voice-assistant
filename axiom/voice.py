@@ -20,7 +20,7 @@ def transcribe_audio(content, filename, mime_type, api_key, timeout=60):
     response = requests.post('https://api.groq.com/openai/v1/audio/transcriptions',
         headers={'Authorization': f'Bearer {api_key}'},
         files={'file': (filename, content, mime_type)},
-        data={'model':'whisper-large-v3-turbo'}, timeout=timeout)
+        data={'model':'whisper-large-v3-turbo','language':'en','temperature':'0'}, timeout=timeout)
     response.raise_for_status()
     text = response.json()['text']
     if not isinstance(text, str) or not text.strip(): raise ValueError('Transcription was empty')

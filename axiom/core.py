@@ -4,7 +4,7 @@ import math
 from time import perf_counter
 import re
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 import json
 
@@ -17,6 +17,13 @@ class Chunk:
     source: str
     page: int
     text: str
+    section: str = ""
+    parent: str = ""
+    metadata: dict = field(default_factory=dict, compare=False, hash=False)
+
+    @property
+    def index_text(self):
+        return f"{self.source} / {self.section}\n{self.text}" if self.section else self.text
 
 
 def tokenize(text):
@@ -34,24 +41,38 @@ def chunk_text(text, size=180, overlap=35):
 
 
 def ingest(path, size=180, overlap=35, on_progress=None):
-    from pypdf import PdfReader
+    from .parsing import FORMATS, pages
     path = Path(path)
-    if path.suffix.lower() not in {".pdf", ".txt", ".md"}:
-        raise ValueError("Only PDF, TXT and MD supported")
+    if path.suffix.lower() not in FORMATS:
+        raise ValueError("Unsupported document format")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
-    if path.suffix.lower() == ".pdf":
-        reader = PdfReader(path)
-        total = len(reader.pages)
-        pages = ((i, page.extract_text() or "") for i, page in enumerate(reader.pages, 1))
-    else:
-        total = 1
-        pages = [(1, path.read_text(encoding="utf-8"))]
+    total, blocks_by_page = pages(path)
     chunks = []
-    for page, text in pages:
+    for page, blocks in enumerate(blocks_by_page, 1):
         if on_progress:
             on_progress({'stage':'extraction', 'page':page, 'total_pages':total, 'chunks':len(chunks)})
-        for i, part in enumerate(chunk_text(text, size=size, overlap=overlap)):
-            chunks.append(Chunk(f"{digest}:{page}:{i}", path.name, page, part))
+        section = ""
+        index = 0
+        for block_no, (kind, text) in enumerate(blocks):
+            metadata = {}
+            if kind == "row":
+                metadata["cells"] = text
+                text = " | ".join(f"{k}: {v}" for k,v in text.items())
+            if kind == "heading":
+                section = text
+                continue
+            if not text.strip():
+                continue
+            if kind == "row" and len(text) > ANSWER_CONTEXT_CHARS:
+                raise ValueError("Table row exceeds the context budget")
+            parent = f"{digest}:{page}:block{block_no}"
+            for part in ([text] if kind == "row" else chunk_text(text, size, overlap)):
+                chunks.append(Chunk(f"{digest}:{page}:{index}", path.name, page, part, section, parent, metadata))
+                index += 1
+            if on_progress and text.count("\ufffd") > len(text) * .01:
+                on_progress({"stage":"warning","page":page,"message":"Text contains replacement characters"})
+        if on_progress and not index:
+            on_progress({"stage":"warning","page":page,"message":"Page contains no extractable text"})
         if on_progress:
             on_progress({'stage':'chunking', 'page':page, 'total_pages':total, 'chunks':len(chunks),
                          'sample':chunks[-1].text[:180] if chunks and chunks[-1].page==page else ''})
@@ -77,7 +98,7 @@ def select_evidence(corpus, candidates, maximum_chars=ANSWER_CONTEXT_CHARS):
 class BM25:
     def __init__(self, chunks):
         self.chunks = chunks
-        self.counts = [Counter(tokenize(c.text)) for c in chunks]
+        self.counts = [Counter(tokenize(c.index_text)) for c in chunks]
         self.lengths = [sum(c.values()) for c in self.counts]
         self.avg = sum(self.lengths) / max(1, len(self.lengths)) or 1
         self.df = Counter(word for c in self.counts for word in c)
@@ -109,10 +130,11 @@ class Dense:
     def __init__(self, chunks, vectors=None, on_progress=None, model=None):
         import numpy as np
         from fastembed import TextEmbedding
-        self.model = model if model is not None else TextEmbedding(model_name=self.model_name, threads=2)
+        self.model = model if model is not None else TextEmbedding(model_name=self.model_name, threads=2,
+            cache_dir=str(Path.home()/'.cache'/'rag-bridge-fastembed'), local_files_only=True)
         if vectors is None:
             vectors = []
-            for vector in self.model.passage_embed([c.text for c in chunks], batch_size=8, parallel=None):
+            for vector in self.model.passage_embed([c.index_text for c in chunks], batch_size=8, parallel=None):
                 vectors.append(vector)
                 if on_progress and (len(vectors) % 8 == 0 or len(vectors) == len(chunks)):
                     on_progress({'stage':'embedding', 'completed':len(vectors), 'total':len(chunks)})
@@ -140,32 +162,41 @@ class Retriever:
         self.lexical = BM25(chunks)
         self.dense = dense
 
-    def search(self, query, mode="bm25", k=5, document_ids=None, diagnostics=None):
+    def search(self, query, mode="bm25", k=5, document_ids=None, diagnostics=None, constant=60):
         if not query.strip():
             return []
         allowed = None if document_ids is None else {d[:16] for d in document_ids}
         if allowed is not None and not allowed:
             return []
-        # Rank within scope before selecting candidates so filtering cannot hide relevant results.
-        limit = len(self.chunks) if allowed is not None else max(k, 15)
-        keep = lambda ranking: [(i, score) for i, score in ranking if allowed is None or self.chunks[i].id.split(":", 1)[0] in allowed][:max(k, 15)]
+        if allowed is not None:
+            indices = [i for i,c in enumerate(self.chunks) if c.id.split(":", 1)[0] in allowed or c.metadata.get("document_id", "")[:16] in allowed]
+            if not indices:
+                return []
+            subset = [self.chunks[i] for i in indices]
+            dense = Dense(subset, self.dense.vectors[indices], model=self.dense.model) if self.dense and mode != "bm25" else None
+            return Retriever(subset, dense).search(query, mode, k, diagnostics=diagnostics, constant=constant)
+        limit = max(k,15)
         started = perf_counter()
-        lexical = keep(self.lexical.search(query, limit))
+        lexical = self.lexical.search(query, limit) if mode != "dense" else []
         if diagnostics is not None:
+            diagnostics["bm25"] = [self.chunks[i].id for i,_ in lexical]
             diagnostics["BM25 ms"] = round((perf_counter()-started)*1000, 2)
         if mode == "bm25":
             results = lexical
         elif mode in {"dense", "hybrid"} and self.dense is not None:
             started = perf_counter()
-            ranking = self.dense.search(query, len(self.chunks) if diagnostics is not None else limit)
-            dense = keep(ranking)
+            ranking = self.dense.search(query, limit)
+            dense = ranking
             if diagnostics is not None:
+                diagnostics["dense"] = [self.chunks[i].id for i,_ in dense]
                 diagnostics["Vector ms"] = round((perf_counter()-started)*1000, 2)
                 diagnostics["cosines"] = {self.chunks[i].id: score for i,score in ranking}
             started = perf_counter()
-            results = dense if mode == "dense" else fuse(lexical, dense)
+            results = dense if mode == "dense" else fuse(lexical, dense, constant=constant)
             if diagnostics is not None and mode == "hybrid":
                 diagnostics["Fusion ms"] = round((perf_counter()-started)*1000, 2)
         else:
             raise ValueError("Build/load the dense index first")
+        if diagnostics is not None:
+            diagnostics["ranked"] = [self.chunks[i].id for i,_ in results]
         return [(self.chunks[i], score) for i, score in results[:k]]

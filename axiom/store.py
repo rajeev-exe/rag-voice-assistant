@@ -3,6 +3,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import tempfile
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -10,10 +11,11 @@ from pathlib import Path
 from .core import Chunk, ingest, load_chunks
 
 MAX_BYTES = 25 * 1024 * 1024
-ALLOWED = {'.pdf', '.txt', '.md'}
+from .parsing import FORMATS as ALLOWED
 
 class Store:
-    def __init__(self, root='data/knowledge'):
+    def __init__(self, root='data/knowledge', identity=None):
+        self.identity = identity or {}
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
 
@@ -69,17 +71,19 @@ class Store:
         (self.root / 'vectors.npy').unlink(missing_ok=True)
         (self.root / 'vectors.json').unlink(missing_ok=True)
 
-    def add(self, name, content, category='General', description='', size=180, overlap=35, on_progress=None, profile=None):
+    def add(self, name, content, category='General', description='', size=180, overlap=35, on_progress=None, profile=None, prepare=None):
         name = Path(name).name
         if name.casefold() in {'rag_test_sheet_do_not_upload.pdf', 'test_set.jsonl'}:
             raise ValueError('Evaluation materials must stay outside the knowledge index')
-        if Path(name).suffix.lower() not in ALLOWED: raise ValueError('Supported formats: PDF, TXT, MD')
+        if Path(name).suffix.lower() not in ALLOWED: raise ValueError('Unsupported document format')
         if not content or len(content) > MAX_BYTES: raise ValueError('File is empty or exceeds 25 MiB')
         if not 0 <= overlap < size <= 2000: raise ValueError('Require 0 <= overlap < size <= 2000')
         digest = hashlib.sha256(content).hexdigest()
         with (self.root / '.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             docs, existing = self.snapshot()
+            if self.identity and any(d['id'] == digest for d in docs):
+                return next(d for d in docs if d['id'] == digest)
             if any(d['id'] == digest for d in docs): raise ValueError('Document already indexed')
             if any(d['id'][:16] == digest[:16] for d in docs): raise ValueError('Short document identifier collision')
             with tempfile.TemporaryDirectory(dir=self.root) as tmp:
@@ -87,13 +91,31 @@ class Store:
                 path.write_bytes(content)
                 chunks = ingest(path, size=size, overlap=overlap, on_progress=on_progress)
             if not chunks: raise ValueError('No text extracted; scanned pages may require OCR')
-            doc = {'id': digest, 'name': name, 'category': category[:100], 'description': description[:500],
+            previous = next((d for d in docs if d['name'].casefold() == name.casefold()), None)
+            logical_id = hashlib.sha256(name.casefold().encode()).hexdigest()
+            version = previous.get('version', 1) + 1 if previous else 1
+            metadata = {**self.identity, 'document_id': logical_id, 'version': version}
+            dates = {d for c in chunks for d in re.findall(r"\beffective date\s*:\s*(\d{4}-\d{2}-\d{2})\b",c.text,re.I)}
+            if len(dates)==1:
+                try:
+                    metadata["effective_date"]=datetime.strptime(dates.pop(),"%Y-%m-%d").date().isoformat()
+                except ValueError:
+                    pass
+            from dataclasses import replace
+            chunks = [replace(c, metadata={**c.metadata, **metadata, 'chunk_id': c.id, 'source': c.source, 'page': c.page}) for c in chunks]
+            doc = {**metadata, 'content_hash': digest, 'indexing_status': 'indexed', 'id': digest, 'name': name, 'category': category[:100], 'description': description[:500],
                    'created_at': datetime.now(timezone.utc).isoformat(), 'pages_with_text': len({c.page for c in chunks}),
                    'chunks': len(chunks), 'size_bytes': len(content), 'profile': profile,
                    'chunk_size': size, 'overlap': overlap}
             # Invalidate before commit: interruption can discard vectors, never pair stale ones with new chunks.
+            if previous:
+                docs = [d for d in docs if d != previous]
+                existing = [c for c in existing if not c.id.startswith(previous['id'][:16] + ':')]
+            publish = prepare(existing + chunks, on_progress) if prepare else None
             self._invalidate_vectors()
             self._commit(docs + [doc], existing + chunks)
+            if publish:
+                publish()
             if on_progress: on_progress({'stage':'indexed', 'chunks':len(chunks)})
             return doc
 

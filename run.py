@@ -43,7 +43,7 @@ def main():
         print('Attempts:', trace['attempts'])
         return 1 if trace['fallback'] else 0
     if args.command == 'evaluate':
-        return subprocess.call([sys.executable, '-m', 'eval.compare'])
+        return subprocess.call([sys.executable, '-m', 'eval.lab'])
     if _port_open(args.port):
         try:
             with urlopen(f"http://127.0.0.1:{args.port}/api/health", timeout=2) as response:

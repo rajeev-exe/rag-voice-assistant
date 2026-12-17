@@ -19,7 +19,7 @@ function group(c: Chat) {
         ? "Previous seven days"
         : "Older conversations";
 }
-export type Doc = { id: string; name: string; chunks: number };
+export type Doc = { id: string; document_id:string; name: string; chunks: number };
 interface Props {
   panel: string;
   fresh: () => void;
@@ -89,7 +89,7 @@ export function Sidebar({
         ＋ Add Document
       </button>
       <footer>
-        {["Developer", "Reader", "Settings"].map((p) => (
+        {["Evaluation Lab","Comparison Lab", "Developer", "Reader", "Settings"].map((p) => (
           <button key={p} onClick={() => setPanel(p)}>
             {p}
           </button>

@@ -65,7 +65,10 @@ if __name__ == "__main__":
                         f"--use-file-for-fake-audio-capture={fixture}","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream"])
                     page=browser.new_page()
                     page.goto(f"http://127.0.0.1:{sock.getsockname()[1]}")
-                    platform_api.store.add("handbook.txt", b"Verification checks whether a result meets its specified requirements.")
+                    page.get_by_label("Question",exact=True).wait_for()
+                    page.locator("input[type=file]").first.set_input_files({"name":"handbook.txt","mimeType":"text/plain",
+                        "buffer":b"Verification checks whether a result meets its specified requirements."})
+                    page.get_by_role("status").filter(has_text="handbook.txt ready").wait_for(timeout=60000)
                     page.once("dialog",lambda dialog:dialog.accept())
                     page.get_by_role("button",name="Dictate").click()
                     page.wait_for_function("document.querySelector('textarea').value==='Explain verification'")
@@ -85,7 +88,7 @@ if __name__ == "__main__":
                     page.once("dialog",lambda dialog:dialog.accept())
                     page.get_by_role("button",name="Start voice conversation").click()
                     page.wait_for_function("document.querySelector('textarea').value==='Explain verification'")
-                    page.screenshot(path="screenshots/react/session_voice_fixture.png")
+                    page.screenshot(path=os.getenv("RAG_VOICE_SHOT","screenshots/react/session_voice_fixture.png"))
                     page.wait_for_function("window.__spoken.length===1")
                     assert page.locator(".assistant").count()==2
                     spoken = page.evaluate("window.__spoken[0]")

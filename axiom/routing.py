@@ -54,9 +54,9 @@ def answer(question, hits):
         return completed.value
 
 
-def generate_events(question, hits, streaming=True):
+def generate_events(question, hits, streaming=True, *, plain_comparison=False):
     trace = {'requested_provider': 'groq', 'actual_provider': None, 'actual_model': None, 'attempts': [], 'fallback': True}
-    if not hits: return REFUSAL, trace
+    if not hits and not plain_comparison: return REFUSAL, trace
     remaining = ANSWER_CONTEXT_CHARS
     evidence = []
     for i, (chunk, _) in enumerate(hits, 1):
@@ -65,6 +65,9 @@ def generate_events(question, hits, streaming=True):
         remaining -= len(text)
         evidence.append({'id': f'S{i}', 'source': chunk.source, 'page': chunk.page, 'text': text})
     messages = [{'role':'system','content':SYSTEM}, {'role':'user','content':json.dumps({'question':question[:2000], 'evidence':evidence}, ensure_ascii=False)}]
+    if plain_comparison:
+        messages = [{"role":"system","content":"Answer the synthetic benchmark question briefly from your own knowledge."},
+                    {"role":"user","content":question}]
     providers = [
         ('groq','ALLOW_GROQ','GROQ_API_KEY','https://api.groq.com/openai/v1/chat/completions',os.getenv('GROQ_MODEL','openai/gpt-oss-20b')),
         ('gemini','ALLOW_GEMINI','GEMINI_API_KEY','',current_gemini_model()),
@@ -80,8 +83,8 @@ def generate_events(question, hits, streaming=True):
         if name == 'gemini':
             url = f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
             payload = {
-                'systemInstruction': {'parts': [{'text': SYSTEM}]},
-                'contents': [{'role':'user','parts':[{'text': json.dumps({'question':question[:2000], 'evidence':evidence}, ensure_ascii=False)}]}],
+                'systemInstruction': {'parts': [{'text': messages[0]['content']}]},
+                'contents': [{'role':'user','parts':[{'text':messages[1]['content']}]}],
                 'generationConfig': {'maxOutputTokens':800},
             }
             headers = {'x-goog-api-key': os.environ[key_name]}
@@ -116,7 +119,11 @@ def generate_events(question, hits, streaming=True):
                         if choices:
                             delta = choices[0].get("delta", {}).get("content")
                             if delta:
+                                timings = trace.setdefault("timings", {})
+                                timings.setdefault("first_token_ms", round((time.perf_counter()-start)*1000,2))
                                 text += delta
+                                if re.search(r"[.!?](?:\s|$)", text):
+                                    timings.setdefault("first_sentence_ms", round((time.perf_counter()-start)*1000,2))
                                 if len(text) > 20000:
                                     raise ValueError("Response too long")
                                 yield {"delta": delta}
@@ -130,8 +137,11 @@ def generate_events(question, hits, streaming=True):
             else:
                 data=response.json()
                 text=data['choices'][0]['message']['content'] or ""
+            if name == 'gemini' and data.get('modelVersion'):
+                data['model'] = data['modelVersion']
             ids=re.findall(r'\[S(\d+)\]', text)
-            if text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
+            if not plain_comparison and text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
+                trace["invalid_citations"] = True
                 text=REFUSAL
             trace.update({'actual_provider':name, 'actual_model':data.get('model') or model, 'usage':data.get('usage') or data.get('usageMetadata'), 'fallback':False})
             trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1), 'status':'completed'})

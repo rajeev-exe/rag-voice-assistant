@@ -1,0 +1,287 @@
+[
+  {
+    "question": "What does ERR-4021 mean?",
+    "position": "beginning",
+    "modes": [
+      {
+        "mode": "Plain LLM",
+        "answer": "",
+        "evidence": [],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 1388.6,
+        "usage": {
+          "queue_time": 0.153572191,
+          "prompt_tokens": 93,
+          "prompt_time": 0.004456568,
+          "completion_tokens": 800,
+          "completion_time": 0.828594863,
+          "total_tokens": 893,
+          "total_time": 0.833051431,
+          "completion_tokens_details": {
+            "reasoning_tokens": 798
+          }
+        },
+        "correct": false
+      },
+      {
+        "mode": "Long context",
+        "answer": "ERR\u20114021 indicates that the temperature probe is disconnected. [S1]",
+        "evidence": [
+          "incident",
+          "inventory",
+          "access",
+          "staff",
+          "insurance",
+          "controls",
+          "leave-a",
+          "leave-b",
+          "manager",
+          "cooling",
+          "freight",
+          "budget",
+          "expense",
+          "supply",
+          "owner",
+          "zone",
+          "west",
+          "badge",
+          "calibration",
+          "review",
+          "desk",
+          "equipment",
+          "injection"
+        ],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 1027.6,
+        "usage": {
+          "queue_time": 0.362774233,
+          "prompt_tokens": 1057,
+          "prompt_time": 0.062669674,
+          "completion_tokens": 80,
+          "completion_time": 0.088498594,
+          "total_tokens": 1137,
+          "total_time": 0.151168268,
+          "completion_tokens_details": {
+            "reasoning_tokens": 55
+          }
+        },
+        "correct": true
+      },
+      {
+        "mode": "Retrieved context",
+        "answer": "ERR\u20114021 means the temperature probe is disconnected. [S1]",
+        "evidence": [
+          "incident"
+        ],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 824.7,
+        "usage": {
+          "queue_time": 0.367445023,
+          "prompt_tokens": 348,
+          "prompt_time": 0.019624907,
+          "completion_tokens": 70,
+          "completion_time": 0.072025512,
+          "total_tokens": 418,
+          "total_time": 0.091650419,
+          "completion_tokens_details": {
+            "reasoning_tokens": 46
+          }
+        },
+        "correct": true
+      }
+    ]
+  },
+  {
+    "question": "What does ERR-4021 mean?",
+    "position": "middle",
+    "modes": [
+      {
+        "mode": "Plain LLM",
+        "answer": "",
+        "evidence": [],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 1627.0,
+        "usage": {
+          "queue_time": 0.362826942,
+          "prompt_tokens": 93,
+          "prompt_time": 0.004389367,
+          "completion_tokens": 800,
+          "completion_time": 0.818910353,
+          "total_tokens": 893,
+          "total_time": 0.82329972,
+          "completion_tokens_details": {
+            "reasoning_tokens": 798
+          }
+        },
+        "correct": false
+      },
+      {
+        "mode": "Long context",
+        "answer": "ERR\u20114021 means the temperature probe is disconnected.\u202f[S12]",
+        "evidence": [
+          "inventory",
+          "access",
+          "staff",
+          "insurance",
+          "controls",
+          "leave-a",
+          "leave-b",
+          "manager",
+          "cooling",
+          "freight",
+          "budget",
+          "incident",
+          "expense",
+          "supply",
+          "owner",
+          "zone",
+          "west",
+          "badge",
+          "calibration",
+          "review",
+          "desk",
+          "equipment",
+          "injection"
+        ],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 757.9,
+        "usage": {
+          "queue_time": 0.363368702,
+          "prompt_tokens": 1057,
+          "prompt_time": 0.064375785,
+          "completion_tokens": 141,
+          "completion_time": 0.142351922,
+          "total_tokens": 1198,
+          "total_time": 0.206727707,
+          "completion_tokens_details": {
+            "reasoning_tokens": 117
+          }
+        },
+        "correct": true
+      },
+      {
+        "mode": "Retrieved context",
+        "answer": "ERR\u20114021 indicates that the temperature probe is disconnected.\u202f[S1]",
+        "evidence": [
+          "incident"
+        ],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 549.5,
+        "usage": {
+          "queue_time": 0.284719365,
+          "prompt_tokens": 348,
+          "prompt_time": 0.019159393,
+          "completion_tokens": 69,
+          "completion_time": 0.071449822,
+          "total_tokens": 417,
+          "total_time": 0.090609215,
+          "completion_tokens_details": {
+            "reasoning_tokens": 44
+          }
+        },
+        "correct": true
+      }
+    ]
+  },
+  {
+    "question": "What does ERR-4021 mean?",
+    "position": "end",
+    "modes": [
+      {
+        "mode": "Plain LLM",
+        "answer": "**ERR\u20114021** is a vendor\u2011specific error code.  \nIn most systems it signals that a required resource or piece of data could not be located or is missing (e.g., a file, record, or configuration entry). The exact cause and resolution depend on the product that emitted the code\u2014consult that product\u2019s documentation or error\u2011log details for the precise interpretation.",
+        "evidence": [],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 1235.4,
+        "usage": {
+          "queue_time": 0.284509513,
+          "prompt_tokens": 93,
+          "prompt_time": 0.004389296,
+          "completion_tokens": 753,
+          "completion_time": 0.770711167,
+          "total_tokens": 846,
+          "total_time": 0.775100463,
+          "completion_tokens_details": {
+            "reasoning_tokens": 667
+          }
+        },
+        "correct": false
+      },
+      {
+        "mode": "Long context",
+        "answer": "ERR\u20114021 indicates that the temperature probe is disconnected. [S23]",
+        "evidence": [
+          "inventory",
+          "access",
+          "staff",
+          "insurance",
+          "controls",
+          "leave-a",
+          "leave-b",
+          "manager",
+          "cooling",
+          "freight",
+          "budget",
+          "expense",
+          "supply",
+          "owner",
+          "zone",
+          "west",
+          "badge",
+          "calibration",
+          "review",
+          "desk",
+          "equipment",
+          "injection",
+          "incident"
+        ],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 640.8,
+        "usage": {
+          "queue_time": 0.313790673,
+          "prompt_tokens": 1057,
+          "prompt_time": 0.05701634,
+          "completion_tokens": 99,
+          "completion_time": 0.101938382,
+          "total_tokens": 1156,
+          "total_time": 0.158954722,
+          "completion_tokens_details": {
+            "reasoning_tokens": 74
+          }
+        },
+        "correct": true
+      },
+      {
+        "mode": "Retrieved context",
+        "answer": "ERR\u20114021 means the temperature probe is disconnected. [S1]",
+        "evidence": [
+          "incident"
+        ],
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b",
+        "latency_ms": 415.2,
+        "usage": {
+          "queue_time": 0.153093541,
+          "prompt_tokens": 348,
+          "prompt_time": 0.021889051,
+          "completion_tokens": 68,
+          "completion_time": 0.070533708,
+          "total_tokens": 416,
+          "total_time": 0.092422759,
+          "completion_tokens_details": {
+            "reasoning_tokens": 44
+          }
+        },
+        "correct": true
+      }
+    ]
+  }
+]

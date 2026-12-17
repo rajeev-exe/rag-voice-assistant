@@ -233,3 +233,13 @@ Learning questions: Why must an empty environment variable be distinguished
 from an explicitly configured non-empty value? What is the safe fallback when
 an existing Gemini model string is deprecated? How can provider fallback retain
 the same grounded evidence contract?
+
+## V3 verification
+
+The active React path gained server-owned temporary workspaces, staged per-document reindexing, traceable hybrid ranking, a labelled failure analyzer, synthetic evaluation and comparison labs, optional local streaming transcription and experimental bounded table/graph routes. See docs/architecture.md for entry points and DECISIONS.md for milestone questions. No first-party modules were removed.
+
+78 Python tests passed. TypeScript checking and the Vite production build passed. Browser tests exercised real file-backed microphone recognition, shared chat, clickable citations, feedback diagnostics and the synthetic lab. Separate fixtures exercised playback submission, cancellation, restart cleanup and launcher reuse. Five current Chromium captures are under screenshots/v3.
+
+The 32-question offline benchmark has 26 questions with positive retrieval labels. Hybrid recall@5 was 1.0 and reference-phrase correctness was 31/32. The missed answer required summing two depot counts supplied in prose. Reranking improved nDCG without fixing the aggregation. The CLI returned exit code 1 for a minimum correctness threshold of 1.0. Nine small synthetic hosted comparisons recorded Groq model identity and token usage. Two plain-LLM requests returned empty answer text. The remaining plain answer missed the reference. The full-context and retrieved-context answers matched it at all three placements.
+
+All 12 Chromium event-contract checks in tests/voice_matrix.py subsequently passed. A recognition error arriving before the start callback exposed a stale “listening” update; the recognizer now checks whether capture is still active. Real local audio verification separately finalized “What does calibration require?” and returned “Calibration requires a quartz oscillator.” The final local-speech browser run measured 495.6 MiB backend peak RSS. Python's resource tracker emitted a semaphore-cleanup warning on local speech process exit; the workspace cleanup browser check passed separately.

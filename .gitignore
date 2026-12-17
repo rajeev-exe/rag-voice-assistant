@@ -16,3 +16,5 @@ data/knowledge/
 frontend/node_modules/
 frontend/dist/
 data/conversations*.sqlite*
+
+!tests/fixtures/calibration.wav

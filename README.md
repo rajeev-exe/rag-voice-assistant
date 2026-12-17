@@ -46,3 +46,17 @@ See [requirements](docs/REQUIREMENTS.md), [architecture](docs/ARCHITECTURE.md), 
 For an authorized public demonstration set `RAG_BRIDGE_READ_ONLY=1`, deploy only a synthetic or explicitly authorized index, and keep API keys in server-side Streamlit secrets. The demo has no authentication or tenant isolation; read-only mode does not make data private. Never publish confidential documents, private indexes or unrestricted credentials. The local PDFs, generated indexes, recordings, `.env` and virtual environment are ignored by Git. Check source and model licenses before redistribution or commercial reuse. Free hosting availability, limits, and deployment have not been verified.
 
 The local store uses a single-writer lock and a single atomically replaced corpus snapshot. Legacy files are read until the first update; vector data is invalidated before changes. Power-loss durability, vector model metadata and multi-user behavior need further work. Back up important data; this is not an audit-grade store.
+
+## V3 voice workspace and engineering labs
+
+Use the React startup command above. For verified offline rolling transcription, launch a fresh runtime with `RAG_LOCAL_SPEECH=true .venv/bin/python run.py all --port 8501` with cached faster-whisper tiny.en weights. Hosted audio and generation use their existing authorization flags. The local recognizer is opt-in. The read-only React demo seeds one synthetic maintenance document per browser workspace.
+
+Open **Evaluation Lab** for the offline benchmark, **Comparison Lab** for an explicitly started synthetic hosted experiment, or **Diagnose** underneath an answer. Advanced retrieval, parent context and experimental SQL/graph routes are available in Settings. Try “sum crates by depot” on a CSV with numeric `crates` and `depot` columns. A relationship example is “Who owns the company that supplies probes?” with separate source statements “Mira owns Atlas.” and “Atlas supplies probes.”
+
+```sh
+.venv/bin/python -m eval.lab --min-recall 0.9 --min-correctness 0.85
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python tests/v3_browser.py
+```
+
+See the [active architecture](docs/architecture.md), [ten-question interview map](docs/interview-map.md), [measured synthetic results](eval/synthetic/results.json) and [voice verification matrix](docs/voice-tests.md). Historical Streamlit reports describe separate entry points.

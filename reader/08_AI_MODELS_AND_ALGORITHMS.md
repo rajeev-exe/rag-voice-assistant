@@ -20,3 +20,5 @@ Read the existing detailed reference: [AI models and algorithms](../docs/AI_CONC
 | Whisper tiny.en | Decode short local microphone windows on CPU. | Check partial words, silence boundaries and errors in identifiers. |
 
 A PCA map projects centered vectors onto two directions of highest variance. A high-dimensional neighbor relationship can disappear in that projection. Use the map to inspect the corpus and the highlighted answer chunks, then verify the actual passages.
+
+RAG supplies external evidence at answer time. Fine-tuning changes learned parameters and can change behaviour. A small authorized corpus can fit directly into a long-context prompt. Retrieval can reduce transmitted context, and prompt caching depends on provider support. RAG can still produce unsupported answers. Comparison Lab uses a fixed synthetic question for the plain, full-context and retrieved-context comparison.

@@ -11,7 +11,7 @@ class SessionHistory:
             con.executescript("""
                 CREATE TABLE chats(id TEXT PRIMARY KEY,title TEXT,updated TEXT,pinned INTEGER DEFAULT 0,created TEXT);
                 CREATE TABLE messages(id TEXT PRIMARY KEY,chat TEXT REFERENCES chats(id) ON DELETE CASCADE,
-                    role TEXT,text TEXT,modality TEXT,sources TEXT,model TEXT,created TEXT,provider TEXT);
+                    role TEXT,text TEXT,modality TEXT,sources TEXT,model TEXT,created TEXT,provider TEXT, trace TEXT);
                 CREATE TABLE scopes(chat TEXT PRIMARY KEY,document TEXT);
                 CREATE TABLE votes(message TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,value INTEGER);
             """)

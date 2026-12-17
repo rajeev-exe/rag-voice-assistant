@@ -19,7 +19,7 @@ def cloud_setup(hints):
             "model": "models/gemini-transcribe-live-1",
             "generationConfig": {"responseModalities": ["TEXT"]},
             "inputAudioTranscription": {
-                "languageCodes": [],
+                "languageCodes": ["en-US", "en-IN"],
                 "customVocabulary": hints,
                 "mode": "VERBATIM",
             },

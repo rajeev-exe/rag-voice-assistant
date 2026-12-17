@@ -4,16 +4,14 @@ import base64
 import json
 import os
 import resource
-from difflib import get_close_matches
 from queue import Queue, Empty, Full
 from threading import Thread
-import re
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 from uuid import uuid4
 
 import websockets
-from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile, WebSocket
+from fastapi import Body, FastAPI, File, Form, HTTPException, UploadFile, WebSocket, Depends, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -22,32 +20,50 @@ from starlette.websockets import WebSocketDisconnect
 
 from .config import PROFILES, enabled, load_env
 from .reader import FILES, read_document
-from .runtime import Runtime
-from .generate import REFUSAL
-from .session_search import SessionSearch
-from .session_history import SessionHistory
 from .dictation import cloud_setup, parse_cloud_message
-from .excerpts import excerpts, terms
-from .routing import generate_events, _answer_terms
 from .voice import transcribe_audio, MAX_AUDIO_BYTES
-from .store import MAX_BYTES, Store
+from .store import MAX_BYTES
 
+from .workspaces import Workspaces, Workspace, workspace
+from typing import Annotated, Literal
+from time import perf_counter
+
+Owned = Annotated[Workspace, Depends(workspace)]
 load_env()
+
+
 @asynccontextmanager
 async def lifespan(app):
-    global store, history, search
-    runtime = Runtime()
-    store = Store(runtime.path / "knowledge")
-    search = SessionSearch(store)
-    history = SessionHistory(runtime.path / "conversations.sqlite").connect
+    app.state.workspaces = Workspaces()
     try:
         yield
     finally:
-        with search.lock:
-            runtime.close()
+        app.state.workspaces.close()
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.post("/api/comparison/{case_id}/{position}")
+def compare(case_id: str, position: str, w: Owned):
+    from eval.comparison import comparison
+    if position not in {"beginning","middle","end"}:
+        raise HTTPException(422,"Unknown placement")
+    if not enabled("GENERATION_FREE_VERIFIED"):
+        raise HTTPException(403,"Free generation is disabled")
+    try:
+        return comparison(case_id,position)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from None
+
+
+@app.get("/api/evaluation")
+def evaluation():
+    from eval.lab import ROOT
+    path = ROOT / "results.json"
+    if not path.exists():
+        raise HTTPException(404,"Synthetic benchmark has not been run")
+    return {name:{k:v for k,v in run.items() if k!="rows"} for name,run in json.loads(path.read_text()).items()}
 
 
 @app.get("/api/reader")
@@ -68,7 +84,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 @app.middleware("http")
 async def origin_check(request, call_next):
     runtime_id=request.headers.get("x-rag-runtime")
-    if runtime_id and runtime_id != store.root.parent.name:
+    if runtime_id and runtime_id != request.app.state.workspaces.runtime.path.name:
         return JSONResponse({"detail":"Session restarted"},status_code=409)
     if request.method not in {"GET", "HEAD"} and request.headers.get("origin") not in {
         None, str(request.base_url).rstrip("/")
@@ -80,8 +96,10 @@ async def origin_check(request, call_next):
 
 
 @app.get("/api/diagnostics")
-def diagnostics():
+def diagnostics(w: Owned):
+    search = w.search
     return {"backendPeakMiB":round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,1),
+            "cacheHits":search.cache_hits, "cacheMisses":search.cache_misses,
             "retrieval":"Hybrid" if search.index.dense else "BM25", "warning":search.warning}
 
 
@@ -95,8 +113,12 @@ def live_ready():
 
 
 @app.get("/api/health")
-def health():
-    return {"recorded":recorded_ready(),"application":"rag-bridge-session", "runtime":store.root.parent.name, "readOnly": enabled("RAG_BRIDGE_READ_ONLY"), "liveConfigured": live_ready(), "profiles": list(PROFILES)}
+def health(request: Request, response: Response):
+    token, w = request.app.state.workspaces.open(request.cookies.get("rag_session"))
+    if token != request.cookies.get("rag_session"):
+        response.set_cookie("rag_session", token, httponly=True, samesite="strict", path="/api")
+
+    return {"recorded":recorded_ready(),"application":"rag-bridge-session", "runtime":w.runtime, "readOnly": enabled("RAG_BRIDGE_READ_ONLY"), "localSpeech":enabled("RAG_LOCAL_SPEECH"), "liveConfigured": live_ready() or enabled("RAG_LOCAL_SPEECH"), "profiles": list(PROFILES)}
 
 
 def recorded_ready():
@@ -104,7 +126,7 @@ def recorded_ready():
 
 
 @app.post("/api/voice/recording")
-def transcribe_recording(file: UploadFile = File()):
+def transcribe_recording(w: Owned, file: UploadFile = File()):
     if not recorded_ready():
         raise HTTPException(403,"Recorded transcription is disabled")
     try:
@@ -116,12 +138,14 @@ def transcribe_recording(file: UploadFile = File()):
 
 
 @app.get("/api/documents")
-def documents():
+def documents(w: Owned):
+    store = w.store
     return store.documents()
 
 
 @app.delete("/api/documents/{digest}")
-def remove_document(digest: str):
+def remove_document(digest: str, w: Owned):
+    store, search = w.store, w.search
     if enabled("RAG_BRIDGE_READ_ONLY"):
         raise HTTPException(403, "Document library is read-only")
     try:
@@ -133,20 +157,23 @@ def remove_document(digest: str):
 
 
 @app.post("/api/documents")
-def upload(file: UploadFile = File(), profile: str = Form()):
+def upload(w: Owned, file: UploadFile = File(), profile: str = Form()):
+    store, search = w.store, w.search
     if enabled("RAG_BRIDGE_READ_ONLY"):
         raise HTTPException(403, "Document library is read-only")
     if profile not in PROFILES:
         raise HTTPException(422, "Unknown profile")
     size, overlap = PROFILES[profile]
     try:
-        return store.add(file.filename, file.file.read(MAX_BYTES + 1), size=size, overlap=overlap, profile=profile)
+        with search.lock:
+            return store.add(file.filename, file.file.read(MAX_BYTES + 1), size=size, overlap=overlap, profile=profile, prepare=search.prepare)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
 
 
 @app.post("/api/documents/stream")
-def upload_stream(file: UploadFile = File(), profile: str = Form()):
+def upload_stream(w: Owned, file: UploadFile = File(), profile: str = Form()):
+    store, search = w.store, w.search
     if enabled("RAG_BRIDGE_READ_ONLY"):
         raise HTTPException(403, "Document library is read-only")
     if profile not in PROFILES:
@@ -157,7 +184,10 @@ def upload_stream(file: UploadFile = File(), profile: str = Form()):
     name = file.filename
     updates = Queue(maxsize=16)
 
+    started = perf_counter()
+
     def emit(event):
+        event.update(elapsed_ms=round((perf_counter()-started)*1000,1), name=name, profile=profile)
         # Preserve recent progress without letting a disconnected viewer block ingestion.
         while True:
             try:
@@ -169,9 +199,10 @@ def upload_stream(file: UploadFile = File(), profile: str = Form()):
 
     def ingest_file():
         try:
+            emit({"stage":"validating"})
             size, overlap = PROFILES[profile]
             with search.lock:
-                doc = store.add(name, data, size=size, overlap=overlap, profile=profile, on_progress=emit)
+                doc = store.add(name, data, size=size, overlap=overlap, profile=profile, on_progress=emit, prepare=search.prepare)
                 search.refresh(emit)
                 if search.warning:
                     emit({"stage":"warning","message":search.warning})
@@ -192,39 +223,50 @@ def upload_stream(file: UploadFile = File(), profile: str = Form()):
 
 
 @app.get("/api/conversations")
-def conversations(search: str = ""):
-    with history() as con:
+def conversations(w: Owned, search: str = ""):
+    with w.history() as con:
         return [dict(row) for row in con.execute("""SELECT * FROM chats WHERE instr(lower(title),lower(?)) OR EXISTS
             (SELECT 1 FROM messages WHERE chat=chats.id AND instr(lower(text),lower(?))) ORDER BY pinned DESC,updated DESC""",
             (search[:200],search[:200]))]
 
 
 @app.get("/api/conversations/{cid}")
-def messages(cid: str):
-    with history() as con:
+def messages(cid: str, w: Owned):
+    with w.history() as con:
         rows = con.execute("SELECT m.*, v.value AS feedback FROM messages m LEFT JOIN votes v ON v.message=m.id WHERE chat=? ORDER BY m.rowid", (cid,))
-        available = {doc['id'][:16] for doc in store.documents()}
-        return [{**row, "sources": [{**s, "available": s["id"].split(":")[0] in available}
-                 for s in json.loads(row["sources"])]} for row in rows]
+        if not con.execute("SELECT 1 FROM chats WHERE id=?", (cid,)).fetchone():
+            raise HTTPException(404, "Conversation unavailable")
+        available = {doc['id'][:16] for doc in w.store.documents()}
+        result=[]
+        for row in rows:
+            trace=json.loads(row["trace"]) if row["trace"] else None
+            sources=json.loads(row["sources"])
+            for source in sources:
+                source["available"]=source["id"].split(":")[0] in available
+                if not source["available"]:
+                    source["passage"]=""
+            result.append({**row,"sources":sources,"trace":trace,
+                "contract":answer_contract(row["text"],sources,trace) if trace else None})
+        return result
 
 
 @app.put("/api/messages/{mid}/feedback")
-def feedback(mid: str, value: int = Body(ge=-1,le=1)):
-    with history() as con:
+def feedback(mid: str, w: Owned, value: int = Body(ge=-1,le=1)):
+    with w.history() as con:
         if not con.execute("SELECT 1 FROM messages WHERE id=?", (mid,)).fetchone():
             raise HTTPException(404)
         con.execute("INSERT OR REPLACE INTO votes VALUES(?,?)", (mid,value))
 
 
 @app.put("/api/conversations/{cid}/scope")
-def set_scope(cid: str, document: str = Body(max_length=64)):
-    with history() as con:
+def set_scope(cid: str, w: Owned, document: str = Body(max_length=64)):
+    with w.history() as con:
         con.execute("INSERT OR REPLACE INTO scopes VALUES(?,?)", (cid,document))
 
 
 @app.get("/api/conversations/{cid}/scope")
-def scope(cid: str):
-    with history() as con:
+def scope(cid: str, w: Owned):
+    with w.history() as con:
         row=con.execute("SELECT document FROM scopes WHERE chat=?", (cid,)).fetchone()
         return row[0] if row else ""
 
@@ -235,17 +277,78 @@ class ChatChanges(BaseModel):
 
 
 @app.patch("/api/conversations/{cid}")
-def edit_chat(cid: str, changes: ChatChanges):
-    with history() as con:
+def edit_chat(cid: str, changes: ChatChanges, w: Owned):
+    with w.history() as con:
         con.execute("UPDATE chats SET title=coalesce(?,title),pinned=coalesce(?,pinned) WHERE id=?",
                     (changes.title, changes.pinned, cid))
 
 
 @app.delete("/api/conversations/{cid}")
-def delete(cid: str):
-    with history() as con:
-        con.execute("DELETE FROM chats WHERE id=?", (cid,))
+def delete(cid: str, w: Owned):
+    with w.history() as con:
+        if not con.execute("DELETE FROM chats WHERE id=?", (cid,)).rowcount:
+            raise HTTPException(404, "Conversation unavailable")
         con.execute("DELETE FROM scopes WHERE chat=?", (cid,))
+
+
+class AnswerContract(BaseModel):
+    status: Literal["answered","partial","clarification","refused","error"]
+    answer: str = Field(min_length=1)
+    citations: list[str]
+    evidence_sufficiency: Literal["sufficient","partial","insufficient"]
+    support_validation: Literal["passed","failed","not_evaluated"]
+    provider: str
+    model: str
+    route: str
+
+
+def answer_contract(answer, sources, trace):
+    return AnswerContract.model_validate({**{k:trace[k] for k in ("status","evidence_sufficiency","support_validation","provider","model","route")},
+            "answer":answer,"citations":[s["id"] for i,s in enumerate(sources,1) if f"[S{i}]" in answer]}).model_dump()
+
+
+class Labels(BaseModel):
+    expected: str = Field(default="", max_length=2000)
+    relevant: list[str] = Field(default_factory=list, max_length=50)
+    source_problem: str = Field(default="", max_length=500)
+
+
+@app.post("/api/messages/{mid}/diagnose")
+def diagnosis(mid: str, labels: Labels, w: Owned):
+    from .failures import diagnose
+    with w.history() as con:
+        row = con.execute("SELECT trace,text FROM messages WHERE id=? AND role='assistant'",(mid,)).fetchone()
+        if not row:
+            raise HTTPException(404,"Answer unavailable")
+        trace = json.loads(row[0])
+        result = diagnose(trace,row[1],labels.expected,labels.relevant,labels.source_problem)
+        trace.update(diagnosis=result,labels=labels.model_dump())
+        con.execute("UPDATE messages SET trace=? WHERE id=?",(json.dumps(trace),mid))
+        return result
+
+
+@app.get("/api/failures/export")
+def failures_export(w: Owned):
+    # Allowlist fields. No question, answer, paths, source IDs, or timestamps.
+    with w.history() as con:
+        rows = con.execute("SELECT trace FROM messages JOIN votes ON votes.message=messages.id WHERE value=-1")
+        exported=[]
+        for row in rows:
+            t=json.loads(row[0])
+            diagnosis=t.get("diagnosis") or {"stage":"unconfirmed","verification":"thumbs-down without diagnosis"}
+            exported.append({"stage":diagnosis["stage"],"verification":diagnosis["verification"],
+                "route":t.get("route","unknown"),"status":t.get("status","unknown"),
+                "retry_count":t.get("retry_count",0),"mode":t.get("mode","unknown")})
+        return exported
+
+
+@app.get("/api/chunks")
+def chunk_map(w: Owned, document: str):
+    from dataclasses import asdict
+    with w.search.lock:
+        w.search.refresh()
+        return [{**asdict(c),"embedded":c.id in w.search.vectors} for c in w.search.index.chunks
+                if c.metadata["document_id"] == document]
 
 
 class Question(BaseModel):
@@ -254,73 +357,89 @@ class Question(BaseModel):
     previous_question: str = Field(default="", max_length=2000)
     scope: str = Field(default="", max_length=64)
     retry: str | None = Field(default=None,max_length=64)
+    top_k: int = Field(default=5, ge=1, le=12)
+    fusion_constant: int = Field(default=60, ge=1, le=1000)
+    parent: bool = False
+    rerank: bool = False
+    experimental: bool = False
+    recency: bool = False
     voice: bool = False
     save: bool = True
 
 
 @app.post("/api/chat/stream")
-def chat_stream(q: Question):
-    return StreamingResponse((json.dumps(event) + "\n" for event in chat_events(q)),
+def chat_stream(q: Question, w: Owned):
+    return StreamingResponse((json.dumps(event) + "\n" for event in chat_events(q, w)),
                              media_type="application/x-ndjson")
 
 
 @app.post("/api/chat")
-def chat(q: Question):
-    for event in chat_events(q, streaming=False):
+def chat(q: Question, w: Owned):
+    for event in chat_events(q, w, streaming=False):
         if "messages" in event:
             return event["messages"]
 
 
-def chat_events(q, streaming=True):
-    query = q.text
-    followup = re.search(r"\b(it|those|that|these|they|them|simplify|simpler|elaborate|examples?)\b", query, re.I)
-    if followup and q.previous_question:
-        query += " " + q.previous_question
-    greeting = re.fullmatch(r"(hi|hello|hey|thanks|thank you)[.! ]*", q.text.strip(), re.I)
-    summary = re.search(r"\b(summary|summari[sz]e|overview)\b", query, re.I)
-    hits,mode = ([], "none") if greeting else search.search(query,q.scope)
-    # Normalize only the retrieval copy using unambiguous near-matches in scoped passages.
-    vocabulary = set().union(*(terms(c.text) for c,_ in hits))
-    for word in terms(query) - vocabulary:
-        if len(word) >= 7 and word.isalpha():
-            matches = get_close_matches(word, vocabulary, n=2, cutoff=.89)
-            if len(matches) == 1:
-                query = re.sub(r"\b"+re.escape(word)+r"\b",matches[0],query,flags=re.I)
-    if not summary:
-        hits = [(c,score) for c,score in hits if _answer_terms(query) & _answer_terms(c.text+" "+c.source)]
-    result, trace = "", {}
-    if greeting:
-        hits = []
-        result = "How can I help you explore your documents?"
-    elif enabled("GENERATION_FREE_VERIFIED") and hits:
-        result, trace = yield from generate_events(q.text + ("\nPrevious question: " + q.previous_question if followup and q.previous_question else ""), hits, streaming=streaming)
-    if not greeting and not trace.get("actual_provider"):
-        result = "\n\n".join(f"{s} [S{i}]" for i,(c,_) in enumerate(hits,1) for s in excerpts(query,c.text))
-        # With weak overlap, an extract alone can imply support for a different subject.
-        missing = _answer_terms(query) - {"role","position","require","required","procedure","information","give","detail","simplify","simpler","example","elaborate","make","simple"} - set().union(*(_answer_terms(c.text+" "+c.source) for c,_ in hits))
-        if summary and hits:
-            result = "\n\n".join(c.text[:400]+f" [S{i}]" for i,(c,_) in enumerate(hits[:3],1))
-            missing.clear()
-        if missing and hits:
-            result = REFUSAL
-    if result == REFUSAL or not result:
-        topic = q.text.strip().rstrip("?.!")[:160]
-        result = f'I couldn’t find enough information to answer “{topic}”.'
-        if hits and terms(query) & terms(hits[0][0].source):
-            hits = hits[:1]
-            result += f" Would you like to explore the related document {hits[0][0].source} instead? [S1]"
+def chat_events(q, w, streaming=True):
+    from .intelligence import Options, intelligence
+    from .session_search import MODEL_LOCK
+    from .failures import diagnose
+    from .routing import provider_ready
+    started = perf_counter()
+
+    with w.history() as con:
+        if q.retry:
+            previous = con.execute("""SELECT text FROM messages WHERE chat=? AND role='user'
+                AND rowid < (SELECT rowid FROM messages WHERE chat=? AND id=?) ORDER BY rowid DESC LIMIT 1 OFFSET 1""",
+                (q.conversation,q.conversation,q.retry)).fetchone()
         else:
-            hits = []
-            result += " You can upload a document that covers this topic."
-    sources = [dict(id=c.id, source=c.source, page=c.page, passage=c.text, available=True,rank=i,score=score,method=mode)
-               for i,(c,score) in enumerate(hits,1)]
+            previous = con.execute("SELECT json_extract(trace,'$.rewritten') FROM messages WHERE chat=? AND role='assistant' ORDER BY rowid DESC LIMIT 1",
+                                   (q.conversation,)).fetchone()
+    previous = (previous[0] or "")[-1500:] if previous else ""
+    options = Options(k=q.top_k, constant=q.fusion_constant, parent=q.parent, rerank=q.rerank, experimental=q.experimental, recency=q.recency)
+    hosted = enabled("GENERATION_FREE_VERIFIED") and provider_ready()
+    cacheable = not hosted and not q.retry
+    search = w.search
+    with search.lock:
+        search.refresh()
+        index, version = search.index, search.version
+        corpus = [c for c in index.chunks if not q.scope or c.metadata.get("document_id")==q.scope
+                  or c.id.startswith(q.scope[:16]+":")]
+        mode = "hybrid" if index.dense else "bm25"
+        key = (w.runtime,w.owner,q.conversation,q.scope,version,"local-extractive-v3",mode,options,q.text,previous)
+        cached = search.answers.get(key) if cacheable else None
+        if cached:
+            search.cache_hits += 1
+        else:
+            search.cache_misses += 1
+    def retrieve(query, diagnostics, opts):
+        with MODEL_LOCK:
+            hits = index.search(query,mode,opts.k * (2 if opts.rerank else 1),
+                                [q.scope] if q.scope else None,diagnostics,opts.constant)
+            return hits, mode
+    if cached:
+        result,sources,details = cached
+        details = {**details,"cache":"hit","timings":{}, "llm_context":[]}
+    else:
+        result, sources, details = yield from intelligence(q.text,previous,corpus,retrieve,options,hosted,streaming)
+        details["k"] = options.k
+        if cacheable:
+            with search.lock:
+                if version == search.version:
+                    search.answers[key] = result,sources,details
+                    if len(search.answers)>64:
+                        search.answers.popitem(last=False)
+    details["timings"]={**details["timings"],"request_ms":round((perf_counter()-started)*1000,3)}
+    details["diagnosis"] = diagnose(details,result)
     modality = "voice" if q.voice else "text"
     items = [dict(id=uuid4().hex, role=role, text=text, sources=refs, modality=modality, model=model,
-                  created=datetime.now(timezone.utc).isoformat(), provider=trace.get("actual_provider") if role=="assistant" else None)
+                  created=datetime.now(timezone.utc).isoformat(), provider=details["provider"] if role=="assistant" else None)
              for role, text, refs, model in [("user", q.text, [], None),
-             ("assistant", result, sources, trace.get("actual_model") or "Local evidence")]]
+             ("assistant", result, sources, details["model"])]]
+    items[1]["trace"] = details
+    items[1]["contract"] = answer_contract(result,sources,details)
     if q.save:
-        with history() as con:
+        with w.history() as con:
             con.execute("""INSERT INTO chats(id,title,updated,created) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET updated=excluded.updated""",
                         (q.conversation, q.text[:60], *[datetime.now(timezone.utc).isoformat()]*2))
             if q.retry:
@@ -336,17 +455,22 @@ def chat_events(q, streaming=True):
                 con.executemany("INSERT INTO messages(id,chat,role,text,modality,sources,model,created,provider) VALUES(?,?,?,?,?,?,?,?,?)", [
                     (m["id"], q.conversation, m["role"], m["text"], modality, json.dumps(m["sources"]), m["model"],m["created"],m["provider"])
                     for m in items])
+            con.execute("UPDATE messages SET trace=? WHERE id=?", (json.dumps(details),items[1]["id"]))
     yield {"messages": items}
 
 
 @app.websocket("/api/voice/live")
 async def voice(ws: WebSocket):
-    if ws.headers.get("origin") != f"http://{ws.headers.get('host')}" or not live_ready():
+    if ws.cookies.get("rag_session") not in ws.app.state.workspaces.entries or ws.headers.get("origin") != f"http://{ws.headers.get('host')}" or not (live_ready() or enabled("RAG_LOCAL_SPEECH")):
         await ws.close(code=1008)
         return
     await ws.accept()
     url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent"
     try:
+        if enabled("RAG_LOCAL_SPEECH"):
+            from .local_speech import relay
+            await relay(ws)
+            return
         async with asyncio.timeout(300), websockets.connect(url, additional_headers={
             "x-goog-api-key": os.environ["GEMINI_API_KEY"]}, max_queue=4, open_timeout=8) as google:
             await google.send(json.dumps(cloud_setup([])))

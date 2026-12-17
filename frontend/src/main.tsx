@@ -1,3 +1,4 @@
+import { Evaluation, Failure, ChunkMap, Comparison } from "./Labs";
 import { Sidebar, type Chat, type Doc } from "./Sidebar";
 import { lazy, Suspense } from "react";
 import { Answer, type Source, type Message } from "./Answer";
@@ -15,10 +16,13 @@ type VoicePhase =
   | "generating"
   | "speaking"
   | "interrupted"
+  | "verifying"
+  | "muted"
   | "error"
   | "cancelled";
 type Progress = {
   stage: string;
+  name?:string; profile?:string; elapsed_ms?:number; total_pages?:number;
   sample?: string;
   page?: number;
   chunks?: number;
@@ -32,6 +36,13 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json();
 }
 function App() {
+  const [examined,examine]=useState<Message|null>(null);
+  const [spokenLatency,setSpokenLatency]=useState<number|null>(null);
+  const [sttMs,setSttMs]=useState<number|null>(null);
+  const [wave,setWave]=useState<number[]>([]);
+  const speechEnd=useRef<number|null>(null);
+  const [experimental,setExperimental]=useState(false), [parent,setParent]=useState(false);
+  const [k,setK]=useState(5), [fusion,setFusion]=useState(60),[rerank,setRerank]=useState(false),[recency,setRecency]=useState(false);
   const request = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<VoicePhase>("idle");
   const [preview, previewText] = useState("");
@@ -42,6 +53,7 @@ function App() {
     [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]),
     [readOnly, setReadOnly] = useState(true),
     [panel, setPanel] = useState(""),
+    [keyboardOpen, setKeyboardOpen] = useState(false),
     [source, setSource] = useState<Source | null>(null),
     [scope, setScope] = useState(""),
     [list, setConversations] = useState<Chat[]>([]),
@@ -77,6 +89,9 @@ function App() {
   }, [panel]);
   const runtime = useRef("");
   const [recorded, setRecorded] = useState(false);
+  const [confirmTranscript,setConfirmTranscript]=useState(false);
+  const [pendingVoice,setPendingVoice]=useState(false);
+  const [localSpeech,setLocalSpeech]=useState(false);
   const cloud = configured && !browserMode;
   const currentStart = useRef(start);
   currentStart.current = start;
@@ -93,7 +108,9 @@ function App() {
     return () => synth.removeEventListener?.("voiceschanged", update);
   }, []);
   function speak(text: string) {
-    const u = new SpeechSynthesisUtterance(text.replace(/\[S\d+\]/g, ""));
+    const plain = text.replace(/\[S\d+\]/g,"").replace(/[*#`|]/g,"").trim();
+    const sentences = plain.match(/[^.!?]+[.!?]+(?:\s|$)/g);
+    const u = new SpeechSynthesisUtterance(plain.length>700 && sentences?.length ? sentences.slice(0,2).join("")+" You can ask me to explain further." : plain);
     u.rate = rate;
     u.voice = voices.find((v) => v.voiceURI === voiceName) || null;
     return u;
@@ -105,6 +122,7 @@ function App() {
   useEffect(() => {
     refresh().catch((e) => setStatus(e.message));
     api<{
+      localSpeech:boolean;
       liveConfigured: boolean;
       readOnly: boolean;
       runtime: string;
@@ -114,6 +132,7 @@ function App() {
         runtime.current = v.runtime;
         setRecorded(v.recorded);
         setConfigured(v.liveConfigured);
+        setLocalSpeech(v.localSpeech);
         setReadOnly(v.readOnly);
       })
       .catch((e) => setStatus(e.message));
@@ -195,6 +214,7 @@ function App() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function interrupt() {
+    setPendingVoice(false);
     setPhase("cancelled");
     request.current?.abort();
     previewText("");
@@ -229,7 +249,7 @@ function App() {
         },
         body: JSON.stringify({
           text,
-          conversation: cid,
+          conversation: cid, experimental, parent, top_k:k, fusion_constant:fusion,rerank,recency,
           retry,
           voice,
           save: true,
@@ -258,6 +278,7 @@ function App() {
           const event = JSON.parse(buffer.slice(0, split));
           buffer = buffer.slice(split + 1);
           if (token !== turn.current) return;
+          if (voice && event.stage === "verifying") setPhase("verifying");
           if (event.reset) previewText("");
           if (event.delta) {
             if (voice) setPhase("generating");
@@ -280,6 +301,9 @@ function App() {
       setStatus("");
       if (voice && cycle.current && !muted && window.speechSynthesis) {
         const speech = speak(rows[1].text);
+        speech.onstart = () => {
+          if(token===turn.current && speechEnd.current!==null) setSpokenLatency(performance.now()-speechEnd.current);
+        };
         speech.onend = () => {
           if (cycle.current && token === turn.current)
             currentStart.current(true, true);
@@ -316,11 +340,13 @@ function App() {
       !authorized &&
       !confirm(
         cloud
-          ? "Stream microphone audio to Google for live transcription?"
+          ? localSpeech ? "Activate local microphone transcription?" : "Stream microphone audio to Google for live transcription?"
           : "Allow live browser transcription? Your browser vendor may receive your speech.",
       )
     )
       return;
+    speechEnd.current=null;
+    setWave([]);
     cycle.current = voice;
     const prefix = voice ? "" : draft;
     setListening(true);
@@ -330,16 +356,18 @@ function App() {
       session.current = capture(cloud, {
         activity: (level) => {
           setLevel(level);
+          setWave(prev=>[...prev.slice(-31),level]);
           if (voice && level > 0.012) {
             clearTimeout(pause.current);
             pause.current = setTimeout(() => session.current?.end(), 1800);
           }
         },
+        speechEnd: () => {speechEnd.current=performance.now()},
         ready: () => {
           setPhase("listening");
           setStatus(
             cloud
-              ? "Listening · live cloud transcription"
+              ? localSpeech ? "Listening · local transcription" : "Listening · live cloud transcription"
               : "Listening · live browser transcription",
           );
         },
@@ -351,12 +379,19 @@ function App() {
             pause.current = setTimeout(() => session.current?.end(), 1800);
         },
         done: (value) => {
+          if(speechEnd.current!==null)setSttMs(performance.now()-speechEnd.current);
           clearTimeout(pause.current);
           session.current = null;
           setLevel(0);
           setListening(false);
           setStatus("");
-          if (voice && value.trim()) void ask(value, true);
+          if (voice && value.trim()) {
+            const question = value.replace(/(?:^|\s+)start (?:your )?(?:rag )?operation[.!?]*$/i,"").trim();
+            if(question && confirmTranscript){
+              setDraft(question);setPendingVoice(true);setPhase("idle");setStatus("Review your transcript before sending.");
+            } else if (question) void ask(question, true);
+            else if(cycle.current) currentStart.current(true,true);
+          }
           else {
             cycle.current = false;
             setPhase("idle");
@@ -426,7 +461,7 @@ function App() {
           const event: Progress = JSON.parse(buffer.slice(0, split));
           buffer = buffer.slice(split + 1);
           if (event.stage === "error") throw Error(event.message);
-          setPulse((prior) => [...prior.slice(-5), event]);
+          setPulse((prior) => [...prior.slice(-49), event]);
           if (event.document) {
             ready = true;
             setStatus(
@@ -475,7 +510,7 @@ function App() {
     if (!confirm("Remove " + d.name + " from this session?")) return;
     await api("documents/" + d.id, { method: "DELETE" });
     await refresh();
-    setMessages(await api<Message[]>("conversations/" + cid));
+    if(selected)setMessages(await api<Message[]>("conversations/" + cid));
   }
   function closePanel() {
     if (panel === "Voice") interrupt();
@@ -488,44 +523,20 @@ function App() {
         <button title="Toggle sidebar" onClick={() => collapse(!collapsed)}>
           ☰
         </button>
-        <strong>RAG Bridge</strong>
+        <strong>RAG Bridge <span>— Voice Intelligence</span></strong>
         <span className="ready">
-          ● {docs.length ? "Knowledge ready" : "No documents"}
+          ● {docs.length ? `${docs.length} document${docs.length === 1 ? "" : "s"} ready` : "Knowledge base empty"}
         </span>
-        <label className="intensity">
-          Intensity <b>{profile}</b>
-          <input
-            type="range"
-            aria-label="Processing intensity"
-            aria-valuetext={profile}
-            min="0"
-            max="3"
-            value={levels.indexOf(profile)}
-            title={profile + " · " + tips[levels.indexOf(profile)]}
-            onChange={(e) => setProfile(levels[+e.target.value])}
-          />
-          <span>
-            {levels.map((l, i) => (
-              <button key={l} title={tips[i]} onClick={() => setProfile(l)}>
-                {l}
-              </button>
-            ))}
-          </span>
-        </label>
-        <button
-          className="voiceBtn"
-          onClick={() => setPanel("Voice")}
-          aria-label="Voice conversation"
-        >
-          ≋ Voice
-        </button>
+        {docs.length > 0 && <span className="activeDocument">{docs[0].name}</span>}
+        <button aria-label="Settings" onClick={() => setPanel("Settings")}>⚙</button>
+
       </header>
       <input
         ref={file}
         hidden
         aria-label="Upload document"
         type="file"
-        accept=".pdf,.txt,.md"
+        accept=".pdf,.txt,.md,.csv,.docx,.pptx,.png,.jpeg,.jpg"
         onChange={(e) => {
           void upload(e.target.files?.[0]);
           e.target.value = "";
@@ -551,14 +562,19 @@ function App() {
       <main inert={!!panel}>
         <div className="thread">
           {!messages.length && !preview ? (
-            <div className="welcome">
-              <div className="bridge">⌁</div>
-              <h1>
-                What would you like
-                <br />
-                to understand?
-              </h1>
-              <p>Ask anything about your files.</p>
+            <div className="welcome voiceLanding">
+              <button
+                className="voiceOrbButton"
+                aria-label="Start voice conversation"
+                onClick={() => { setPanel("Voice"); start(true); }}
+              >
+                <span className="voiceOrbCore" aria-hidden="true"><i /></span>
+              </button>
+              <h1>Speak with your knowledge</h1>
+              <p>{docs.length ? "Listening for a question about your documents" : "Add a document, then start speaking"}</p>
+              <button className="landingMic" onClick={() => { setPanel("Voice"); start(true); }}>
+                <span aria-hidden="true">◉</span> Start speaking
+              </button>
             </div>
           ) : (
             messages.map((m, i) =>
@@ -571,6 +587,7 @@ function App() {
                   key={m.id}
                   m={m}
                   disabled={busy || listening || cycle.current}
+                  diagnose={()=>{examine(m);setPanel("Failure Analyzer")}}
                   retry={() => ask(messages[i - 1].text, false, m.id)}
                   show={(s) => {
                     setSource(s);
@@ -594,14 +611,14 @@ function App() {
               <summary>Document processing · {pulse.at(-1)?.stage}</summary>
               {pulse.map((v, i) => (
                 <small key={i}>
-                  {v.stage}{" "}
+                  {v.name} · {v.profile} · {v.stage} · {v.elapsed_ms} ms {v.page && " · page "+v.page+"/"+v.total_pages}{" "}
                   {v.chunks !== undefined && " · " + v.chunks + " segments"}{" "}
                   {v.sample}
                 </small>
               ))}
             </details>
           )}
-          <div className="composer">
+          {keyboardOpen && <div className="composer">
             <button
               aria-label="Attach document"
               disabled={readOnly || busy}
@@ -609,6 +626,13 @@ function App() {
             >
               ＋
             </button>
+        <button
+          className="voiceBtn"
+          onClick={() => setPanel("Voice")}
+          aria-label="Voice conversation"
+        >
+          ◉
+        </button>
             <textarea
               aria-label="Question"
               placeholder="Ask your documents…"
@@ -628,6 +652,11 @@ function App() {
                 }
               }}
             />
+            <button
+              className="keyboardClose"
+              aria-label="Close keyboard"
+              onClick={() => setKeyboardOpen(false)}
+            >×</button>
             <button
               disabled={busy || (!cloud && !BrowserRecognizer)}
               aria-label={listening ? "Finish utterance" : "Dictate"}
@@ -657,7 +686,12 @@ function App() {
             >
               {busy ? "■" : "↑"}
             </button>
-          </div>
+          </div>}
+          {!keyboardOpen && <div className="compactDock">
+            <button aria-label="Add document" disabled={readOnly || busy} onClick={() => file.current?.click()}>＋</button>
+            <button aria-label="Start voice conversation" className="compactMic" onClick={() => {setPanel("Voice");start(true)}}>◉</button>
+            <button aria-label="Open keyboard" onClick={() => setKeyboardOpen(true)}>⌨</button>
+          </div>}
           <small className="privacy">
             Documents and conversations are retained only during the current
             application session.
@@ -685,19 +719,16 @@ function App() {
                   Physical page {source.page}
                   {!source.available && " · Source removed"}
                 </small>
-                <blockquote>{source.passage}</blockquote>
+                <p>Version {source.version} · {source.method} · Rank {source.rank}</p>
+                {source.section && <h4>{source.section}</h4>}
+                <blockquote>{source.passage}</blockquote><small>Parent {source.parent}</small>
               </>
             )}
             {panel === "Voice" && (
               <>
-                <div
-                  className="wave"
-                  style={{
-                    transform:
-                      "scaleY(" + String(1 + Math.min(level * 6, 1)) + ")",
-                  }}
-                >
-                  ▂▄▆▃▇▅▂
+                <div className="wave">
+                  <div className={"orb "+phase} aria-hidden="true" />
+                  <div className="wavebars" aria-label="Recent microphone amplitude">{wave.map((v,i)=><i key={i} style={{height:2+Math.min(1,v*6)*32}}/>)}</div>
                 </div>
                 <h3>{phase}</h3>
                 {recorded && (
@@ -734,33 +765,47 @@ function App() {
                 )}
                 <small>
                   {cloud
-                    ? "Live cloud transcription"
+                    ? localSpeech ? "Local rolling transcription" : "Live cloud transcription"
                     : "Live browser transcription"}
                 </small>
-                <p>{draft || messages.at(-1)?.text}</p>
-                {listening ? (
+                <p aria-live="polite">{draft}</p><p>{messages.at(-1)?.text}</p>
+                {messages.at(-1)?.sources.map((s,i)=><button key={s.id} onClick={()=>{interrupt();setSource(s);setPanel("Evidence")}}>S{i+1}</button>)}
+                {sttMs!==null && <small>Speech-end estimate to final transcript · {sttMs.toFixed(0)} ms</small>}
+                {spokenLatency!==null && <small>Speech end to playback start · {spokenLatency.toFixed(0)} ms (proxy)</small>}
+                <p role="alert">{status}</p>
+                {pendingVoice ? <><textarea aria-label="Review transcript" value={draft} onChange={e=>setDraft(e.target.value)}/>
+                  <button disabled={!draft.trim()} onClick={()=>{setPendingVoice(false);void ask(draft,true)}}>Confirm and send</button></> : listening ? (
                   <button onClick={() => session.current?.end()}>
                     Finish utterance
                   </button>
                 ) : (
                   <button
                     disabled={
-                      busy || cycle.current || (!cloud && !BrowserRecognizer)
+                      muted || busy || cycle.current || (!cloud && !BrowserRecognizer)
                     }
                     onClick={() => start(true)}
                   >
-                    Start voice conversation
+                    {phase==="error" ? "Reconnect microphone" : "Start voice conversation"}
                   </button>
                 )}
                 <button
                   onClick={() => {
+                    const cycleWasActive=cycle.current && phase==="speaking";
                     interrupt();
                     setPhase("interrupted");
+                    if(cycleWasActive) currentStart.current(true,true);
                   }}
                 >
                   Interrupt
                 </button>
                 <button onClick={closePanel}>End conversation</button>
+                <label><input type="checkbox" disabled={listening || busy} checked={confirmTranscript} onChange={e=>setConfirmTranscript(e.target.checked)}/> Review transcript before sending</label>
+                {messages.at(-1)?.trace?.status==="answered" && window.speechSynthesis && /\d|@/.test(messages.at(-1)!.text.replace(/\[S\d+\]/g,"")) &&
+                  <button onClick={()=>{
+                    interrupt();
+                    const values=messages.at(-1)!.text.replace(/\[S\d+\]/g,"").match(/[\w.+-]+@[\w.-]+\.\w+|\b[\w.-]*\d[\w.-]*\b/g)||[];
+                    window.speechSynthesis.speak(speak(values.map(v=>v.split("").join(" ")).join(". ")+". Please confirm against the source."));
+                  }}>Read back numbers and identifiers</button>}
                 <label>
                   <input
                     type="checkbox"
@@ -768,6 +813,7 @@ function App() {
                     onChange={(e) => {
                       interrupt();
                       mute(e.target.checked);
+                      setPhase(e.target.checked?"muted":"idle");
                     }}
                   />
                   Mute
@@ -791,6 +837,9 @@ function App() {
                   )}
               </>
             )}
+            {panel === "Failure Analyzer" && examined && <Failure message={examined}/>}
+            {panel === "Comparison Lab" && <Comparison/>}
+            {panel === "Evaluation Lab" && <Evaluation/>}
             {panel === "Reader" && (
               <Suspense fallback="Opening reader…">
                 <Reader />
@@ -807,6 +856,7 @@ function App() {
                       <summary>
                         {m.provider} {m.model}
                       </summary>
+                      <pre>{JSON.stringify(m.trace,null,2)}</pre>
                       {m.sources.map((s, i) => (
                         <p key={s.id}>
                           {i + 1}. {s.source} · page {s.page} · {s.method} rank
@@ -819,8 +869,10 @@ function App() {
                   ))}
                 <h3>Voice connection</h3>
                 <p>
-                  {phase} · {cloud ? "Gemini" : "Browser"}
+                  {phase} · {cloud ? localSpeech ? "Local" : "Gemini" : "Browser"}
                 </p>
+                <a download="failure-counts.json" href="/api/failures/export">Export anonymous failure records</a>
+                <h3>Document map</h3>{docs.map(d=><details key={d.id}><summary>{d.name}</summary><ChunkMap document={d.document_id} selected={messages.at(-1)?.trace?.context||[]}/></details>)}
                 <h3>Ingestion</h3>
                 {pulse.map((v, i) => (
                   <small key={i}>
@@ -832,6 +884,22 @@ function App() {
             )}
             {panel === "Settings" && (
               <>
+                <label className="intensity">
+                  Processing profile <b>{profile}</b>
+                  <input type="range" aria-label="Processing intensity" aria-valuetext={profile}
+                    min="0" max="3" value={levels.indexOf(profile)}
+                    title={profile + " · " + tips[levels.indexOf(profile)]}
+                    onChange={(e) => setProfile(levels[+e.target.value])} />
+                  <span>{levels.map((l, i) => <button key={l} title={tips[i]}
+                    onClick={() => setProfile(l)}>{l}</button>)}</span>
+                </label>
+                <details><summary>Advanced retrieval</summary>
+                  <label>Top k<input type="number" min={1} max={12} value={k} onChange={e=>setK(Math.max(1,Math.min(12,Number(e.target.value))))}/></label>
+                  <label>RRF constant<input type="number" min={1} max={1000} value={fusion} onChange={e=>setFusion(Math.max(1,Math.min(1000,Number(e.target.value))))}/></label>
+                  <label><input type="checkbox" checked={rerank} onChange={e=>setRerank(e.target.checked)}/>Use cached CPU reranker</label>
+                  <label><input type="checkbox" checked={recency} onChange={e=>setRecency(e.target.checked)}/>Prefer recorded effective dates</label></details>
+                <label><input type="checkbox" checked={experimental} onChange={e=>setExperimental(e.target.checked)}/> Experimental table and relationship routes</label>
+                <label><input type="checkbox" checked={parent} onChange={e=>setParent(e.target.checked)}/> Include parent context</label>
                 <label>
                   Search documents
                   <select
@@ -848,11 +916,11 @@ function App() {
                   >
                     <option value="">All session documents</option>
                     {docs.map((d) => (
-                      <option key={d.id} value={d.id}>
+                      <option key={d.id} value={d.document_id}>
                         {d.name}
                       </option>
                     ))}
-                    {scope && !docs.some((d) => d.id === scope) && (
+                    {scope && !docs.some((d) => d.document_id === scope) && (
                       <option value={scope}>Removed document</option>
                     )}
                   </select>
@@ -933,4 +1001,5 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root=createRoot(document.getElementById("root")!);
+api("health").then(()=>root.render(<App/>)).catch(()=>root.render(<p>Could not open the local workspace. Refresh to reconnect.</p>));

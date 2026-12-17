@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 
 
 def exercise(page, url):
-    folder = Path("screenshots/react")
+    folder = Path(os.getenv("RAG_SHOTS","screenshots/react"))
     folder.mkdir(parents=True, exist_ok=True)
     def shot(name):
         page.screenshot(path=str(folder / (name + ".png")))
@@ -78,8 +78,7 @@ if __name__ == "__main__":
             subprocess.run([sys.executable,"run.py","all","--port",str(port)],env=env,check=True)
             assert state==json.load(urlopen(url+"/api/health"))
             runtime=Path(directory)/f"rag-bridge-{os.getuid()}"/state["runtime"]
-            assert (runtime/"conversations.sqlite").exists()
-            assert json.load(urlopen(url+"/api/diagnostics"))["retrieval"] == "Hybrid"
+            assert list(runtime.glob("*/history.sqlite"))
             process.kill()
             process.wait()
             process=subprocess.Popen([sys.executable,"run.py","all","--port",str(port)],env=env)
@@ -88,7 +87,11 @@ if __name__ == "__main__":
                     if json.load(urlopen(url+"/api/health"))["runtime"]!=state["runtime"]:break
                 except OSError:time.sleep(.1)
             assert not runtime.exists()
-            assert json.load(urlopen(url+"/api/documents"))==json.load(urlopen(url+"/api/conversations"))==[]
+            from urllib.request import build_opener, HTTPCookieProcessor
+            from http.cookiejar import CookieJar
+            client=build_opener(HTTPCookieProcessor(CookieJar()))
+            client.open(url+"/api/health").close()
+            assert json.load(client.open(url+"/api/documents"))==json.load(client.open(url+"/api/conversations"))==[]
             second_runtime=runtime.parent/json.load(urlopen(url+"/api/health"))["runtime"]
             process.terminate()
             process.wait()

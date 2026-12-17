@@ -102,3 +102,57 @@ Uploads, vectors and SQLite history belong to the current backend runtime. Refre
 Continued verification: Chromium exercised two-file synthesis, conversation rename
 and delete, and the launcher reused the same runtime ID. The active runtime was
 then restarted to leave documents and conversations empty.
+
+## V3 active handoff
+
+Start the current React app from the repository root with `.venv/bin/python run.py all --port 8501`. A healthy instance is reused. Set `RAG_LOCAL_SPEECH=true` before starting a fresh process to select the verified tiny.en rolling recognizer. Application restarts discard private session data. Preserve existing running workspaces when testing; the browser scripts launch separate loopback runtimes.
+
+The active implementation and measured results are in [the ten-question map](docs/interview-map.md), [the evaluation results](eval/synthetic/results.json), [the three-way comparison](eval/synthetic/placement.json), and [the device matrix](docs/voice-tests.md). Evidence-only and hosted generation share the same ownership partition and turn trace. The optional RAGAS adapter builds synthetic EvaluationDataset inputs when RAGAS is installed. This integration has not been run with a judge.
+
+**Exact next acceptance task:** On the target Fedora laptop, open the voice overlay, activate the physical microphone, ask the calibration question, hear the validated answer and interrupt it. Repeat with a spoken ID, noise and a long mid-sentence pause. Record the final transcript, playback-start event and actual device outcome in docs/voice-tests.md. Current Chromium evidence covers real recognition from a file-backed microphone and separate playback callbacks from a synthetic sink.
+
+Remaining engineering work includes stronger claim entailment, accurate reference resolution over enumerated alternatives, broader table/relationship grammars and robust caption/PDF layout extraction. OCR branches need testing with installed Tesseract. The current comparison uses a small synthetic corpus and the profile ablation uses short documents. Larger held-out corpora and varied audio recordings are needed for generalization claims. Automatic acoustic barge-in, semantic answer caching, production identity, managed vector backends and large-scale capacity tests remain open. Hosted transcription was not exercised in the V3 device run.
+
+The V1–V12 mocked browser event suite passed, including low-confidence review, manual interruption, numeric/ID read-back, shortened speech, recognition-error recovery and two submitted questions. Investigate the optional Whisper process's shutdown semaphore warning before long-duration device soak testing.
+
+## V4 voice-first accuracy recovery · 2026-12-17
+
+### Current verification addendum
+
+The active V4 React bundle was rebuilt with the Node binary already installed under the Codex runtime. Chromium screenshots of the new landing page, knowledge-ready state, synthetic profile answer, and listening drawer are in `screenshots/v4/`. The drawer screenshot uses a fake Chromium microphone; it does not show an interim transcript. The real local-Whisper interim test from V3 remains the last verified acoustic path.
+
+An existing local `data/knowledge/snapshot.json` contained seven chunks from `Resume_FEB.pdf`; no private content was sent to a provider. A local lexical replay reproduced false refusals. `Who is this document about?` had no BM25 candidate because its words did not appear in the resume. Other questions retrieved relevant chunks but local verbatim extracts failed the sentence-level paraphrase validator. Pronoun follow-ups ranked the name-heavy opening ahead of topical project sections. The updated engine uses the sole document's opening for a document-subject question, treats directly extracted local passages as cited evidence, searches the topic independently for pronoun follow-ups, and requires the queried name to appear in evidence. A replay with the same resume chunks returned answered status for 8 of 11 prompts, one partial summary, one correct clarification, and one unsupported-question refusal. These are statuses; answer correctness was not independently graded. The actual uploaded PDF bytes were not available in this runtime; the snapshot is a prior extraction.
+
+The actual NASA PDF was re-extracted in memory to 897 chunks. With the available BM25 mode, the 15 requested prompts yielded 11 answered statuses, one partial summary, and three refusals (including Bitcoin). The two supported refusals were the simple-English logical-decomposition paraphrase and the comparison follow-up; generic-language and follow-up rewriting were subsequently adjusted but the full NASA extraction was not repeated. These results do not establish answer correctness or reference-page recall. The local BGE cache is missing (`/tmp/fastembed_cache/bge-small-en-v1.5`), so dense and hybrid retrieval cannot be verified in the current runtime. The earlier page-level NASA benchmark in `eval/resume_nasa.json` is exploratory and predates these changes.
+
+English settings now exist on browser recognition, local Whisper, Groq recorded transcription and Gemini setup, but the original Hindi-character incident was not captured with provider metadata. Its exact origin remains unverified. The browser blocks Devanagari transcripts before submitting them to RAG. Physical microphone and audible speakers remain unverified.
+
+Current test evidence: 82 Python tests passed before the final small follow-up-word edit; 13 focused V3 tests passed after the retrieval changes; TypeScript check and Vite build passed. Keep the isolated screenshot runtime stopped after use. Exact startup: `.venv/bin/python run.py all --port 8501`.
+
+Learning questions: How should a sole-document subject query retrieve an identity without exposing contact details? Which source-bound checks should supplement local verbatim extraction? How can missing local model weights be restored without changing the application's session-only privacy contract?
+
+Verified:
+- Resume_FEB.pdf extracted 3,914 characters across 2 pages with 4 chunks and no replacement characters. Its profile text contains the name, education, skills and professional experience.
+- The resume false-refusal cause was evidence sufficiency, not PDF extraction: `enough()` required rigid exact overlap and did not recognize profile, skills, education or project sections.
+- Name/profile queries and programming-language questions now pass the real isolated Resume_FEB.pdf check. `how is rajeev` is a clarification, and pronoun follow-ups resolve when prior person context is supplied.
+- Browser recognition is configured for `en-US`; Gemini Live setup now declares `en-US` and `en-IN`; Groq recorded transcription explicitly requests English and temperature zero; local Whisper already transcribes in English.
+- The React landing changes are present, with a central orb and hidden-by-default text composer. VS Code reports no TypeScript or CSS diagnostics.
+- Full Python suite: 80 tests passed. Python compileall passed.
+
+Measured but incomplete:
+- Actual NASA isolated retrieval with 897 chunks: BM25 Recall@1/3/5 0.250/0.250/0.417, dense 0.250/0.583/0.583, hybrid 0.250/0.333/0.500 across 12 labelled cases. Printed and physical NASA page labels require independent review before treating these numbers as an answer-quality benchmark.
+- Logical decomposition and the process-categories examples were retrieved in top-k. Some technical topics and Phase E need corrected source-page labels or deeper candidate review.
+- Today's Bitcoin question is intentionally outside the handbook; retrieval can return weak nearby pages, and answer generation must refuse without fabricated current data.
+
+Not verified:
+- No frontend bundle was rebuilt because Node/npm is absent from the available shell. Existing `frontend/dist` was not replaced.
+- No Chromium screenshot was captured for the redesigned interface.
+- Physical microphone, acoustic barge-in and audible speakers remain unverified.
+- No live hosted provider request or answer-judgment benchmark was completed in this environment.
+
+Learning questions:
+1. When should profile-section synonyms contribute to evidence sufficiency without weakening unsupported-answer safeguards?
+2. How can printed handbook page labels be mapped unambiguously to physical PDF pages for held-out evaluation?
+3. Which English transcription result is authoritative when browser, local Whisper and hosted Gemini disagree?
+
+Exact startup: `.venv/bin/python run.py all --port 8501`

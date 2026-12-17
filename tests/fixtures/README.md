@@ -1,0 +1,1 @@
+The calibration WAV contains synthetic speech generated locally for RAG Bridge with eSpeak NG, voice en-us at rate 145, followed by silence. The scripted phrase is “What does calibration require?” No human recording or model weights are included. The test passes this file to Chrome’s file-backed microphone.

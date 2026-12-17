@@ -55,3 +55,17 @@ Retained fixed page windows after the sentence-boundary BM25 trial tied the base
 ## React live transcription milestone
 
 Added a same-origin loopback React/FastAPI entry point after inspecting the Streamlit checkout. Reused its document snapshot and provider router. The dedicated relay omits document-derived vocabulary to avoid transmitting library names or passages during recognition. Account verification stays separate from browser protocol testing. Three walkthrough questions are in reader/06_PIPELINE_03_VOICE_INTELLIGENCE.md.
+
+## V3 milestones
+
+**P0.** Partition the existing stores by local browser capability. Keep the retrieval and answer traces in the same temporary workspace. Learning questions: Which lookup first enforces ownership? What label distinguishes missing retrieval from context loss? Why can perfect recall coexist with a wrong answer?
+
+**P1.** Share the chat engine for every transcript and use browser speech playback. Optional local transcribing uses one cached tiny.en model. Learning questions: When can interim text change? Which event approximates first audible output? How does cancellation discard stale UI events?
+
+**P2–P3.** Stage vectors before publishing a version. Keep table and graph grammars opt-in. Learning questions: Which failures leave the old version searchable? Why must contradictory sources retain both citations? How does a two-edge join preserve provenance?
+
+**P4.** Capture synthetic screenshots in Chromium and retain per-case measurements. Learning questions: Which voice checks used a real recognizer? Why can a single repeated audio fixture underestimate P95? Which observations require a physical speaker?
+
+No new required runtime package. Optional cached weights used in verification include BGE-small, Xenova MiniLM reranker and faster-whisper tiny.en. Commercial redistribution still requires checking each weight conversion, upstream model card, inference package and fixture generator license. Weights and the eSpeak fixture-generation library are excluded from the repository.
+
+The published BGE-small ONNX conversion and tiny.en conversion both list MIT. The MiniLM conversion card identifies its upstream model; review the weight files and notices before redistribution. [BGE conversion](https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q) · [tiny.en conversion](https://huggingface.co/Systran/faster-whisper-tiny.en) · [MiniLM conversion](https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2)
