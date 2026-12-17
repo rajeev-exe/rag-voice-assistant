@@ -36,3 +36,10 @@ input:not([type=range]):not([type=checkbox]),select{min-height:44px}
 @media(prefers-contrast:more){:root{--border:var(--text-muted);--border-strong:var(--text)}}
 @media(forced-colors:active){button{border:1px solid ButtonText}}
 @media print{header,aside,.dock,.backdrop,.orbCard,.transformLane{display:none!important}.shell,main,.thread{display:block!important;height:auto!important;overflow:visible!important}}
+
+.particle-orb {
+  width: min(280px, 70vw);
+  aspect-ratio: 1;
+  display: block;
+  margin: 8px auto;
+}

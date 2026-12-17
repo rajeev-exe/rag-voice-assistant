@@ -6,6 +6,7 @@ const Reader = lazy(() => import("../Reader"));
 import { useEffect, useRef, useState } from "react";
 
 import { BrowserRecognizer, capture, type Capture } from "../speech";
+import ParticleOrb from "../orb/ParticleOrb";
 import "../styles/tokens.css";
 import "../style.css";
 import "./layout.css";
@@ -87,27 +88,11 @@ export default function Stage() {
     [busy, setBusy] = useState(false),
     [listening, setListening] = useState(false),
     [pulse, setPulse] = useState<Progress[]>([]);
-  const levelRef = useRef(0), orbRef = useRef<HTMLDivElement|null>(null), lastWave = useRef(0);
+  const levelRef = useRef(0), lastWave = useRef(0);
   useEffect(() => { dispatch({ type: "mode", mode: modeFor(phase, busy, pulse.at(-1)?.stage, !!panel) }); }, [phase, busy, pulse, panel]);
   useEffect(() => { document.title = `RAG Bridge${mode === "listening" ? " · Listening" : mode === "ingesting" ? " · Ingesting" : ""}`; }, [mode]);
   const uploadBuffer = useRef<Progress[]>([]);
   const uploadFlush = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (panel !== "Voice" || phase !== "listening") return;
-    let frame = 0;
-    const animate = () => {
-      if (document.hidden) { frame = 0; return; }
-      if (orbRef.current) orbRef.current.style.transform = `scale(${1 + Math.min(levelRef.current * 1.4, .16)})`;
-      frame = requestAnimationFrame(animate);
-    };
-    const onVisible = () => {
-      if (!document.hidden && !frame && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-        frame = requestAnimationFrame(animate);
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    onVisible();
-    return () => { document.removeEventListener("visibilitychange", onVisible); cancelAnimationFrame(frame); if (orbRef.current) orbRef.current.style.transform = ""; };
-  }, [panel, phase]);
   const [diagnostics, setDiagnostics] = useState("");
   useEffect(() => {
     if (panel === "Developer")
@@ -791,7 +776,7 @@ export default function Stage() {
             {panel === "Voice" && (
               <>
                 <div className="wave">
-                  <div ref={orbRef} className={"orb "+phase} aria-hidden="true" />
+                  <ParticleOrb state={phase} amplitudeRef={levelRef} />
                   <div className="wavebars" aria-label="Recent microphone amplitude">{wave.map((v,i)=><i key={i} style={{height:2+Math.min(1,v*6)*32}}/>)}</div>
                 </div>
                 <h3>{phase}</h3>
