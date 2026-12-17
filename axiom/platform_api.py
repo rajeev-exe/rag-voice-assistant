@@ -1,10 +1,11 @@
 """Single-user, loopback React application."""
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import resource
-from queue import Queue, Empty, Full
+from queue import Queue, Empty
 from threading import Thread
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
@@ -178,6 +179,16 @@ def upload(w: Owned, file: UploadFile = File(), profile: str = Form()):
         raise HTTPException(422, str(exc)) from None
 
 
+@app.get("/api/documents/{document_id}/events")
+def document_events(document_id: str, w: Owned):
+    event_dir = w.store.root / "pipeline-events"
+    matches = sorted(event_dir.glob(f"{document_id[:16]}*.jsonl")) if event_dir.exists() else []
+    if not matches:
+        raise HTTPException(404, "Pipeline event log not found")
+    events = [json.loads(line) for line in matches[-1].read_text(encoding="utf-8").splitlines() if line.strip()]
+    return {"document_id": document_id, "events": events}
+
+
 @app.post("/api/documents/stream")
 def upload_stream(w: Owned, file: UploadFile = File(), profile: str = Form()):
     store, search = w.store, w.search
@@ -189,23 +200,26 @@ def upload_stream(w: Owned, file: UploadFile = File(), profile: str = Form()):
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Document exceeds 25 MiB")
     name = file.filename
-    updates = Queue(maxsize=16)
+    updates = Queue()
 
     started = perf_counter()
+    document_id = hashlib.sha256(data).hexdigest()[:16]
+    event_dir = w.store.root / "pipeline-events"
+    event_dir.mkdir(parents=True, exist_ok=True)
+    event_log = event_dir / f"{document_id}.jsonl"
 
     def emit(event):
+        event = dict(event)
+        event.update(timestamp=datetime.now(timezone.utc).isoformat(), document_id=document_id)
         event.update(elapsed_ms=round((perf_counter()-started)*1000,1), name=name, profile=profile)
-        # Preserve recent progress without letting a disconnected viewer block ingestion.
-        while True:
-            try:
-                updates.put_nowait(event)
-                return
-            except Full:
-                with suppress(Empty):
-                    updates.get_nowait()
+        with event_log.open("a", encoding="utf-8") as log:
+            log.write(json.dumps(event, ensure_ascii=False) + "\n")
+        updates.put(event)
 
     def ingest_file():
         try:
+            event_log.unlink(missing_ok=True)
+            emit({"stage":"uploaded"})
             emit({"stage":"validating"})
             size, overlap = PROFILES[profile]
             with search.lock:
@@ -213,6 +227,8 @@ def upload_stream(w: Owned, file: UploadFile = File(), profile: str = Form()):
                 search.refresh(emit)
                 if search.warning:
                     emit({"stage":"warning","message":search.warning})
+            emit({"stage":"indexing_bm25"})
+            emit({"stage":"indexing_dense"})
             emit({"stage":"ready","document":doc})
         except ValueError as exc:
             emit({"stage":"error","message":str(exc)})

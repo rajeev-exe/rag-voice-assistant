@@ -26,18 +26,54 @@ def normalize_question(question, corpus):
         close = get_close_matches(word, vocabulary, n=2, cutoff=.78)
         return close[0] if len(close) == 1 else match[0]
     text = re.sub(r"\b[A-Za-z]+\b", correct_word, text)
+    names = set()
+    for source in sorted({c.source for c in corpus}):
+        opening = next(((c.section + " " + c.text[:160]) for c in corpus if c.source == source), "")
+        for match in re.finditer(r"\b([A-Z][a-z]{2,}\s+[A-Z][a-z]{2,})\b", opening):
+            names.add(match[1])
+
+    profile_request = re.fullmatch(r"(.+?)(?:'s)?\s+(?:professional\s+)?profile[.!?]*", text, re.I)
+    if profile_request:
+        target = profile_request[1].strip().replace("'s","").strip()
+        if target and names:
+            target_parts = target.casefold().split()
+            ranked = []
+            for name in names:
+                name_parts = name.casefold().split()
+                scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
+                               SequenceMatcher(None, q, p).ratio()) for p in name_parts) for q in target_parts]
+                score = min(scores) if scores else 0
+                if score >= .70:
+                    ranked.append((score, name))
+            if ranked:
+                ranked.sort(reverse=True)
+                return f"Who is {ranked[0][1]}?", ""
+        if re.fullmatch(r"[A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*){1,3}", target):
+            return f"Who is {target.title()}?", ""
+
+    if not re.search(r"\s", text) and text.casefold() in {n.casefold() for n in names}:
+        return f"Who is {text}?", ""
+    if re.fullmatch(r"[A-Za-z][A-Za-z'-]*(?:\s+[A-Za-z][A-Za-z'-]*){1,3}[.!?]*", text):
+        target = text.rstrip(".!?").strip()
+        target_parts = target.casefold().split()
+        ranked = []
+        for name in names:
+            name_parts = name.casefold().split()
+            scores = [max((1.0 if q == p else .9 if p.startswith(q) and len(q) >= 3 else
+                           SequenceMatcher(None, q, p).ratio()) for p in name_parts) for q in target_parts]
+            score = min(scores) if scores else 0
+            if score >= .70:
+                ranked.append((score, name))
+        if ranked:
+            ranked.sort(reverse=True)
+            return f"Who is {ranked[0][1]}?", ""
+
     about = re.fullmatch(r"(?:tell (?:me )?about|about)\s+(.+?)[.!?]*", text, re.I)
     if not about:
         return text, ""
     target = about[1].strip()
     if re.search(r"\b(?:document|file|resume|handbook)\b", target, re.I):
         return "Summarize the document.", ""
-    names = set()
-    for source in sorted({c.source for c in corpus}):
-        opening = next(((c.section + " " + c.text[:160]) for c in corpus if c.source == source), "")
-        match = re.search(r"\b([A-Z][a-z]{2,}\s+[A-Z][a-z]{2,})\b", opening)
-        if match:
-            names.add(match[1])
     if not names:
         return text, ""
     query_parts = target.casefold().split()

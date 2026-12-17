@@ -270,8 +270,70 @@ pre {
 .dock details {
   font-size: 12px;
   color: #aaa;
-  max-height: 110px;
+  max-height: 280px;
   overflow: auto;
+}
+.chunkMonitor {
+  width: 100%;
+  border: 1px solid #3d3d3d;
+  border-radius: 14px;
+  background: #242424;
+  padding: 8px;
+  box-sizing: border-box;
+}
+.pipelineStages {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 6px 0 8px;
+}
+.pipelineStages span {
+  flex: 0 0 auto;
+  border: 1px solid #484848;
+  border-radius: 999px;
+  padding: 3px 7px;
+  color: #777;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+.pipelineStages span.seen {
+  border-color: #89a6ff;
+  color: #dce5ff;
+}
+.chunkStream {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(180px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.chunkEvent {
+  min-width: 180px;
+  border-left: 3px solid #89a6ff;
+  border-radius: 8px;
+  background: #303030;
+  padding: 8px;
+  animation: chunk-in 180ms ease-out both;
+}
+.chunkEvent b,
+.chunkEvent small,
+.chunkEvent em {
+  display: block;
+}
+.chunkEvent small { color: #bcbcbc; margin-top: 3px; }
+.chunkEvent em { color: #b8c7ff; font-size: 10px; margin-top: 3px; }
+.chunkEvent p {
+  margin: 6px 0 0;
+  color: #e5e5e5;
+  font-size: 11px;
+  line-height: 1.35;
+}
+@keyframes chunk-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chunkEvent { animation: none; }
 }
 .dock small,
 .drawer small {

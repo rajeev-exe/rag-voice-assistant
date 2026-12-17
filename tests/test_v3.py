@@ -145,6 +145,26 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(normalize_question("Tell about Mir.",corpus)[0],"Who is Mira Shah?")
         self.assertEqual(normalize_question("Tell about Myra Shah.",corpus)[0],"Who is Mira Shah?")
         self.assertEqual(normalize_question("tell about the dpcument you have",corpus)[0],"Summarize the document.")
+        resume=[Chunk("resume","resume.txt",1,"Rajeev Gandhi is a Computer Science undergraduate. He has Python skills.")]
+        self.assertEqual(normalize_question("Rajiv Gandhi",resume)[0],"Who is Rajeev Gandhi?")
+        self.assertEqual(normalize_question("Rajeev Gandhi's profile",resume)[0],"Who is Rajeev Gandhi?")
+
+    def test_ingest_emits_real_chunk_created_events(self):
+        from axiom.core import ingest
+        page = "Rajeev Gandhi is a Computer Science undergraduate. He has Python skills."
+        events=[]
+        with tempfile.TemporaryDirectory() as root:
+            path=os.path.join(root,"resume.txt")
+            open(path,"w",encoding="utf-8").write(page)
+            ingest(path,size=12,overlap=2,on_progress=events.append)
+        chunk_events=[event for event in events if event["stage"]=="chunk_created"]
+        self.assertTrue(chunk_events)
+        ids=[event["chunk"]["chunk_id"] for event in chunk_events]
+        self.assertEqual(len(ids),len(set(ids)))
+        for event in chunk_events:
+            chunk=event["chunk"]
+            self.assertTrue(chunk["text"])
+            self.assertEqual(chunk["token_count"],len(chunk["text"].split()))
 
     def test_structured_pdf_spans_keep_sentences_and_offsets(self):
         from axiom.core import ingest

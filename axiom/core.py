@@ -87,6 +87,9 @@ def ingest(path, size=180, overlap=35, on_progress=None):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
     total, blocks_by_page = pages(path)
     chunks = []
+    overlap_text = ""
+    if on_progress:
+        on_progress({'stage':'cleaning'})
     for page, blocks in enumerate(blocks_by_page, 1):
         if on_progress:
             on_progress({'stage':'extraction', 'page':page, 'total_pages':total, 'chunks':len(chunks)})
@@ -103,6 +106,8 @@ def ingest(path, size=180, overlap=35, on_progress=None):
             if kind == "heading":
                 section = text
                 section_number += 1
+                if on_progress:
+                    on_progress({'stage':'detecting_sections','page':page,'section_id':f"{digest}:{page}:section{section_number}",'section_title':text})
                 continue
             if not text.strip():
                 continue
@@ -111,13 +116,33 @@ def ingest(path, size=180, overlap=35, on_progress=None):
             parent = (f"{digest}:{page}:section{section_number}" if path.suffix.lower() == ".pdf"
                       else f"{digest}:{page}:block{block_no}")
             spans = [(0, len(text))] if kind == "row" else structured_spans(text, size, overlap)
+            if on_progress:
+                on_progress({'stage':f"chunking:{parent}",'page':page,'section_id':parent,'section_title':section})
             for start, end in spans:
                 part = text[start:end]
                 if not part.strip():
                     continue
-                chunk_meta = {**metadata, "chunk_index": index, "parent_section_id": parent}
-                chunk_meta.update(char_start=base_offset+start, char_end=base_offset+end)
-                chunks.append(Chunk(f"{digest}:{page}:{index}", path.name, page, part, section, parent, chunk_meta))
+                char_start = base_offset + start
+                char_end = base_offset + end
+                shared = 0
+                limit = min(len(overlap_text), len(part))
+                for length in range(limit, 0, -1):
+                    if overlap_text[-length:] == part[:length]:
+                        shared = length
+                        break
+                chunk_type = "table" if kind == "row" else "bullet-list" if re.search(r"(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+", part) else "sentence-split" if len(spans) > 1 else "paragraph"
+                chunk_meta = {**metadata, "chunk_index": index, "parent_section_id": parent,
+                              "chunk_type": chunk_type}
+                chunk_meta.update(char_start=char_start, char_end=char_end)
+                chunk = Chunk(f"{digest}:{page}:{index}", path.name, page, part, section, parent, chunk_meta)
+                chunks.append(chunk)
+                if on_progress:
+                    on_progress({'stage':'chunk_created','page':page,'section_title':section,
+                                 'chunk':{'chunk_id':chunk.id,'parent_section_id':parent,'page':page,
+                                          'section_title':section,'char_start':char_start,'char_end':char_end,
+                                          'token_count':len(part.split()),'text':part,'overlap_with_previous':shared,
+                                          'chunk_type':chunk_type}})
+                overlap_text = part
                 index += 1
             if on_progress and text.count("\ufffd") > len(text) * .01:
                 on_progress({"stage":"warning","page":page,"message":"Text contains replacement characters"})

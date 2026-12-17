@@ -28,6 +28,11 @@ type Progress = {
   chunks?: number;
   document?: Doc;
   message?: string;
+  chunk?: {
+    chunk_id:string; parent_section_id:string; page:number; section_title:string;
+    char_start:number; char_end:number; token_count:number; text:string;
+    overlap_with_previous:number; chunk_type:string;
+  };
 };
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
@@ -70,6 +75,8 @@ function App() {
     [listening, setListening] = useState(false),
     [pulse, setPulse] = useState<Progress[]>([]);
   const levelRef = useRef(0), orbRef = useRef<HTMLDivElement|null>(null), lastWave = useRef(0);
+  const uploadBuffer = useRef<Progress[]>([]);
+  const uploadFlush = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (panel !== "Voice" || phase !== "listening") return;
     let frame = 0;
@@ -104,12 +111,11 @@ function App() {
         .catch(() => setDiagnostics("Diagnostics unavailable"));
   }, [panel]);
   const runtime = useRef("");
-  const [recorded, setRecorded] = useState(false);
   const [confirmTranscript,setConfirmTranscript]=useState(false);
   const [pendingVoice,setPendingVoice]=useState(false);
   const [localSpeech,setLocalSpeech]=useState(false);
   const cloud = configured && !browserMode;
-  const currentStart = useRef(start);
+  const currentStart = useRef<(voice: boolean, authorized?: boolean) => void>(start);
   currentStart.current = start;
   const session = useRef<Capture | null>(null),
     pause = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
@@ -142,11 +148,9 @@ function App() {
       liveConfigured: boolean;
       readOnly: boolean;
       runtime: string;
-      recorded: boolean;
     }>("health")
       .then((v) => {
         runtime.current = v.runtime;
-        setRecorded(v.recorded);
         setConfigured(v.liveConfigured);
         setLocalSpeech(v.localSpeech);
         setReadOnly(v.readOnly);
@@ -480,7 +484,14 @@ function App() {
           const event: Progress = JSON.parse(buffer.slice(0, split));
           buffer = buffer.slice(split + 1);
           if (event.stage === "error") throw Error(event.message);
-          setPulse((prior) => [...prior.slice(-49), event]);
+          uploadBuffer.current.push(event);
+          if (!uploadFlush.current) {
+            uploadFlush.current = window.setTimeout(() => {
+              const events = uploadBuffer.current.splice(0);
+              setPulse((prior) => [...prior, ...events].slice(-50));
+              uploadFlush.current = undefined;
+            }, 50);
+          }
           if (event.document) {
             ready = true;
             setStatus(
@@ -626,15 +637,25 @@ function App() {
         <div className="dock">
           <div role="status">{status}</div>
           {pulse.length > 0 && (
-            <details>
+            <details className="chunkMonitor" open>
               <summary>Document processing · {pulse.at(-1)?.stage}</summary>
-              {pulse.map((v, i) => (
-                <small key={i}>
-                  {v.name} · {v.profile} · {v.stage} · {v.elapsed_ms} ms {v.page && " · page "+v.page+"/"+v.total_pages}{" "}
-                  {v.chunks !== undefined && " · " + v.chunks + " segments"}{" "}
-                  {v.sample}
-                </small>
-              ))}
+              <div className="pipelineStages">
+                {["uploaded","extraction","cleaning","detecting_sections","chunk_created","embedding","indexing_bm25","indexing_dense","ready"].map((stage) => (
+                  <span key={stage} className={pulse.some((v) => v.stage === stage || v.stage.startsWith(stage)) ? "seen" : ""}>
+                    {stage.replaceAll("_"," ")}
+                  </span>
+                ))}
+              </div>
+              <div className="chunkStream" aria-label="Real document chunk stream">
+                {pulse.filter((v) => v.chunk).slice(-24).map((v) => (
+                  <article key={v.chunk!.chunk_id} className="chunkEvent">
+                    <b>{v.chunk!.section_title || "Untitled section"}</b>
+                    <small>Page {v.chunk!.page} · {v.chunk!.token_count} tokens · {v.chunk!.chunk_type}</small>
+                    {v.chunk!.overlap_with_previous > 0 && <em>{v.chunk!.overlap_with_previous} chars overlap</em>}
+                    <p>{v.chunk!.text.slice(0,220)}{v.chunk!.text.length > 220 ? "…" : ""}</p>
+                  </article>
+                ))}
+              </div>
             </details>
           )}
           {keyboardOpen && <div className="composer">
@@ -750,38 +771,6 @@ function App() {
                   <div className="wavebars" aria-label="Recent microphone amplitude">{wave.map((v,i)=><i key={i} style={{height:2+Math.min(1,v*6)*32}}/>)}</div>
                 </div>
                 <h3>{phase}</h3>
-                {recorded && (
-                  <label>
-                    Recorded audio fallback · Groq
-                    <input
-                      type="file"
-                      accept="audio/*"
-                      disabled={busy || listening || cycle.current}
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (
-                          !f ||
-                          !confirm(
-                            "Send this completed recording to Groq for transcription?",
-                          )
-                        )
-                          return;
-                        const data = new FormData();
-                        data.set("file", f);
-                        try {
-                          const r = await api<{ text: string }>(
-                            "voice/recording",
-                            { method: "POST", body: data },
-                          );
-                          setDraft(r.text);
-                          setPanel("");
-                        } catch (err) {
-                          setStatus(String(err));
-                        }
-                      }}
-                    />
-                  </label>
-                )}
                 <small>
                   {cloud
                     ? localSpeech ? "Local rolling transcription" : "Live cloud transcription"
