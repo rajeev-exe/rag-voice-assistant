@@ -172,3 +172,16 @@ Learning questions:
 3. Which English transcription result is authoritative when browser, local Whisper and hosted Gemini disagree?
 
 Exact startup: `.venv/bin/python run.py all --port 8501`
+
+## V8 active checkpoint
+Work branch `v8-stage-ui`, based on clean `v7-ui-cleanup`.
+| Frontend file | Responsibility |
+|---|---|
+| main.tsx | Existing application orchestration, upload/chat streams, voice lifecycle, drawers |
+| Sidebar.tsx | Sessions, document list and tool buttons |
+| Answer.tsx | Safe Markdown, citations, answer actions and feedback |
+| speech.ts | Existing browser/STT capture and audio analyser |
+| Labs.tsx | Evaluation, comparison, failures and chunk inspection |
+| Reader.tsx / ReaderCode.tsx | Lazy project learning reader and formatted code |
+| style.css | Existing interface styles |
+See docs/V8_STATUS.md for V8 decisions and measured results. Historical results above are not V8 measurements.
