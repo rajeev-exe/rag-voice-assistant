@@ -12,3 +12,5 @@ Phase A: 85 Python tests passed, 8 subtests, one Starlette deprecation warning (
 
 Phase B implemented: root Stage, named CSS grid, token themes, safe immediate shell, reducer, upload rAF batching, retained in-place drawers and skip link. Partial: existing orchestrator still exceeds 300 lines; event bus is not yet the sole source; no new socket was added because upload/chat use NDJSON. Illegal transitions preserve state; Observatory logging pending. FLIP and complete slice subscriptions pending.
 Learning questions: Why must hot streams avoid whole-Stage updates? What are the accessibility costs of modal drawers? When should a transport migration be avoided?
+
+Phase C partial: Canvas 2D Fibonacci particle orb is integrated in the Voice overlay, reacts to the existing amplitude ref, and has reduced-motion/static handling plus geometry unit coverage. Full WebGL/adaptive density, analyser/VAD, playback, every OR state, and measured 60 fps remain unfinished.

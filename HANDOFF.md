@@ -185,3 +185,14 @@ Work branch `v8-stage-ui`, based on clean `v7-ui-cleanup`.
 | Reader.tsx / ReaderCode.tsx | Lazy project learning reader and formatted code |
 | style.css | Existing interface styles |
 See docs/V8_STATUS.md for V8 decisions and measured results. Historical results above are not V8 measurements.
+
+## V8 Phase B/C continuation checkpoint
+
+- Phase B and C are committed on `v8-stage-ui` (`4218ad3`, `5a51d12`).
+- Next exact tasks:
+  1. D1: define and emit schema-versioned ingest/query events and the documented document event-log endpoints.
+  2. D2/D3: add event-order/offset/batch tests and re-profile resume/NASA stages.
+  3. E1-E5: implement transform lane, text canvas, replay/scrubber, chunk interactions and NASA virtualization.
+  4. F1-G2: split transcript/answer/composer features and lazy observatory/settings/palette overlays.
+  5. H-J: performance/accessibility/cleanup/full browser verification and final report.
+- C is partial: a Canvas 2D Fibonacci sphere is wired to the voice drawer and amplitude ref, with reduced-motion fallback and unit geometry coverage. WebGL, full state motion, audio analyser/VAD, fallbacks and measured 60 fps are not complete.
