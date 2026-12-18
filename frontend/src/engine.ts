@@ -1,6 +1,8 @@
 // @ts-nocheck — imperative stage engine ported from the approved prototype.
 // All data comes through the RagApi events; nothing here talks to a backend directly.
 import type { RagApi, IngestEvent } from './api/events';
+import { markdown } from './markdown';
+import { liveContext, transcribeRecording } from './api/live';
 
 export function mountStage(root: HTMLElement, api: RagApi): () => void {
   const $ = (s: string) => root.querySelector(s) as HTMLElement;
@@ -20,6 +22,14 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
 
   const labels = { idle: 'Idle', listening: 'Listening', ingesting: 'Ingesting', searching: 'Searching documents', speaking: 'Speaking' };
   let state = 'idle';
+  let busy = false, requestEpoch = 0, lastAnswer = '', speaking = false;
+  const panel = $('#answer-panel'); let followBottom = true;
+  on(panel, 'scroll', () => { followBottom = panel.scrollHeight - panel.scrollTop - panel.clientHeight < 48; });
+  const scrollAnswer = () => { if (followBottom) panel.scrollTo({ top: panel.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  const composer = $('#composer');
+  const showComposer = () => { root.classList.add('composer-open'); composer.hidden = false; $('#text-mode').setAttribute('aria-expanded','true'); ($('#kb') as HTMLTextAreaElement).focus(); };
+  $('#text-mode').onclick = showComposer;
+  const notice = (text: string) => { $('#notice').textContent = text; later(() => { $('#notice').textContent = ''; }, 5000); };
   const setState = (s: string) => { state = s; $('#state').textContent = labels[s]; };
   $('#proto').textContent = api.mode === 'mock' ? 'MOCK MODE · SIMULATED BACKEND' : '';
 
@@ -28,7 +38,17 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
   const CH: Record<number, string> = {}, META: Record<number, any> = {};
   let doc = false, retr: number[] = [], ripple = 0, lastFile: File | null = null;
   let micOn = false, buffer = '', last = 0, SIL = 5, snd = true, mt: any = null, rec: any = null;
-  const kb = $('#kb') as HTMLInputElement;
+  const kb = $('#kb') as HTMLTextAreaElement;
+  let audioStream: MediaStream | null = null, audioContext: AudioContext | null = null, analyser: AnalyserNode | null = null, audioData: Uint8Array | null = null, micLevel = 0;
+  let recorder: MediaRecorder | null = null;
+  async function meter() {
+    const epoch = requestEpoch;
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (epoch !== requestEpoch) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; return; }
+    audioContext = new AudioContext(); analyser = audioContext.createAnalyser(); analyser.fftSize = 512;
+    audioContext.createMediaStreamSource(audioStream).connect(analyser); audioData = new Uint8Array(analyser.fftSize);
+  }
+  function releaseAudio() { audioStream?.getTracks().forEach(t => t.stop()); audioStream = null; analyser = null; audioData = null; micLevel = 0; void audioContext?.close(); audioContext = null; }
   const cache = new Map<string, string>();
   const put = (id: string, v: string) => { if (cache.get(id) !== v) { cache.set(id, v); $(id).textContent = v; } };
   const bar = (id: string, p: number) => $(id).style.setProperty('--p', String(clamp(p)));
@@ -38,7 +58,7 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
     const d = document.createElement('div');
     d.dataset.n = String(ev.index);
     d.innerHTML = '<span>c-' + String(ev.index + 1).padStart(3, '0') + ' · p' + ev.page + '</span><span>↔ ' + (ev.overlap || 0) + '</span>';
-    d.onclick = () => inspect(ev.index);
+    d.onclick = () => inspect(ev.index); d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-label', `Inspect chunk ${ev.index + 1}`); d.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspect(ev.index); } };
     const s = $('#stream'); s.prepend(d); while (s.children.length > 7) s.lastChild!.remove();
   }
   function inspect(i: number) {
@@ -53,6 +73,7 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
     switch (ev.type) {
       case 'ingest_start':
         Object.assign(S, { pages: 0, pagesT: ev.pages || 0, chunks: 0, tot: ev.total || 0, emb: 0, idx: 0, ms: 0, tok: 0, tokSum: 0, ov: 0, done: false, t0: performance.now() });
+        for (const key of Object.keys(CH)) delete CH[key]; for (const key of Object.keys(META)) delete META[key];
         doc = true; retr = []; ripple = 0; setState('ingesting');
         $('#empty').style.opacity = '0'; $('#tele').classList.add('on'); $('#card').classList.remove('on');
         $('#file').textContent = ev.name; $('#stream').innerHTML = ''; break;
@@ -62,7 +83,7 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
         if (ev.overlap) S.ov++; if (ev.text) CH[ev.index] = ev.text; addRow(ev); break;
       case 'embedding_batch': S.emb = Math.min(ev.done, Math.max(S.tot, S.chunks)); if (ev.total) S.tot = ev.total; break;
       case 'index_progress': S.idx = ev.total ? ev.done / ev.total : 0; break;
-      case 'ingest_ready': S.done = true; S.ms = ev.ms || S.ms; S.idx = 1; S.emb = S.chunks; ripple = performance.now(); if (!micOn) setState('idle'); break;
+      case 'ingest_ready': S.done = true; S.ms = ev.ms || S.ms; S.idx = 1; ripple = performance.now(); if (!micOn) setState('idle'); break;
       case 'ingest_error': S.done = true; $('#file').textContent = 'Error: ' + ev.message; setState('idle'); break;
     }
   }
@@ -75,25 +96,27 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
     bar('#bX', S.pagesT ? S.pages / S.pagesT : S.chunks ? 1 : 0); bar('#bC', S.chunks / tot); bar('#bE', S.emb / tot); bar('#bI', S.idx);
   }
   async function startIngest(f: File) {
-    lastFile = f; api.stop();
+    lastFile = f; interrupt();
     await api.ingest(f, handle);
   }
 
   /* ---------- frame loop ---------- */
   function frame(now: number) {
     if (!alive) return;
-    const time = now / 1000;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const time = reduced ? 0 : now / 1000;
+    if (analyser && audioData) { analyser.getByteTimeDomainData(audioData); micLevel = Math.sqrt(audioData.reduce((s, x) => s + ((x - 128) / 128) ** 2, 0) / audioData.length); if (micOn && micLevel > .035) last = now; }
     let tgt = 0, spd = .12;
-    if (state === 'listening') { tgt = (now - last < 500) ? .35 + .25 * Math.sin(time * 9) : .06; spd = .2; }
-    else if (state === 'speaking') { tgt = .3 + .2 * Math.abs(Math.sin(time * 5.3) * Math.sin(time * 1.7)); spd = .18; }
+    if (state === 'listening') { tgt = Math.min(.8, micLevel * 5); spd = .2; }
+    else if (state === 'speaking') { tgt = .08; spd = .18; }
     else if (state === 'searching') { tgt = .12; spd = .45; }
     else if (state === 'ingesting') { tgt = .14; spd = .3; }
     else tgt = .03 * Math.sin(time * 1.2) + .04;
     amp += (tgt - amp) * .12;
     scale += ((state === 'searching' ? .94 : 1) - scale) * .1;
-    ang += spd * .016;
+    if (!reduced) ang += spd * .016;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-    const mob = W < 760, R = Math.min(W, H) * (mob ? .24 : .27) * scale, ox = W / 2, oy = H * (mob ? .34 : .4);
+    const mob = W < 760, R = Math.min(W, H) * (mob ? .24 : .27) * scale * (root.classList.contains('has-answer') ? .45 : 1), ox = W / 2, oy = H * (root.classList.contains('has-answer') ? .17 : (mob ? .34 : .4));
     const ca = Math.cos(ang), sa = Math.sin(ang);
     cx.fillStyle = '#fff';
     for (let i = 0; i < N; i++) {
@@ -123,7 +146,7 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
 
   /* ---------- text, mic, silence timer ---------- */
   function render() {
-    const sp = $('#speak'); sp.innerHTML = '';
+    const sp = $('#speak'); sp.innerHTML = ''; if (!buffer) return;
     const t = document.createElement('span'); t.textContent = buffer; sp.append(t);
     const c = document.createElement('span'); c.className = 'c'; sp.append(c);
   }
@@ -136,58 +159,87 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
     } else tm.classList.remove('on');
   }
   on(window, 'keydown', (e: KeyboardEvent) => {
-    if ((e.target as HTMLElement).id === 'fi') return;
-    if (e.key === 'Escape') { window.speechSynthesis?.cancel(); api.stop(); $('#card').classList.remove('on'); if (state === 'speaking' || state === 'searching') setState('idle'); return; }
-    if (e.key === ' ' && !buffer) { e.preventDefault(); toggleMic(); return; }
-    if (e.key === 'Enter') { e.preventDefault(); send(); return; }
-    if (document.activeElement !== kb && e.key.length === 1 && !e.ctrlKey && !e.metaKey) kb.focus();
+    const element = e.target as HTMLElement;
+    if (e.key === 'Escape') { interrupt(); $('#card').classList.remove('on'); return; }
+    if (element.closest('button,select,a,[role="dialog"]') || (element.id !== 'kb' && /INPUT|TEXTAREA/.test(element.tagName))) return;
+    if (e.key === 'Enter' && element === kb && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); return; }
+    if (element !== kb && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) showComposer();
   });
   on(kb, 'input', () => { buffer = kb.value; last = performance.now(); if (micOn) stopMic(); $('#empty').style.opacity = '0'; render(); });
-  on(document.body, 'click', (e: Event) => { if (!(e.target as HTMLElement).closest('button')) kb.focus(); });
+  on(composer, 'submit', (e: Event) => { e.preventDefault(); send(); });
+  on(root, 'pointermove', (e: PointerEvent) => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { $('#glow').style.left = `${48 + e.clientX / innerWidth * 4}%`; $('#glow').style.top = `${30 + e.clientY / innerHeight * 5}%`; } });
 
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const PHRASE = 'Tell about this document'.split(' ');
   function demo() { let i = 0; clearInterval(mt); mt = setInterval(() => { if (i < PHRASE.length) { buffer += (buffer ? ' ' : '') + PHRASE[i++]; kb.value = buffer; last = performance.now(); render(); } else clearInterval(mt); }, 320); }
   function toggleMic() { micOn ? stopMic() : startMic(); }
   function startMic() {
-    window.speechSynthesis?.cancel();
-    micOn = true; buffer = ''; kb.value = ''; last = performance.now(); $('#mic').classList.add('on'); setState('listening');
-    $('#empty').style.opacity = '0'; $('#q').textContent = ''; $('#ans').innerHTML = ''; render();
+    interrupt();
+    micOn = true; liveContext.voice = true; buffer = ''; kb.value = ''; last = performance.now(); $('#mic').classList.add('on'); setState('listening');
+    $('#empty').style.opacity = '0'; render();
+    void meter().catch(() => { notice('Audio meter unavailable; browser recognition may still work.'); });
     if (SR) {
       try {
         rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = true; rec.continuous = true;
-        rec.onresult = (e: any) => { let s = ''; for (const r of e.results) s += r[0].transcript; buffer = s.trim(); kb.value = buffer; last = performance.now(); render(); };
-        rec.onerror = (e: any) => { if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].includes(e.error)) { rec = null; if (micOn) { if (api.mode === 'mock') demo(); else { $('#q').textContent = 'Microphone unavailable. You can type instead.'; stopMic(); } } } };
+        $('#voice-hint').textContent = 'Live browser recognition · English';
+        rec.onresult = (e: any) => {
+          if (!micOn || speaking || busy) return;
+          let final = '', interim = '';
+          for (const result of e.results) { if (result.isFinal) final += result[0].transcript + ' '; else interim += result[0].transcript + ' '; }
+          buffer = (final + interim).trim(); kb.value = buffer; last = performance.now(); render();
+          $('#voice-hint').textContent = interim ? 'Interim transcript · listening…' : 'Final transcript · pause to send';
+        };
+        rec.onerror = () => { stopMic(); $('#record').hidden = false; $('#voice-hint').textContent = 'Live recognition failed. Type or use recorded audio fallback.'; };
+        rec.onend = () => { if (micOn && !busy && !speaking) { if (buffer) send(); else { stopMic(); $('#record').hidden = false; } } };
         rec.start(); return;
       } catch { rec = null; }
     }
-    if (api.mode === 'mock') demo(); else { $('#q').textContent = 'Speech recognition is not supported in this browser. You can type instead.'; stopMic(); }
+    stopMic(); $('#record').hidden = false; $('#voice-hint').textContent = 'Live recognition unavailable. Type or record audio (batch transcription).';
   }
   function stopMic() {
-    micOn = false; clearInterval(mt); if (rec) { try { rec.stop(); } catch { /* ignore */ } rec = null; }
-    $('#mic').classList.remove('on'); if (state === 'listening') setState(doc && !S.done ? 'ingesting' : 'idle');
+    micOn = false; clearInterval(mt); const active = rec; rec = null; if (active) { active.onend = null; try { active.stop(); } catch {} }
+    releaseAudio(); $('#mic').classList.remove('on'); if (state === 'listening') setState('idle');
   }
+  function interrupt() { requestEpoch++; busy = false; speaking = false; window.speechSynthesis?.cancel(); stopMic(); api.stop(); $('#send').disabled = false; setState('idle'); }
+  $('#stop').onclick = interrupt;
+  $('#play').onclick = () => speak(lastAnswer);
+  $('#record').onclick = async () => {
+    if (recorder?.state === 'recording') { recorder.stop(); return; }
+    interrupt();
+    try {
+      await meter(); recorder = new MediaRecorder(audioStream!); const parts: Blob[] = [];
+      recorder.ondataavailable = e => { if (e.data.size) parts.push(e.data); };
+      recorder.onstop = async () => {
+        const blob = new Blob(parts, { type: recorder!.mimeType }); releaseAudio(); $('#record').textContent = 'Record audio fallback';
+        try { buffer = await transcribeRecording(blob); kb.value = buffer; showComposer(); render(); $('#voice-hint').textContent = 'Recorded transcript · review and press Send (not live)'; } catch (e) { notice((e as Error).message); }
+      };
+      recorder.start(); $('#record').textContent = 'Stop recording'; $('#voice-hint').textContent = 'Recording · click Stop recording to transcribe';
+      later(() => { if (recorder?.state === 'recording') recorder.stop(); }, 30000);
+    } catch { releaseAudio(); notice('Microphone permission unavailable. You can type instead.'); }
+  };
   $('#mic').onclick = toggleMic;
 
   /* ---------- ask ---------- */
   function speak(text: string) {
     if (!snd || !window.speechSynthesis || !text.trim()) { later(() => setState('idle'), 900); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-IN'; u.onend = () => setState('idle'); u.onerror = () => setState('idle');
+    stopMic(); speaking = true; speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/\[S\d+\]|[*#`]/g, '')); u.lang = 'en-IN'; u.onend = () => { speaking = false; setState('idle'); }; u.onerror = () => { speaking = false; setState('idle'); };
     speechSynthesis.speak(u);
   }
   function send() {
-    const q = buffer.trim(); if (!q) return;
+    const q = buffer.trim(); if (!q || busy) return;
+    const wasVoice = micOn || liveContext.voice; liveContext.voice = wasVoice; window.speechSynthesis?.cancel(); speaking = false; busy = true; const epoch = ++requestEpoch; $('#send').disabled = true; root.classList.add('has-answer'); followBottom = true;
     stopMic(); buffer = ''; kb.value = ''; render();
     const ans = $('#ans'); $('#q').textContent = q; ans.innerHTML = ''; retr = [];
     let text = '', first = true;
-    const note = (t: string) => { ans.textContent = t; retr = []; setState('speaking'); speak(t); };
-    if (!doc) { setState('searching'); later(() => note('Upload a document first, and I’ll answer from it.'), 500); return; }
+    const finish = () => { busy = false; liveContext.voice = false; $('#send').disabled = false; };
+    const note = (t: string) => { if (epoch !== requestEpoch) return; finish(); lastAnswer = t; markdown(ans, t); scrollAnswer(); retr = []; setState('speaking'); speak(t); };
     setState('searching');
+    const formatAnswer = () => { markdown(ans, text); scrollAnswer(); };
     api.ask(q, {
-      onRetrieved: (idx) => { retr = idx; root.querySelectorAll('#stream div').forEach((d: any) => d.classList.toggle('hit', idx.includes(+d.dataset.n))); },
-      onToken: (t) => { if (first) { first = false; setState('speaking'); } text += t; const s = document.createElement('span'); s.textContent = t; ans.append(s); },
-      onDone: (cites) => { cites.forEach((c) => { const s = document.createElement('span'); s.className = 'chip'; s.textContent = c; ans.append(s); }); speak(text); later(() => { retr = []; root.querySelectorAll('#stream .hit').forEach((d) => d.classList.remove('hit')); }, 2500); },
+      onRetrieved: (idx) => { if (epoch !== requestEpoch) return; retr = idx; root.querySelectorAll('#stream div').forEach((d: any) => d.classList.toggle('hit', idx.includes(+d.dataset.n))); },
+      onToken: (t) => { if (epoch !== requestEpoch) return; first = false; text += t; ans.textContent = text; scrollAnswer(); },
+      onDone: () => { if (epoch !== requestEpoch) return; finish(); lastAnswer = text; formatAnswer(); setState('speaking'); speak(text); },
       onNote: note,
     });
   }
@@ -205,9 +257,11 @@ export function mountStage(root: HTMLElement, api: RagApi): () => void {
   $('#tm').onclick = () => { SIL = SIL === 5 ? 10 : SIL === 10 ? 3 : 5; $('#tm').textContent = SIL + 's'; };
   $('#rp').onclick = () => { if (lastFile) startIngest(lastFile); };
 
+  on(window, 'rag:notice', (e: CustomEvent) => notice(e.detail));
+  on(window, 'rag:history-answer', (e: CustomEvent) => { interrupt(); lastAnswer = e.detail.text; $('#q').textContent = 'Conversation history'; markdown($('#ans'), lastAnswer); root.classList.add('has-answer'); });
   raf = requestAnimationFrame(frame);
   return () => {
     alive = false; cancelAnimationFrame(raf); offs.forEach((f) => f()); timers.forEach(clearTimeout); clearInterval(mt);
-    if (rec) { try { rec.stop(); } catch { /* ignore */ } } window.speechSynthesis?.cancel(); api.stop();
+    recorder?.state === 'recording' && recorder.stop(); stopMic(); window.speechSynthesis?.cancel(); api.stop();
   };
 }

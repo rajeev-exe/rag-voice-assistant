@@ -19,7 +19,15 @@ function mapIngest(raw: any, state: { embedded: number }): IngestEvent | null {
     default: return null;
   }
 }
+export const liveContext = { conversation: crypto.randomUUID() as string, scope: '', general: false, voice: false };
+export async function apiRead(path: string) {
+  await fetch(`${BASE}/api/health`);
+  const r = await fetch(`${BASE}${path}`);
+  if (!r.ok) throw new Error(`Request failed (${r.status})`);
+  return r.json();
+}
 function mapAsk(raw: any, h: AskHandlers) {
+  if (raw.answer) window.dispatchEvent(new CustomEvent('rag:answer', { detail: raw.answer }));
   switch (raw.type) {
     case 'context_selected': h.onRetrieved(raw.chunk_indexes ?? raw.chunk_ids ?? []); break;
     case 'gen_token': h.onToken(raw.text ?? ''); break;
@@ -49,8 +57,7 @@ async function sse(url: string, init: RequestInit, on: (o: any) => void, signal:
 
 export function liveApi(): RagApi {
   let ctl = new AbortController();
-  const conversation = crypto.randomUUID();
-  let scope = '';
+
   let ready: Promise<void> | undefined;
   const workspace = () => ready ??= fetch(`${BASE}/api/health`).then(r => {
     if (!r.ok) throw new Error(String(r.status));
@@ -65,7 +72,7 @@ export function liveApi(): RagApi {
         await workspace();
         const fd = new FormData(); fd.append('file', file); fd.append('profile', 'High');
         const st = { embedded: 0 };
-        await sse(ENDPOINTS.upload, { method: 'POST', body: fd, headers: { Accept: 'text/event-stream' } }, (raw) => { if (raw.type === 'ingest_ready') scope = raw.document_id ?? ''; const e = mapIngest(raw, st); if (e) emit(e); }, ctl.signal);
+        await sse(ENDPOINTS.upload, { method: 'POST', body: fd, headers: { Accept: 'text/event-stream' } }, (raw) => { if (raw.type === 'ingest_ready') { liveContext.scope = raw.document_id ?? ''; if (typeof raw.vectors === 'number') emit({ type: 'embedding_batch', done: raw.vectors, total: raw.vectors }); if (raw.embedding_available === false) window.dispatchEvent(new CustomEvent('rag:notice', { detail: 'Embeddings unavailable. This document uses lexical retrieval.' })); } const e = mapIngest(raw, st); if (e) emit(e); }, ctl.signal);
       } catch (e) {
         if ((e as Error).name !== 'AbortError') emit({ type: 'ingest_error', message: 'Could not reach the backend' });
       }
@@ -74,10 +81,18 @@ export function liveApi(): RagApi {
       ctl = new AbortController();
       try {
         await workspace();
-        await sse(ENDPOINTS.ask, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify({ text: question, conversation, scope }) }, (raw) => mapAsk(raw, h), ctl.signal);
+        await sse(ENDPOINTS.ask, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify({ text: question, ...liveContext, turn_id: crypto.randomUUID() }) }, (raw) => mapAsk(raw, h), ctl.signal);
       } catch (e) {
         if ((e as Error).name !== 'AbortError') h.onNote('Something went wrong. Please try again.');
       }
     },
   };
+}
+
+export async function transcribeRecording(blob: Blob): Promise<string> {
+  await apiRead('/api/health');
+  const fd = new FormData(); fd.append('file', blob, 'recording.webm');
+  const r = await fetch(`${BASE}/api/voice/recording`, { method: 'POST', body: fd });
+  if (!r.ok) throw new Error(r.status === 403 ? 'Recorded transcription is disabled in provider settings.' : 'Recorded transcription failed. You can type instead.');
+  return (await r.json()).text;
 }

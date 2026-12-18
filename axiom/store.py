@@ -94,7 +94,8 @@ class Store:
             previous = next((d for d in docs if d['name'].casefold() == name.casefold()), None)
             logical_id = hashlib.sha256(name.casefold().encode()).hexdigest()
             version = previous.get('version', 1) + 1 if previous else 1
-            metadata = {**self.identity, 'document_id': logical_id, 'version': version}
+            from .document_metadata import describe
+            metadata = {**self.identity, **describe(name, chunks), 'document_id': logical_id, 'version': version}
             dates = {d for c in chunks for d in re.findall(r"\beffective date\s*:\s*(\d{4}-\d{2}-\d{2})\b",c.text,re.I)}
             if len(dates)==1:
                 try:
@@ -102,7 +103,8 @@ class Store:
                 except ValueError:
                     pass
             from dataclasses import replace
-            chunks = [replace(c, metadata={**c.metadata, **metadata, 'chunk_id': c.id, 'source': c.source, 'page': c.page}) for c in chunks]
+            chunks = [replace(c, metadata={**c.metadata, **metadata, 'chunk_id': c.id, 'source': c.source, 'page': c.page,
+                       'previous_chunk': chunks[i-1].id if i else None, 'next_chunk': chunks[i+1].id if i+1<len(chunks) else None}) for i,c in enumerate(chunks)]
             doc = {**metadata, 'content_hash': digest, 'indexing_status': 'indexed', 'id': digest, 'name': name, 'category': category[:100], 'description': description[:500],
                    'created_at': datetime.now(timezone.utc).isoformat(), 'pages_with_text': len({c.page for c in chunks}),
                    'chunks': len(chunks), 'size_bytes': len(content), 'profile': profile,

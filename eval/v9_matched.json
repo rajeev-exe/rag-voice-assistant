@@ -1,0 +1,1695 @@
+{
+  "method": "Actual PDF API replay, external inference disabled; controlled BM25, single requests, not latency distributions. General AI explicitly enabled for current general smoke prompts.",
+  "before": [
+    {
+      "question": "Who are you?",
+      "latency_ms": 11.05,
+      "status": "refused",
+      "trace": {
+        "original": "Who are you?",
+        "normalized": "Who are you?",
+        "rewritten": "Who are you?",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Who are you?",
+            "bm25": [],
+            "BM25 ms": 0.0,
+            "ranked": []
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 1.014,
+          "retrieval_ms": 0.146,
+          "reranking_ms": 0.001,
+          "context_ms": 0.002,
+          "total_ms": 1.547,
+          "request_ms": 1.966
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "refusal",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "refused",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "possible insufficient evidence",
+          "action": "Label evidence that should have answered the question.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "Tell me a joke",
+      "latency_ms": 3.55,
+      "status": "refused",
+      "trace": {
+        "original": "Tell me a joke",
+        "normalized": "Tell me a joke",
+        "rewritten": "Tell me a joke",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Tell me a joke",
+            "bm25": [],
+            "BM25 ms": 0.0,
+            "ranked": []
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.044,
+          "retrieval_ms": 0.023,
+          "reranking_ms": 0.001,
+          "context_ms": 0.002,
+          "total_ms": 0.098,
+          "request_ms": 0.387
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "refusal",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "refused",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "possible insufficient evidence",
+          "action": "Label evidence that should have answered the question.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "What is 2 + 2?",
+      "latency_ms": 4.18,
+      "status": "refused",
+      "trace": {
+        "original": "What is 2 + 2?",
+        "normalized": "What is 2 + 2?",
+        "rewritten": "What is 2 + 2?",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "What is 2 + 2?",
+            "bm25": [],
+            "BM25 ms": 0.0,
+            "ranked": []
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.056,
+          "retrieval_ms": 0.021,
+          "reranking_ms": 0.001,
+          "context_ms": 0.002,
+          "total_ms": 0.108,
+          "request_ms": 0.426
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "refusal",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "refused",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "possible insufficient evidence",
+          "action": "Label evidence that should have answered the question.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "Bitcoin price today",
+      "latency_ms": 4.78,
+      "status": "refused",
+      "trace": {
+        "original": "Bitcoin price today",
+        "normalized": "Bitcoin price today",
+        "rewritten": "Who is Bitcoin Price Today?",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Who is Bitcoin Price Today?",
+            "bm25": [],
+            "BM25 ms": 0.0,
+            "ranked": []
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.217,
+          "retrieval_ms": 0.05,
+          "reranking_ms": 0.001,
+          "context_ms": 0.002,
+          "total_ms": 0.32,
+          "request_ms": 0.822
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "refusal",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "refused",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "possible insufficient evidence",
+          "action": "Label evidence that should have answered the question.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "Compare Phase C and Phase D of NASA's project life cycle.",
+      "latency_ms": 89.21,
+      "status": "answered",
+      "trace": {
+        "original": "Compare Phase C and Phase D of NASA's project life cycle.",
+        "normalized": "Compare Phase C and Phase D of NASA's projects life cycle.",
+        "rewritten": "Compare Phase C and Phase D of NASA's projects life cycle.",
+        "retrieved": [
+          "8eeb4887a4dc57a2:19:1",
+          "8eeb4887a4dc57a2:245:3",
+          "8eeb4887a4dc57a2:28:3",
+          "8eeb4887a4dc57a2:28:1",
+          "8eeb4887a4dc57a2:7:1"
+        ],
+        "context": [
+          "8eeb4887a4dc57a2:19:1",
+          "8eeb4887a4dc57a2:245:3",
+          "8eeb4887a4dc57a2:28:3",
+          "8eeb4887a4dc57a2:28:1",
+          "8eeb4887a4dc57a2:7:1"
+        ],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Compare Phase C and Phase D of NASA's projects life cycle.",
+            "bm25": [
+              "8eeb4887a4dc57a2:19:1",
+              "8eeb4887a4dc57a2:245:3",
+              "8eeb4887a4dc57a2:28:3",
+              "8eeb4887a4dc57a2:28:1",
+              "8eeb4887a4dc57a2:7:1",
+              "8eeb4887a4dc57a2:28:4",
+              "8eeb4887a4dc57a2:31:3",
+              "8eeb4887a4dc57a2:57:1",
+              "8eeb4887a4dc57a2:27:2",
+              "8eeb4887a4dc57a2:57:3",
+              "8eeb4887a4dc57a2:172:7",
+              "8eeb4887a4dc57a2:285:1",
+              "8eeb4887a4dc57a2:35:1",
+              "8eeb4887a4dc57a2:35:2",
+              "8eeb4887a4dc57a2:281:4"
+            ],
+            "BM25 ms": 15.64,
+            "ranked": [
+              "8eeb4887a4dc57a2:19:1",
+              "8eeb4887a4dc57a2:245:3",
+              "8eeb4887a4dc57a2:28:3",
+              "8eeb4887a4dc57a2:28:1",
+              "8eeb4887a4dc57a2:7:1",
+              "8eeb4887a4dc57a2:28:4",
+              "8eeb4887a4dc57a2:31:3",
+              "8eeb4887a4dc57a2:57:1",
+              "8eeb4887a4dc57a2:27:2",
+              "8eeb4887a4dc57a2:57:3",
+              "8eeb4887a4dc57a2:172:7",
+              "8eeb4887a4dc57a2:285:1",
+              "8eeb4887a4dc57a2:35:1",
+              "8eeb4887a4dc57a2:35:2",
+              "8eeb4887a4dc57a2:281:4"
+            ]
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.333,
+          "retrieval_ms": 78.848,
+          "reranking_ms": 0.207,
+          "context_ms": 0.134,
+          "validation_ms": 0.002,
+          "total_ms": 83.977,
+          "request_ms": 84.765
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "hybrid retrieval",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "answered",
+        "support_validation": "passed",
+        "citations_valid": true,
+        "evidence_sufficiency": "sufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 8,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": [
+        {
+          "id": "8eeb4887a4dc57a2:19:1",
+          "page": 19,
+          "section": "NASA SYSTEMS ENGINEERING HANDBOOK",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:245:3",
+          "page": 245,
+          "section": "Phase C Phase D Phase",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:28:3",
+          "page": 28,
+          "section": "Completion",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:28:1",
+          "page": 28,
+          "section": "NASA SYSTEMS ENGINEERING HANDBOOK",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:7:1",
+          "page": 7,
+          "section": "NASA SYSTEMS ENGINEERING HANDBOOK",
+          "toc": false
+        }
+      ],
+      "answer": "The SE engine cycles five times from Pre-Phase A through Phase D. [S1]\n\nNote that NASA\u2019s management has structured Phases C and D to \u201csplit\u201d the technical development processes in half in Phases C and D to ensure closer management control. [S1]\n\nE [S2]\n\nProgram Implementation: \u2022 Phase C: Final Design and Fabrication \u2022 Phase D: System Assembly, Integration and Test, [S3]\n\nFor example, NPR 7120.5 defines the major NASA life cycle phases as Formulation and Implementation. [S4]\n\nFor space flight systems projects, the NASA life cycle phases of Formulation and Implementation divide into the following seven incremental pieces. [S4]\n\n26 Space Flight Phase C: Final Design and Fabrication . [S5]\n\n28 Space Flight Phase D: System Assembly, Integration and Test, Launch . . . [S5]"
+    },
+    {
+      "question": "Who is Rajeev Gandhi?",
+      "latency_ms": 6.79,
+      "status": "answered",
+      "trace": {
+        "original": "Who is Rajeev Gandhi?",
+        "normalized": "Who is Rajeev Gandhi?",
+        "rewritten": "Who is Rajeev Gandhi?",
+        "retrieved": [
+          "e1ff598fea783734:1:0"
+        ],
+        "context": [
+          "e1ff598fea783734:1:0"
+        ],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Who is Rajeev Gandhi?",
+            "bm25": [
+              "e1ff598fea783734:1:0"
+            ],
+            "BM25 ms": 0.04,
+            "ranked": [
+              "e1ff598fea783734:1:0"
+            ]
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.176,
+          "retrieval_ms": 1.389,
+          "reranking_ms": 0.017,
+          "context_ms": 0.018,
+          "validation_ms": 0.001,
+          "total_ms": 1.845,
+          "request_ms": 3.227
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "hybrid retrieval",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "answered",
+        "support_validation": "passed",
+        "citations_valid": true,
+        "evidence_sufficiency": "sufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 1,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": [
+        {
+          "id": "e1ff598fea783734:1:0",
+          "page": 1,
+          "section": "Rajeev Gandhi K",
+          "toc": false
+        }
+      ]
+    },
+    {
+      "question": "What is his profession and what projects has he built?",
+      "latency_ms": 10.56,
+      "status": "answered",
+      "trace": {
+        "original": "What is his profession and what projects has he built?",
+        "normalized": "What is his profession and what projects has he built?",
+        "rewritten": "What is Rajeev Gandhi profession and what projects has he built?",
+        "retrieved": [
+          "e1ff598fea783734:1:0",
+          "e1ff598fea783734:1:6",
+          "e1ff598fea783734:1:5",
+          "e1ff598fea783734:1:1",
+          "e1ff598fea783734:1:4"
+        ],
+        "context": [
+          "e1ff598fea783734:1:6",
+          "e1ff598fea783734:1:5",
+          "e1ff598fea783734:1:0"
+        ],
+        "llm_context": [],
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "What is Rajeev Gandhi profession and what projects has he built?",
+            "bm25": [
+              "e1ff598fea783734:1:0",
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:3"
+            ],
+            "BM25 ms": 0.08,
+            "ranked": [
+              "e1ff598fea783734:1:0",
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:3"
+            ]
+          },
+          {
+            "query": "What is  profession and what projects has he built?",
+            "bm25": [
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:3"
+            ],
+            "BM25 ms": 0.07,
+            "ranked": [
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:3"
+            ]
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.431,
+          "retrieval_ms": 2.632,
+          "reranking_ms": 0.253,
+          "context_ms": 0.096,
+          "validation_ms": 0.001,
+          "total_ms": 5.116,
+          "request_ms": 6.481
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "hybrid retrieval",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "answered",
+        "support_validation": "passed",
+        "citations_valid": true,
+        "evidence_sufficiency": "sufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "k": 5,
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 2,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": [
+        {
+          "id": "e1ff598fea783734:1:6",
+          "page": 1,
+          "section": "Projects",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:5",
+          "page": 1,
+          "section": "Web Application Development Intern March 2025 \u2013 April 2025",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:0",
+          "page": 1,
+          "section": "Rajeev Gandhi K",
+          "toc": false
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "question": "Who are you?",
+      "latency_ms": 15.36,
+      "status": "answered",
+      "trace": {
+        "original": "Who are you?",
+        "normalized": "Who are you?",
+        "rewritten": "Who are you?",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "intent": "application_identity",
+        "answer_kind": "deterministic",
+        "retry_count": 0,
+        "attempts": [],
+        "timings": {
+          "rewrite_ms": 1.035,
+          "total_ms": 1.482,
+          "request_ms": 2.76
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "small_talk",
+        "reason": "Deterministic persona",
+        "mode": "none",
+        "status": "answered",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": null,
+        "failure_stage": null,
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "",
+          "last_document": "",
+          "last_topic": "Who are you?",
+          "scope": "",
+          "recent_turn_ids": []
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "Tell me a joke",
+      "latency_ms": 8.07,
+      "status": "answered",
+      "trace": {
+        "original": "Tell me a joke",
+        "normalized": "Tell me a joke",
+        "rewritten": "Tell me a joke",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "intent": "small_talk",
+        "answer_kind": "deterministic",
+        "retry_count": 0,
+        "attempts": [],
+        "timings": {
+          "rewrite_ms": 0.37,
+          "total_ms": 0.422,
+          "request_ms": 1.656
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "small_talk",
+        "reason": "Deterministic persona",
+        "mode": "none",
+        "status": "answered",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": null,
+        "failure_stage": null,
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "",
+          "last_document": "",
+          "last_topic": "Tell me a joke",
+          "scope": "",
+          "recent_turn_ids": [
+            "768f0d04012c41669663ffdc410869a0"
+          ]
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "What is 2 + 2?",
+      "latency_ms": 10.7,
+      "status": "answered",
+      "trace": {
+        "original": "What is 2 + 2?",
+        "normalized": "What is 2 + 2?",
+        "rewritten": "What is 2 + 2?",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "intent": "general_knowledge",
+        "answer_kind": "calculator",
+        "retry_count": 0,
+        "attempts": [],
+        "timings": {
+          "rewrite_ms": 0.82,
+          "total_ms": 1.177,
+          "request_ms": 2.644
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "general_knowledge",
+        "reason": "Outside uploaded documents",
+        "mode": "none",
+        "status": "answered",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": null,
+        "failure_stage": null,
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "",
+          "last_document": "",
+          "last_topic": "What is 2 + 2?",
+          "scope": "",
+          "recent_turn_ids": [
+            "230f2e337cc743758c1a503f60d83081",
+            "768f0d04012c41669663ffdc410869a0"
+          ]
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "Bitcoin price today",
+      "latency_ms": 6.66,
+      "status": "answered",
+      "trace": {
+        "original": "Bitcoin price today",
+        "normalized": "Bitcoin price today",
+        "rewritten": "Bitcoin price today",
+        "retrieved": [],
+        "context": [],
+        "llm_context": [],
+        "intent": "general_knowledge",
+        "answer_kind": "deterministic",
+        "retry_count": 0,
+        "attempts": [],
+        "timings": {
+          "rewrite_ms": 0.107,
+          "total_ms": 0.153,
+          "request_ms": 1.275
+        },
+        "cache": "miss",
+        "warnings": [],
+        "route": "general_knowledge",
+        "reason": "Outside uploaded documents",
+        "mode": "none",
+        "status": "answered",
+        "support_validation": "not_evaluated",
+        "citations_valid": null,
+        "evidence_sufficiency": "insufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": null,
+        "failure_stage": null,
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "",
+          "last_document": "",
+          "last_topic": "Bitcoin price today",
+          "scope": "",
+          "recent_turn_ids": [
+            "cf5eb16ebe164a42834edb045a7f5a06",
+            "230f2e337cc743758c1a503f60d83081",
+            "768f0d04012c41669663ffdc410869a0"
+          ]
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 0,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": []
+    },
+    {
+      "question": "Compare Phase C and Phase D of NASA's project life cycle.",
+      "latency_ms": 417.26,
+      "status": "answered",
+      "trace": {
+        "original": "Compare Phase C and Phase D of NASA's project life cycle.",
+        "normalized": "Compare Phase C and Phase D of NASA's project life cycle.",
+        "rewritten": "Compare Phase C and Phase D of NASA's project life cycle.",
+        "retrieved": [
+          "8eeb4887a4dc57a2:38:1",
+          "8eeb4887a4dc57a2:38:2",
+          "8eeb4887a4dc57a2:40:1",
+          "8eeb4887a4dc57a2:40:2"
+        ],
+        "context": [
+          "8eeb4887a4dc57a2:38:1",
+          "8eeb4887a4dc57a2:38:2",
+          "8eeb4887a4dc57a2:40:1",
+          "8eeb4887a4dc57a2:40:2"
+        ],
+        "llm_context": [],
+        "intent": "document_comparison",
+        "answer_kind": "extractive_fallback",
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Compare Phase C and Phase D of NASA's project life cycle. projects built developed implemented Engineering/Projects Directorate Projects",
+            "bm25": [
+              "8eeb4887a4dc57a2:254:1",
+              "8eeb4887a4dc57a2:19:1",
+              "8eeb4887a4dc57a2:28:4",
+              "8eeb4887a4dc57a2:35:1",
+              "8eeb4887a4dc57a2:46:7",
+              "8eeb4887a4dc57a2:46:6",
+              "8eeb4887a4dc57a2:35:4",
+              "8eeb4887a4dc57a2:57:3",
+              "8eeb4887a4dc57a2:28:1",
+              "8eeb4887a4dc57a2:46:12",
+              "8eeb4887a4dc57a2:46:8",
+              "8eeb4887a4dc57a2:41:3",
+              "8eeb4887a4dc57a2:133:1",
+              "8eeb4887a4dc57a2:46:11",
+              "8eeb4887a4dc57a2:46:9"
+            ],
+            "BM25 ms": 28.41,
+            "ranked": [
+              "8eeb4887a4dc57a2:254:1",
+              "8eeb4887a4dc57a2:19:1",
+              "8eeb4887a4dc57a2:28:4",
+              "8eeb4887a4dc57a2:35:1",
+              "8eeb4887a4dc57a2:46:7",
+              "8eeb4887a4dc57a2:46:6",
+              "8eeb4887a4dc57a2:35:4",
+              "8eeb4887a4dc57a2:57:3",
+              "8eeb4887a4dc57a2:28:1",
+              "8eeb4887a4dc57a2:46:12",
+              "8eeb4887a4dc57a2:46:8",
+              "8eeb4887a4dc57a2:41:3",
+              "8eeb4887a4dc57a2:133:1",
+              "8eeb4887a4dc57a2:46:11",
+              "8eeb4887a4dc57a2:46:9"
+            ]
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.802,
+          "retrieval_ms": 382.62,
+          "reranking_ms": 0.53,
+          "context_ms": 1.012,
+          "validation_ms": 0.003,
+          "total_ms": 406.338,
+          "request_ms": 408.629
+        },
+        "cache": "miss",
+        "warnings": [],
+        "comparison": [
+          {
+            "subject": "Phase C",
+            "candidates": {
+              "bm25": [
+                "8eeb4887a4dc57a2:245:3",
+                "8eeb4887a4dc57a2:245:4",
+                "8eeb4887a4dc57a2:244:4",
+                "8eeb4887a4dc57a2:244:3",
+                "8eeb4887a4dc57a2:244:5",
+                "8eeb4887a4dc57a2:245:5",
+                "8eeb4887a4dc57a2:244:7",
+                "8eeb4887a4dc57a2:244:6",
+                "8eeb4887a4dc57a2:29:6",
+                "8eeb4887a4dc57a2:243:3",
+                "8eeb4887a4dc57a2:244:8",
+                "8eeb4887a4dc57a2:29:8",
+                "8eeb4887a4dc57a2:244:11",
+                "8eeb4887a4dc57a2:245:6",
+                "8eeb4887a4dc57a2:244:13",
+                "8eeb4887a4dc57a2:29:7",
+                "8eeb4887a4dc57a2:244:10",
+                "8eeb4887a4dc57a2:244:16",
+                "8eeb4887a4dc57a2:29:5",
+                "8eeb4887a4dc57a2:244:15",
+                "8eeb4887a4dc57a2:243:4",
+                "8eeb4887a4dc57a2:244:17",
+                "8eeb4887a4dc57a2:244:12",
+                "8eeb4887a4dc57a2:244:14",
+                "8eeb4887a4dc57a2:244:18",
+                "8eeb4887a4dc57a2:244:19",
+                "8eeb4887a4dc57a2:244:20",
+                "8eeb4887a4dc57a2:29:4",
+                "8eeb4887a4dc57a2:244:21",
+                "8eeb4887a4dc57a2:29:10",
+                "8eeb4887a4dc57a2:19:10",
+                "8eeb4887a4dc57a2:19:8",
+                "8eeb4887a4dc57a2:29:11",
+                "8eeb4887a4dc57a2:29:12",
+                "8eeb4887a4dc57a2:244:22",
+                "8eeb4887a4dc57a2:244:23",
+                "8eeb4887a4dc57a2:244:24",
+                "8eeb4887a4dc57a2:244:25",
+                "8eeb4887a4dc57a2:243:6",
+                "8eeb4887a4dc57a2:243:7",
+                "8eeb4887a4dc57a2:244:9",
+                "8eeb4887a4dc57a2:243:5",
+                "8eeb4887a4dc57a2:29:9",
+                "8eeb4887a4dc57a2:28:3",
+                "8eeb4887a4dc57a2:243:9",
+                "8eeb4887a4dc57a2:243:10",
+                "8eeb4887a4dc57a2:243:11",
+                "8eeb4887a4dc57a2:243:12",
+                "8eeb4887a4dc57a2:37:5",
+                "8eeb4887a4dc57a2:243:13",
+                "8eeb4887a4dc57a2:243:14",
+                "8eeb4887a4dc57a2:243:8",
+                "8eeb4887a4dc57a2:243:16",
+                "8eeb4887a4dc57a2:243:17",
+                "8eeb4887a4dc57a2:243:20",
+                "8eeb4887a4dc57a2:243:18",
+                "8eeb4887a4dc57a2:243:19",
+                "8eeb4887a4dc57a2:19:1",
+                "8eeb4887a4dc57a2:243:15",
+                "8eeb4887a4dc57a2:38:2"
+              ],
+              "BM25 ms": 7.91,
+              "ranked": [
+                "8eeb4887a4dc57a2:245:3",
+                "8eeb4887a4dc57a2:245:4",
+                "8eeb4887a4dc57a2:244:4",
+                "8eeb4887a4dc57a2:244:3",
+                "8eeb4887a4dc57a2:244:5",
+                "8eeb4887a4dc57a2:245:5",
+                "8eeb4887a4dc57a2:244:7",
+                "8eeb4887a4dc57a2:244:6",
+                "8eeb4887a4dc57a2:29:6",
+                "8eeb4887a4dc57a2:243:3",
+                "8eeb4887a4dc57a2:244:8",
+                "8eeb4887a4dc57a2:29:8",
+                "8eeb4887a4dc57a2:244:11",
+                "8eeb4887a4dc57a2:245:6",
+                "8eeb4887a4dc57a2:244:13",
+                "8eeb4887a4dc57a2:29:7",
+                "8eeb4887a4dc57a2:244:10",
+                "8eeb4887a4dc57a2:244:16",
+                "8eeb4887a4dc57a2:29:5",
+                "8eeb4887a4dc57a2:244:15",
+                "8eeb4887a4dc57a2:243:4",
+                "8eeb4887a4dc57a2:244:17",
+                "8eeb4887a4dc57a2:244:12",
+                "8eeb4887a4dc57a2:244:14",
+                "8eeb4887a4dc57a2:244:18",
+                "8eeb4887a4dc57a2:244:19",
+                "8eeb4887a4dc57a2:244:20",
+                "8eeb4887a4dc57a2:29:4",
+                "8eeb4887a4dc57a2:244:21",
+                "8eeb4887a4dc57a2:29:10",
+                "8eeb4887a4dc57a2:19:10",
+                "8eeb4887a4dc57a2:19:8",
+                "8eeb4887a4dc57a2:29:11",
+                "8eeb4887a4dc57a2:29:12",
+                "8eeb4887a4dc57a2:244:22",
+                "8eeb4887a4dc57a2:244:23",
+                "8eeb4887a4dc57a2:244:24",
+                "8eeb4887a4dc57a2:244:25",
+                "8eeb4887a4dc57a2:243:6",
+                "8eeb4887a4dc57a2:243:7",
+                "8eeb4887a4dc57a2:244:9",
+                "8eeb4887a4dc57a2:243:5",
+                "8eeb4887a4dc57a2:29:9",
+                "8eeb4887a4dc57a2:28:3",
+                "8eeb4887a4dc57a2:243:9",
+                "8eeb4887a4dc57a2:243:10",
+                "8eeb4887a4dc57a2:243:11",
+                "8eeb4887a4dc57a2:243:12",
+                "8eeb4887a4dc57a2:37:5",
+                "8eeb4887a4dc57a2:243:13",
+                "8eeb4887a4dc57a2:243:14",
+                "8eeb4887a4dc57a2:243:8",
+                "8eeb4887a4dc57a2:243:16",
+                "8eeb4887a4dc57a2:243:17",
+                "8eeb4887a4dc57a2:243:20",
+                "8eeb4887a4dc57a2:243:18",
+                "8eeb4887a4dc57a2:243:19",
+                "8eeb4887a4dc57a2:19:1",
+                "8eeb4887a4dc57a2:243:15",
+                "8eeb4887a4dc57a2:38:2"
+              ]
+            },
+            "reranked": [
+              "8eeb4887a4dc57a2:38:1",
+              "8eeb4887a4dc57a2:38:2",
+              "8eeb4887a4dc57a2:37:4",
+              "8eeb4887a4dc57a2:37:5",
+              "8eeb4887a4dc57a2:19:9",
+              "8eeb4887a4dc57a2:19:11",
+              "8eeb4887a4dc57a2:19:12",
+              "8eeb4887a4dc57a2:243:3",
+              "8eeb4887a4dc57a2:245:3",
+              "8eeb4887a4dc57a2:244:3",
+              "8eeb4887a4dc57a2:245:4",
+              "8eeb4887a4dc57a2:244:4",
+              "8eeb4887a4dc57a2:243:4",
+              "8eeb4887a4dc57a2:29:4",
+              "8eeb4887a4dc57a2:244:5",
+              "8eeb4887a4dc57a2:245:5",
+              "8eeb4887a4dc57a2:29:5",
+              "8eeb4887a4dc57a2:243:5",
+              "8eeb4887a4dc57a2:244:6",
+              "8eeb4887a4dc57a2:245:6",
+              "8eeb4887a4dc57a2:29:6",
+              "8eeb4887a4dc57a2:243:6",
+              "8eeb4887a4dc57a2:244:7",
+              "8eeb4887a4dc57a2:29:7",
+              "8eeb4887a4dc57a2:243:7",
+              "8eeb4887a4dc57a2:19:7",
+              "8eeb4887a4dc57a2:244:8",
+              "8eeb4887a4dc57a2:29:8",
+              "8eeb4887a4dc57a2:19:8",
+              "8eeb4887a4dc57a2:243:8",
+              "8eeb4887a4dc57a2:244:9",
+              "8eeb4887a4dc57a2:29:9",
+              "8eeb4887a4dc57a2:243:9",
+              "8eeb4887a4dc57a2:244:10",
+              "8eeb4887a4dc57a2:29:10",
+              "8eeb4887a4dc57a2:19:10",
+              "8eeb4887a4dc57a2:243:10",
+              "8eeb4887a4dc57a2:244:11",
+              "8eeb4887a4dc57a2:29:11",
+              "8eeb4887a4dc57a2:243:11",
+              "8eeb4887a4dc57a2:244:12",
+              "8eeb4887a4dc57a2:29:12",
+              "8eeb4887a4dc57a2:243:12",
+              "8eeb4887a4dc57a2:244:13",
+              "8eeb4887a4dc57a2:243:13",
+              "8eeb4887a4dc57a2:29:13",
+              "8eeb4887a4dc57a2:244:14",
+              "8eeb4887a4dc57a2:243:14",
+              "8eeb4887a4dc57a2:244:15",
+              "8eeb4887a4dc57a2:243:15",
+              "8eeb4887a4dc57a2:244:16",
+              "8eeb4887a4dc57a2:243:16",
+              "8eeb4887a4dc57a2:244:17",
+              "8eeb4887a4dc57a2:243:17",
+              "8eeb4887a4dc57a2:244:18",
+              "8eeb4887a4dc57a2:243:18",
+              "8eeb4887a4dc57a2:244:19",
+              "8eeb4887a4dc57a2:243:19",
+              "8eeb4887a4dc57a2:244:20",
+              "8eeb4887a4dc57a2:243:20",
+              "8eeb4887a4dc57a2:244:21",
+              "8eeb4887a4dc57a2:243:21",
+              "8eeb4887a4dc57a2:244:22",
+              "8eeb4887a4dc57a2:243:22",
+              "8eeb4887a4dc57a2:244:23",
+              "8eeb4887a4dc57a2:244:24",
+              "8eeb4887a4dc57a2:244:25",
+              "8eeb4887a4dc57a2:19:1",
+              "8eeb4887a4dc57a2:28:3"
+            ],
+            "selected": [
+              "8eeb4887a4dc57a2:38:1",
+              "8eeb4887a4dc57a2:38:2"
+            ]
+          },
+          {
+            "subject": "Phase D",
+            "candidates": {
+              "bm25": [
+                "8eeb4887a4dc57a2:245:3",
+                "8eeb4887a4dc57a2:40:3",
+                "8eeb4887a4dc57a2:245:4",
+                "8eeb4887a4dc57a2:244:4",
+                "8eeb4887a4dc57a2:244:3",
+                "8eeb4887a4dc57a2:244:5",
+                "8eeb4887a4dc57a2:245:5",
+                "8eeb4887a4dc57a2:244:7",
+                "8eeb4887a4dc57a2:244:6",
+                "8eeb4887a4dc57a2:243:3",
+                "8eeb4887a4dc57a2:29:6",
+                "8eeb4887a4dc57a2:244:8",
+                "8eeb4887a4dc57a2:29:8",
+                "8eeb4887a4dc57a2:244:11",
+                "8eeb4887a4dc57a2:245:6",
+                "8eeb4887a4dc57a2:244:13",
+                "8eeb4887a4dc57a2:29:7",
+                "8eeb4887a4dc57a2:244:10",
+                "8eeb4887a4dc57a2:244:16",
+                "8eeb4887a4dc57a2:29:5",
+                "8eeb4887a4dc57a2:244:15",
+                "8eeb4887a4dc57a2:243:4",
+                "8eeb4887a4dc57a2:244:17",
+                "8eeb4887a4dc57a2:244:12",
+                "8eeb4887a4dc57a2:244:14",
+                "8eeb4887a4dc57a2:244:18",
+                "8eeb4887a4dc57a2:244:19",
+                "8eeb4887a4dc57a2:244:20",
+                "8eeb4887a4dc57a2:29:4",
+                "8eeb4887a4dc57a2:244:21",
+                "8eeb4887a4dc57a2:29:10",
+                "8eeb4887a4dc57a2:19:10",
+                "8eeb4887a4dc57a2:29:11",
+                "8eeb4887a4dc57a2:19:8",
+                "8eeb4887a4dc57a2:29:12",
+                "8eeb4887a4dc57a2:244:22",
+                "8eeb4887a4dc57a2:19:1",
+                "8eeb4887a4dc57a2:244:23",
+                "8eeb4887a4dc57a2:244:24",
+                "8eeb4887a4dc57a2:243:6",
+                "8eeb4887a4dc57a2:244:25",
+                "8eeb4887a4dc57a2:243:7",
+                "8eeb4887a4dc57a2:244:9",
+                "8eeb4887a4dc57a2:243:5",
+                "8eeb4887a4dc57a2:28:3",
+                "8eeb4887a4dc57a2:29:9",
+                "8eeb4887a4dc57a2:243:9",
+                "8eeb4887a4dc57a2:243:10",
+                "8eeb4887a4dc57a2:243:11",
+                "8eeb4887a4dc57a2:243:12",
+                "8eeb4887a4dc57a2:243:13",
+                "8eeb4887a4dc57a2:243:14",
+                "8eeb4887a4dc57a2:243:8",
+                "8eeb4887a4dc57a2:243:16",
+                "8eeb4887a4dc57a2:243:17",
+                "8eeb4887a4dc57a2:243:20",
+                "8eeb4887a4dc57a2:243:18",
+                "8eeb4887a4dc57a2:243:19",
+                "8eeb4887a4dc57a2:243:15",
+                "8eeb4887a4dc57a2:243:23"
+              ],
+              "BM25 ms": 6.18,
+              "ranked": [
+                "8eeb4887a4dc57a2:245:3",
+                "8eeb4887a4dc57a2:40:3",
+                "8eeb4887a4dc57a2:245:4",
+                "8eeb4887a4dc57a2:244:4",
+                "8eeb4887a4dc57a2:244:3",
+                "8eeb4887a4dc57a2:244:5",
+                "8eeb4887a4dc57a2:245:5",
+                "8eeb4887a4dc57a2:244:7",
+                "8eeb4887a4dc57a2:244:6",
+                "8eeb4887a4dc57a2:243:3",
+                "8eeb4887a4dc57a2:29:6",
+                "8eeb4887a4dc57a2:244:8",
+                "8eeb4887a4dc57a2:29:8",
+                "8eeb4887a4dc57a2:244:11",
+                "8eeb4887a4dc57a2:245:6",
+                "8eeb4887a4dc57a2:244:13",
+                "8eeb4887a4dc57a2:29:7",
+                "8eeb4887a4dc57a2:244:10",
+                "8eeb4887a4dc57a2:244:16",
+                "8eeb4887a4dc57a2:29:5",
+                "8eeb4887a4dc57a2:244:15",
+                "8eeb4887a4dc57a2:243:4",
+                "8eeb4887a4dc57a2:244:17",
+                "8eeb4887a4dc57a2:244:12",
+                "8eeb4887a4dc57a2:244:14",
+                "8eeb4887a4dc57a2:244:18",
+                "8eeb4887a4dc57a2:244:19",
+                "8eeb4887a4dc57a2:244:20",
+                "8eeb4887a4dc57a2:29:4",
+                "8eeb4887a4dc57a2:244:21",
+                "8eeb4887a4dc57a2:29:10",
+                "8eeb4887a4dc57a2:19:10",
+                "8eeb4887a4dc57a2:29:11",
+                "8eeb4887a4dc57a2:19:8",
+                "8eeb4887a4dc57a2:29:12",
+                "8eeb4887a4dc57a2:244:22",
+                "8eeb4887a4dc57a2:19:1",
+                "8eeb4887a4dc57a2:244:23",
+                "8eeb4887a4dc57a2:244:24",
+                "8eeb4887a4dc57a2:243:6",
+                "8eeb4887a4dc57a2:244:25",
+                "8eeb4887a4dc57a2:243:7",
+                "8eeb4887a4dc57a2:244:9",
+                "8eeb4887a4dc57a2:243:5",
+                "8eeb4887a4dc57a2:28:3",
+                "8eeb4887a4dc57a2:29:9",
+                "8eeb4887a4dc57a2:243:9",
+                "8eeb4887a4dc57a2:243:10",
+                "8eeb4887a4dc57a2:243:11",
+                "8eeb4887a4dc57a2:243:12",
+                "8eeb4887a4dc57a2:243:13",
+                "8eeb4887a4dc57a2:243:14",
+                "8eeb4887a4dc57a2:243:8",
+                "8eeb4887a4dc57a2:243:16",
+                "8eeb4887a4dc57a2:243:17",
+                "8eeb4887a4dc57a2:243:20",
+                "8eeb4887a4dc57a2:243:18",
+                "8eeb4887a4dc57a2:243:19",
+                "8eeb4887a4dc57a2:243:15",
+                "8eeb4887a4dc57a2:243:23"
+              ]
+            },
+            "reranked": [
+              "8eeb4887a4dc57a2:40:1",
+              "8eeb4887a4dc57a2:40:2",
+              "8eeb4887a4dc57a2:40:3",
+              "8eeb4887a4dc57a2:39:3",
+              "8eeb4887a4dc57a2:40:4",
+              "8eeb4887a4dc57a2:19:9",
+              "8eeb4887a4dc57a2:19:11",
+              "8eeb4887a4dc57a2:19:12",
+              "8eeb4887a4dc57a2:243:3",
+              "8eeb4887a4dc57a2:245:3",
+              "8eeb4887a4dc57a2:244:3",
+              "8eeb4887a4dc57a2:245:4",
+              "8eeb4887a4dc57a2:244:4",
+              "8eeb4887a4dc57a2:243:4",
+              "8eeb4887a4dc57a2:29:4",
+              "8eeb4887a4dc57a2:244:5",
+              "8eeb4887a4dc57a2:245:5",
+              "8eeb4887a4dc57a2:29:5",
+              "8eeb4887a4dc57a2:243:5",
+              "8eeb4887a4dc57a2:244:6",
+              "8eeb4887a4dc57a2:245:6",
+              "8eeb4887a4dc57a2:29:6",
+              "8eeb4887a4dc57a2:243:6",
+              "8eeb4887a4dc57a2:244:7",
+              "8eeb4887a4dc57a2:29:7",
+              "8eeb4887a4dc57a2:243:7",
+              "8eeb4887a4dc57a2:244:8",
+              "8eeb4887a4dc57a2:29:8",
+              "8eeb4887a4dc57a2:19:8",
+              "8eeb4887a4dc57a2:243:8",
+              "8eeb4887a4dc57a2:244:9",
+              "8eeb4887a4dc57a2:29:9",
+              "8eeb4887a4dc57a2:243:9",
+              "8eeb4887a4dc57a2:244:10",
+              "8eeb4887a4dc57a2:29:10",
+              "8eeb4887a4dc57a2:19:10",
+              "8eeb4887a4dc57a2:243:10",
+              "8eeb4887a4dc57a2:244:11",
+              "8eeb4887a4dc57a2:29:11",
+              "8eeb4887a4dc57a2:243:11",
+              "8eeb4887a4dc57a2:244:12",
+              "8eeb4887a4dc57a2:29:12",
+              "8eeb4887a4dc57a2:243:12",
+              "8eeb4887a4dc57a2:244:13",
+              "8eeb4887a4dc57a2:243:13",
+              "8eeb4887a4dc57a2:29:13",
+              "8eeb4887a4dc57a2:244:14",
+              "8eeb4887a4dc57a2:243:14",
+              "8eeb4887a4dc57a2:244:15",
+              "8eeb4887a4dc57a2:243:15",
+              "8eeb4887a4dc57a2:244:16",
+              "8eeb4887a4dc57a2:243:16",
+              "8eeb4887a4dc57a2:244:17",
+              "8eeb4887a4dc57a2:243:17",
+              "8eeb4887a4dc57a2:244:18",
+              "8eeb4887a4dc57a2:243:18",
+              "8eeb4887a4dc57a2:244:19",
+              "8eeb4887a4dc57a2:243:19",
+              "8eeb4887a4dc57a2:244:20",
+              "8eeb4887a4dc57a2:243:20",
+              "8eeb4887a4dc57a2:244:21",
+              "8eeb4887a4dc57a2:243:21",
+              "8eeb4887a4dc57a2:244:22",
+              "8eeb4887a4dc57a2:243:22",
+              "8eeb4887a4dc57a2:244:23",
+              "8eeb4887a4dc57a2:243:23",
+              "8eeb4887a4dc57a2:244:24",
+              "8eeb4887a4dc57a2:244:25",
+              "8eeb4887a4dc57a2:19:1",
+              "8eeb4887a4dc57a2:28:3"
+            ],
+            "selected": [
+              "8eeb4887a4dc57a2:40:1",
+              "8eeb4887a4dc57a2:40:2"
+            ]
+          }
+        ],
+        "retrieval_query": "Compare Phase C and Phase D of NASA's project life cycle. projects built developed implemented Engineering/Projects Directorate Projects",
+        "coverage": {
+          "topics": [
+            "projects"
+          ],
+          "entity": true,
+          "requested_information": true
+        },
+        "route": "comparison",
+        "reason": "Independent retrieval for each requested subject",
+        "mode": "bm25",
+        "status": "answered",
+        "support_validation": "passed",
+        "citations_valid": true,
+        "evidence_sufficiency": "sufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": "external_inference_disabled",
+        "fallback_reason": "External inference is disabled.",
+        "failure_stage": "generation",
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "",
+          "last_document": "8469255b179de7bdd7e777a33f1dfdf09dd3f7141b7f83ce95311174b2e253b5",
+          "last_topic": "Compare Phase C and Phase D of NASA's project life cycle.",
+          "scope": "8469255b179de7bdd7e777a33f1dfdf09dd3f7141b7f83ce95311174b2e253b5",
+          "recent_turn_ids": []
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 2,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": [
+        {
+          "id": "8eeb4887a4dc57a2:38:1",
+          "page": 38,
+          "section": "Purpose",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:38:2",
+          "page": 38,
+          "section": "> Spares",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:40:1",
+          "page": 40,
+          "section": "Purpose",
+          "toc": false
+        },
+        {
+          "id": "8eeb4887a4dc57a2:40:2",
+          "page": 40,
+          "section": "Purpose",
+          "toc": false
+        }
+      ],
+      "answer": "Extractive fallback \u2014 External inference is disabled.\n\n- Phase C: To complete the detailed design of the system (and its associated subsystems, including its operations systems), fabricate hardware, and code software. [S1]\n\n- Phase D: To assemble and integrate the system (hardware, software, and humans), meanwhile developing confidence that it will be able to meet the system requirements. [S3]"
+    },
+    {
+      "question": "Who is Rajeev Gandhi?",
+      "latency_ms": 26.93,
+      "status": "answered",
+      "trace": {
+        "original": "Who is Rajeev Gandhi?",
+        "normalized": "Who is Rajeev Gandhi K?",
+        "rewritten": "Who is Rajeev Gandhi K?",
+        "retrieved": [
+          "e1ff598fea783734:1:0",
+          "e1ff598fea783734:1:1",
+          "e1ff598fea783734:1:2",
+          "e1ff598fea783734:1:3",
+          "e1ff598fea783734:1:4",
+          "e1ff598fea783734:1:5",
+          "e1ff598fea783734:1:6",
+          "e1ff598fea783734:2:0",
+          "e1ff598fea783734:2:1",
+          "e1ff598fea783734:2:2",
+          "e1ff598fea783734:2:3"
+        ],
+        "context": [
+          "e1ff598fea783734:1:0",
+          "e1ff598fea783734:1:1",
+          "e1ff598fea783734:1:2",
+          "e1ff598fea783734:1:3",
+          "e1ff598fea783734:1:4",
+          "e1ff598fea783734:1:5",
+          "e1ff598fea783734:1:6",
+          "e1ff598fea783734:2:0",
+          "e1ff598fea783734:2:1",
+          "e1ff598fea783734:2:2",
+          "e1ff598fea783734:2:3"
+        ],
+        "llm_context": [],
+        "intent": "document_question",
+        "answer_kind": "extractive_fallback",
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "Who is Rajeev Gandhi K?",
+            "bm25": [
+              "e1ff598fea783734:1:0",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:2",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:2:0",
+              "e1ff598fea783734:2:1",
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:2:3"
+            ],
+            "BM25 ms": 0.11,
+            "ranked": [
+              "e1ff598fea783734:1:0",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:2",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:2:0",
+              "e1ff598fea783734:2:1",
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:2:3"
+            ]
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 1.554,
+          "retrieval_ms": 4.562,
+          "reranking_ms": 0.007,
+          "context_ms": 0.631,
+          "validation_ms": 0.003,
+          "total_ms": 12.398,
+          "request_ms": 17.79
+        },
+        "cache": "miss",
+        "warnings": [],
+        "adaptive": "bounded small resume",
+        "retrieval_query": "Who is Rajeev Gandhi K?",
+        "coverage": {
+          "topics": [],
+          "entity": true,
+          "requested_information": true
+        },
+        "route": "hybrid retrieval",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "answered",
+        "support_validation": "passed",
+        "citations_valid": true,
+        "evidence_sufficiency": "sufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": "external_inference_disabled",
+        "fallback_reason": "External inference is disabled.",
+        "failure_stage": "generation",
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "Rajeev Gandhi K",
+          "last_document": "74149696b1ec739a0b6321c43adb887ccd460d5c3151b5ca6b93702b7506d152",
+          "last_topic": "Who is Rajeev Gandhi K?",
+          "scope": "74149696b1ec739a0b6321c43adb887ccd460d5c3151b5ca6b93702b7506d152",
+          "recent_turn_ids": []
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 1,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": [
+        {
+          "id": "e1ff598fea783734:1:0",
+          "page": 1,
+          "section": "Rajeev Gandhi K",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:1",
+          "page": 1,
+          "section": "Professional Summary",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:2",
+          "page": 1,
+          "section": "Technical Skills",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:3",
+          "page": 1,
+          "section": "Cyber Security Intern June 2024 \u2013 July 2024",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:4",
+          "page": 1,
+          "section": "Cloud Computing Intern December 2024 \u2013 January 2025",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:5",
+          "page": 1,
+          "section": "Web Application Development Intern March 2025 \u2013 April 2025",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:6",
+          "page": 1,
+          "section": "Projects",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:0",
+          "page": 2,
+          "section": "",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:1",
+          "page": 2,
+          "section": "Panimalar Engineering College Chennai, India",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:2",
+          "page": 2,
+          "section": "Certi\ufb01cations",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:3",
+          "page": 2,
+          "section": "Deloitte Data Analytics Job Simulation \u2013 Deloitte / Forage",
+          "toc": false
+        }
+      ]
+    },
+    {
+      "question": "What is his profession and what projects has he built?",
+      "latency_ms": 20.91,
+      "status": "answered",
+      "trace": {
+        "original": "What is his profession and what projects has he built?",
+        "normalized": "What is his profession and what projects has he built?",
+        "rewritten": "What is Rajeev Gandhi K profession and what projects has Rajeev Gandhi K built?",
+        "retrieved": [
+          "e1ff598fea783734:1:0",
+          "e1ff598fea783734:1:1",
+          "e1ff598fea783734:1:2",
+          "e1ff598fea783734:1:3",
+          "e1ff598fea783734:1:4",
+          "e1ff598fea783734:1:5",
+          "e1ff598fea783734:1:6",
+          "e1ff598fea783734:2:0",
+          "e1ff598fea783734:2:1",
+          "e1ff598fea783734:2:2",
+          "e1ff598fea783734:2:3"
+        ],
+        "context": [
+          "e1ff598fea783734:1:0",
+          "e1ff598fea783734:1:1",
+          "e1ff598fea783734:1:2",
+          "e1ff598fea783734:1:3",
+          "e1ff598fea783734:1:4",
+          "e1ff598fea783734:1:5",
+          "e1ff598fea783734:1:6",
+          "e1ff598fea783734:2:0",
+          "e1ff598fea783734:2:1",
+          "e1ff598fea783734:2:2",
+          "e1ff598fea783734:2:3"
+        ],
+        "llm_context": [],
+        "intent": "document_question",
+        "answer_kind": "extractive_fallback",
+        "retry_count": 0,
+        "attempts": [
+          {
+            "query": "What is Rajeev Gandhi K profession and what projects has Rajeev Gandhi K built? profession occupation professional title professional summary career projects built developed implemented Professional Summary Projects",
+            "bm25": [
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:2",
+              "e1ff598fea783734:2:3",
+              "e1ff598fea783734:1:0",
+              "e1ff598fea783734:2:0",
+              "e1ff598fea783734:2:1"
+            ],
+            "BM25 ms": 0.2,
+            "ranked": [
+              "e1ff598fea783734:1:6",
+              "e1ff598fea783734:1:5",
+              "e1ff598fea783734:1:1",
+              "e1ff598fea783734:1:2",
+              "e1ff598fea783734:1:4",
+              "e1ff598fea783734:1:3",
+              "e1ff598fea783734:2:2",
+              "e1ff598fea783734:2:3",
+              "e1ff598fea783734:1:0",
+              "e1ff598fea783734:2:0",
+              "e1ff598fea783734:2:1"
+            ]
+          }
+        ],
+        "timings": {
+          "rewrite_ms": 0.489,
+          "retrieval_ms": 2.876,
+          "reranking_ms": 0.005,
+          "context_ms": 1.043,
+          "validation_ms": 0.002,
+          "total_ms": 11.017,
+          "request_ms": 15.593
+        },
+        "cache": "miss",
+        "warnings": [],
+        "adaptive": "bounded small resume",
+        "retrieval_query": "What is Rajeev Gandhi K profession and what projects has Rajeev Gandhi K built? profession occupation professional title professional summary career projects built developed implemented Professional Summary Projects",
+        "coverage": {
+          "topics": [
+            "profession",
+            "projects"
+          ],
+          "entity": true,
+          "requested_information": true
+        },
+        "route": "hybrid retrieval",
+        "reason": "Document question",
+        "mode": "bm25",
+        "status": "answered",
+        "support_validation": "passed",
+        "citations_valid": true,
+        "evidence_sufficiency": "sufficient",
+        "provider": "local",
+        "model": "Local evidence",
+        "provider_attempts": [],
+        "usage": null,
+        "fallback_code": "external_inference_disabled",
+        "fallback_reason": "External inference is disabled.",
+        "failure_stage": "generation",
+        "k": 5,
+        "embedding_status": "unavailable; lexical retrieval",
+        "memory": {
+          "last_entity": "Rajeev Gandhi K",
+          "last_document": "74149696b1ec739a0b6321c43adb887ccd460d5c3151b5ca6b93702b7506d152",
+          "last_topic": "What is Rajeev Gandhi K profession and what projects has Rajeev Gandhi K built?",
+          "scope": "74149696b1ec739a0b6321c43adb887ccd460d5c3151b5ca6b93702b7506d152",
+          "recent_turn_ids": [
+            "799e9375407f4fa3a83e74a8ffe01de2"
+          ]
+        },
+        "diagnosis": {
+          "stage": "unconfirmed",
+          "action": "Supply relevant chunk IDs and an expected answer.",
+          "verification": "unconfirmed"
+        }
+      },
+      "citation_count": 3,
+      "answer_kind": "extractive_or_deterministic",
+      "sources": [
+        {
+          "id": "e1ff598fea783734:1:0",
+          "page": 1,
+          "section": "Rajeev Gandhi K",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:1",
+          "page": 1,
+          "section": "Professional Summary",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:2",
+          "page": 1,
+          "section": "Technical Skills",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:3",
+          "page": 1,
+          "section": "Cyber Security Intern June 2024 \u2013 July 2024",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:4",
+          "page": 1,
+          "section": "Cloud Computing Intern December 2024 \u2013 January 2025",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:5",
+          "page": 1,
+          "section": "Web Application Development Intern March 2025 \u2013 April 2025",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:1:6",
+          "page": 1,
+          "section": "Projects",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:0",
+          "page": 2,
+          "section": "",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:1",
+          "page": 2,
+          "section": "Panimalar Engineering College Chennai, India",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:2",
+          "page": 2,
+          "section": "Certi\ufb01cations",
+          "toc": false
+        },
+        {
+          "id": "e1ff598fea783734:2:3",
+          "page": 2,
+          "section": "Deloitte Data Analytics Job Simulation \u2013 Deloitte / Forage",
+          "toc": false
+        }
+      ]
+    }
+  ]
+}

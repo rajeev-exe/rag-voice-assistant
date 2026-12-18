@@ -40,7 +40,8 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(client.delete("/api/documents/"+doc["id"]).status_code,404)
             for voice in (True,False):
                 result=client.post("/api/chat",json={**q,"voice":voice,"owner_id":doc["owner_id"]}).json()[1]
-                self.assertEqual(result["trace"]["status"],"refused")
+                self.assertEqual(result["trace"]["intent"],"general_knowledge")
+                self.assertIn("Enable General AI",result["text"])
                 self.assertFalse(result["sources"])
                 self.assertNotIn("93",result["text"])
 
@@ -143,12 +144,12 @@ class EngineeringTests(unittest.TestCase):
     def test_document_derived_name_variants_and_document_typo(self):
         corpus=[Chunk("profile","profile.txt",1,"Mira Shah is a software engineer. She has Python skills.")]
         self.assertEqual(normalize_question("Tell about Mir.",corpus)[0],"Who is Mira Shah?")
-        self.assertEqual(normalize_question("Tell about Myra Shah.",corpus)[0],"Who is Mira Shah?")
+        self.assertIn("Do you mean Mira Shah",normalize_question("Tell about Myra Shah.",corpus)[1])
         self.assertEqual(normalize_question("tell about the dpcument you have",corpus)[0],"Summarize the document.")
         resume=[Chunk("resume","resume.txt",1,"Rajeev Gandhi is a Computer Science undergraduate. He has Python skills.")]
-        self.assertEqual(normalize_question("Rajiv Gandhi",resume)[0],"Who is Rajeev Gandhi?")
+        self.assertIn("Do you mean Rajeev Gandhi",normalize_question("Rajiv Gandhi",resume)[1])
         self.assertEqual(normalize_question("Rajeev Gandhi's profile",resume)[0],"Who is Rajeev Gandhi?")
-        self.assertEqual(normalize_question("Who is Rajiv Gandhi?",resume)[0],"Who is Rajeev Gandhi?")
+        self.assertIn("Do you mean Rajeev Gandhi",normalize_question("Who is Rajiv Gandhi?",resume)[1])
 
     def test_ingest_emits_real_chunk_created_events(self):
         from axiom.core import ingest

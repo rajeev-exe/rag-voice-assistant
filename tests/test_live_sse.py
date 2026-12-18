@@ -33,7 +33,7 @@ class LiveSSETests(unittest.TestCase):
                 self.assertEqual(answer[0]['type'], 'context_selected')
                 self.assertEqual(answer[-1]['type'], 'gen_done')
                 self.assertTrue(answer[-1]['citations'])
-            response = client.post('/api/chat/stream', json={'text':'What is the favourite food?', 'conversation':'sse-test'}, headers={'accept':'text/event-stream'})
+            response = client.post('/api/chat/stream', json={'text':'What is the favourite food in this document?', 'conversation':'sse-test'}, headers={'accept':'text/event-stream'})
             self.assertEqual(frames(response)[-1]['type'], 'refusal')
             response = client.post('/api/documents/stream', files={'file':('bad.exe', b'bad')}, data={'profile':'High'}, headers={'accept':'text/event-stream'})
             self.assertEqual(frames(response)[-1]['type'], 'ingest_error')

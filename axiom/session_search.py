@@ -40,6 +40,8 @@ class SessionSearch:
 
     def prepare(self, chunks, emit=None):
         """Build the replacement before Store publishes its snapshot."""
+        from .hygiene import retrieval_chunks
+        chunks = retrieval_chunks(chunks)
         with MODEL_LOCK:
             model = encoder() if chunks else None
             adapter = LocalVectorStore(model)

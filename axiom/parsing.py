@@ -115,7 +115,14 @@ def pages(path):
         return len(blocks), blocks
     if suffix in {".jpg", ".jpeg", ".png"}:
         return 1, [[("paragraph", ocr(path))]]
-    text = path.read_text(encoding="utf-8-sig")
+    raw = path.read_bytes()
+    encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    try:
+        text = raw.decode(encoding)
+    except UnicodeError:
+        raise ValueError("Text must be UTF-8 or UTF-16 with a byte-order mark") from None
+    if "\x00" in text:
+        raise ValueError("Text contains binary data or an unsupported encoding")
     if suffix == ".csv":
         return 1, [list(table_blocks(iter(csv.reader(io.StringIO(text), strict=True))))]
     blocks = []

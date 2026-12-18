@@ -54,17 +54,19 @@ def answer(question, hits):
         return completed.value
 
 
-def generate_events(question, hits, streaming=True, *, plain_comparison=False):
+def generate_events(question, hits, streaming=True, *, plain_comparison=False, general=False, allow_hosted=True):
     trace = {'requested_provider': 'groq', 'actual_provider': None, 'actual_model': None, 'attempts': [], 'fallback': True}
-    if not hits and not plain_comparison: return REFUSAL, trace
+    if not hits and not (plain_comparison or general): return REFUSAL, trace
     remaining = ANSWER_CONTEXT_CHARS
     evidence = []
     for i, (chunk, _) in enumerate(hits, 1):
         if remaining <= 0: break
         text = chunk.text[:remaining]
         remaining -= len(text)
-        evidence.append({'id': f'S{i}', 'source': chunk.source, 'page': chunk.page, 'text': text})
+        evidence.append({'id': f'S{i}', 'source': chunk.source, 'page': chunk.page, 'section': chunk.section, 'headings':chunk.metadata.get('page_headings',[]), 'text': text})
     messages = [{'role':'system','content':SYSTEM}, {'role':'user','content':json.dumps({'question':question[:2000], 'evidence':evidence}, ensure_ascii=False)}]
+    if general:
+        messages = [{"role":"system","content":"You are RAG Bridge. Answer general questions briefly and honestly. You have no live data or browsing. Never invent current prices, news or sources. Do not cite uploaded documents or add [S#] markers."}, {"role":"user","content":question[:2000]}]
     if plain_comparison:
         messages = [{"role":"system","content":"Answer the synthetic benchmark question briefly from your own knowledge."},
                     {"role":"user","content":question}]
@@ -73,7 +75,7 @@ def generate_events(question, hits, streaming=True, *, plain_comparison=False):
         ('gemini','ALLOW_GEMINI','GEMINI_API_KEY','',current_gemini_model()),
         ('openrouter','ALLOW_OPENROUTER','OPENROUTER_API_KEY','https://openrouter.ai/api/v1/chat/completions',os.getenv('OPENROUTER_MODEL','openrouter/free')),
     ]
-    if not enabled('ALLOW_EXTERNAL_INFERENCE'): return EVIDENCE_ONLY, trace
+    if not allow_hosted or not enabled('ALLOW_EXTERNAL_INFERENCE'): providers = []
     for name, permission, key_name, url, model in providers:
         if not enabled(permission) or not os.getenv(key_name): continue
         if name == 'groq' and model != 'openai/gpt-oss-20b':
@@ -140,7 +142,7 @@ def generate_events(question, hits, streaming=True, *, plain_comparison=False):
             if name == 'gemini' and data.get('modelVersion'):
                 data['model'] = data['modelVersion']
             ids=re.findall(r'\[S(\d+)\]', text)
-            if not plain_comparison and text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
+            if not (plain_comparison or general) and text.strip() != REFUSAL and (not ids or any(not 1 <= int(i) <= len(evidence) for i in ids)):
                 trace["invalid_citations"] = True
                 text=REFUSAL
             trace.update({'actual_provider':name, 'actual_model':data.get('model') or model, 'usage':data.get('usage') or data.get('usageMetadata'), 'fallback':False})
@@ -152,6 +154,20 @@ def generate_events(question, hits, streaming=True, *, plain_comparison=False):
             status = getattr(getattr(exc,'response',None),'status_code',None)
             trace['attempts'].append({'provider':name,'duration_ms':round((time.perf_counter()-start)*1000,1),'error':f'http_{status}' if status else type(exc).__name__})
             # Authentication errors are not retried; another explicitly authorized provider may be tried.
+    from .ollama import ready, complete
+    if ready():
+        start=time.perf_counter()
+        try:
+            text,model = complete(messages)
+            ids=re.findall(r'\[S(\d+)\]',text)
+            if not (general or plain_comparison) and text.strip()!=REFUSAL and (not ids or any(not 1<=int(i)<=len(evidence) for i in ids)):
+                text=REFUSAL
+                trace['invalid_citations']=True
+            trace.update(actual_provider='ollama',actual_model=model,fallback=False)
+            trace['attempts'].append({'provider':'ollama','status':'completed','duration_ms':round((time.perf_counter()-start)*1000,1)})
+            return text,trace
+        except (requests.RequestException,ValueError,KeyError,TypeError) as exc:
+            trace['attempts'].append({'provider':'ollama','error':type(exc).__name__,'duration_ms':round((time.perf_counter()-start)*1000,1)})
     return EVIDENCE_ONLY, trace
 
 
@@ -168,3 +184,18 @@ def fallback_reason(trace):
         elif not os.getenv(name + '_API_KEY'):
             reasons.append(name + ' key missing')
     return 'Evidence only · ' + ', '.join(reasons)
+
+
+def generation_reason(trace):
+    """Safe reason codes; never expose exception bodies, headers or credentials."""
+    attempts=trace.get('attempts',[])
+    errors=[a.get('error','') for a in attempts]
+    if any(e=='http_429' for e in errors):return 'provider_rate_limit','The provider reached its rate limit.'
+    if any(e in {'http_404','model_not_allowed','model_not_free'} for e in errors):return 'model_unavailable','The configured model is unavailable or not allowed.'
+    if any(e in {'ConnectionError','Timeout','ReadTimeout','ConnectTimeout','RequestException'} for e in errors):return 'network_failure','The generation service could not be reached.'
+    if any(e in {'http_401','http_403'} for e in errors):return 'credentials_rejected','The provider rejected its configured credentials.'
+    if errors:return 'provider_failure','The generation provider could not complete the request.'
+    if not enabled('ALLOW_EXTERNAL_INFERENCE'):return 'external_inference_disabled','External inference is disabled.'
+    if not enabled('GENERATION_FREE_VERIFIED'):return 'generation_disabled','Hosted generation is disabled by configuration.'
+    if not provider_ready():return 'credentials_missing','No authorized provider credentials are configured.'
+    return 'generation_unavailable','No generation provider completed the request.'

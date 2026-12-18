@@ -3,5 +3,5 @@ import { mockApi } from './mock';
 import { liveApi } from './live';
 
 export function createApi(): RagApi {
-  return import.meta.env.VITE_API_MODE === 'live' ? liveApi() : mockApi();
+  return import.meta.env.VITE_API_MODE === 'mock' ? mockApi() : liveApi();
 }

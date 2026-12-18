@@ -1,0 +1,179 @@
+[
+  {
+    "session": "identity",
+    "question": "Who are you?",
+    "status": "answered",
+    "intent": "application_identity",
+    "answer_kind": "deterministic",
+    "provider": "local",
+    "latency_ms": 3.301,
+    "citations_valid": null,
+    "fallback_code": null
+  },
+  {
+    "session": "resume",
+    "question": "Who is Rajeev Gandhi?",
+    "status": "answered",
+    "intent": "document_question",
+    "answer_kind": "extractive_fallback",
+    "provider": "groq",
+    "latency_ms": 990.772,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  },
+  {
+    "session": "resume",
+    "question": "What is his profession?",
+    "status": "answered",
+    "intent": "document_question",
+    "answer_kind": "extractive_fallback",
+    "provider": "groq",
+    "latency_ms": 670.049,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  },
+  {
+    "session": "resume",
+    "question": "What projects has he built?",
+    "status": "answered",
+    "intent": "document_question",
+    "answer_kind": "extractive_fallback",
+    "provider": "groq",
+    "latency_ms": 1003.236,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  },
+  {
+    "session": "resume",
+    "question": "Explain his experience.",
+    "status": "answered",
+    "intent": "document_question",
+    "answer_kind": "extractive_fallback",
+    "provider": "openrouter",
+    "latency_ms": 15138.003,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  },
+  {
+    "session": "resume",
+    "question": "Where did you find that information?",
+    "status": "answered",
+    "intent": "previous_answer_citations",
+    "answer_kind": "conversation_extract",
+    "provider": "local",
+    "latency_ms": 1.289,
+    "citations_valid": true,
+    "fallback_code": null
+  },
+  {
+    "session": "resume",
+    "question": "Summarize everything we discussed.",
+    "status": "answered",
+    "intent": "conversation_summary",
+    "answer_kind": "conversation_extract",
+    "provider": "groq",
+    "latency_ms": 1374.093,
+    "citations_valid": false,
+    "fallback_code": null
+  },
+  {
+    "session": "nasa-ingest",
+    "ready": {
+      "type": "ingest_ready",
+      "total_ms": 208914.8,
+      "document_id": "8469255b179de7bdd7e777a33f1dfdf09dd3f7141b7f83ce95311174b2e253b5",
+      "embedding_available": true,
+      "vectors": 1800
+    },
+    "extracted_pages": 297,
+    "chunks": 2179
+  },
+  {
+    "session": "nasa",
+    "question": "Compare Phase C and Phase D.",
+    "status": "answered",
+    "intent": "document_comparison",
+    "answer_kind": "llm",
+    "provider": "groq",
+    "latency_ms": 1305.435,
+    "citations_valid": true,
+    "fallback_code": null
+  },
+  {
+    "session": "nasa",
+    "question": "Explain logical decomposition.",
+    "status": "answered",
+    "intent": "document_question",
+    "answer_kind": "extractive_fallback",
+    "provider": "groq",
+    "latency_ms": 1130.515,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  },
+  {
+    "session": "nasa",
+    "question": "Compare verification and validation.",
+    "status": "answered",
+    "intent": "document_comparison",
+    "answer_kind": "extractive_fallback",
+    "provider": "groq",
+    "latency_ms": 1503.576,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  },
+  {
+    "session": "nasa",
+    "question": "Explain that in simple English.",
+    "status": "answered",
+    "intent": "previous_answer_simplification",
+    "answer_kind": "conversation_extract",
+    "provider": "groq",
+    "latency_ms": 1033.962,
+    "citations_valid": true,
+    "fallback_code": null
+  },
+  {
+    "session": "nasa",
+    "question": "Where exactly did you find that information?",
+    "status": "answered",
+    "intent": "previous_answer_citations",
+    "answer_kind": "conversation_extract",
+    "provider": "local",
+    "latency_ms": 3.665,
+    "citations_valid": true,
+    "fallback_code": null
+  },
+  {
+    "session": "nasa",
+    "question": "Summarize everything we discussed.",
+    "status": "answered",
+    "intent": "conversation_summary",
+    "answer_kind": "llm",
+    "provider": "groq",
+    "latency_ms": 1432.577,
+    "citations_valid": true,
+    "fallback_code": null
+  },
+  {
+    "session": "nasa",
+    "question": "What salary does NASA offer fresh software developers in Chennai?",
+    "status": "refused",
+    "intent": "document_question",
+    "answer_kind": "extractive_fallback",
+    "provider": "local",
+    "latency_ms": 218.778,
+    "citations_valid": true,
+    "fallback_code": "insufficient_document_evidence"
+  },
+  {
+    "session": "nasa-display",
+    "question": "Compare Phase C and Phase D.",
+    "status": "answered",
+    "intent": "document_comparison",
+    "answer_kind": "extractive_fallback",
+    "provider": "gemini",
+    "latency_ms": 11102.641,
+    "citations_valid": true,
+    "fallback_code": "support_validation_rejected"
+  }
+]

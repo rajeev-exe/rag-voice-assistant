@@ -230,7 +230,7 @@ def upload_stream(request: Request, w: Owned, file: UploadFile = File(), profile
                     emit({"stage":"warning","message":search.warning})
             emit({"stage":"indexing_bm25"})
             emit({"stage":"indexing_dense"})
-            emit({"stage":"ready","document":doc})
+            emit({"stage":"ready","document":doc,"embedding_available":bool(search.index.dense),"vectors":sum(c.metadata.get("document_id")==doc["document_id"] for c in search.index.chunks if c.id in search.vectors)})
         except ValueError as exc:
             emit({"stage":"error","message":str(exc)})
         except Exception:
@@ -267,7 +267,7 @@ def ingest_sse_event(event, index):
     if stage == "indexed":
         return dict(type="index_progress", done=event["chunks"], total=event["chunks"])
     if stage == "ready":
-        return dict(type="ingest_ready", total_ms=event["elapsed_ms"], document_id=event["document"]["document_id"])
+        return dict(type="ingest_ready", total_ms=event["elapsed_ms"], document_id=event["document"]["document_id"],embedding_available=event.get("embedding_available",False),vectors=event.get("vectors",0))
     if stage == "error":
         return dict(type="ingest_error", message_safe=event["message"])
     return None
@@ -416,6 +416,8 @@ class Question(BaseModel):
     recency: bool = False
     voice: bool = False
     save: bool = True
+    general: bool = False
+    turn_id: str = Field(default="", max_length=64)
 
 
 @app.post("/api/chat/stream")
@@ -433,10 +435,10 @@ def chat_stream(request: Request, q: Question, w: Owned):
                 indexes = {c.id: i for i, c in enumerate(chunks)}
                 frames = [{"type":"context_selected", "chunk_indexes":[indexes[s["id"]] for s in answer["sources"] if s["id"] in indexes]}]
                 if trace["status"] in {"refused", "clarification"}:
-                    frames.append({"type":"refusal" if trace["status"] == "refused" else "clarify", "message":answer["text"]})
+                    frames.append({"type":"refusal" if trace["status"] == "refused" else "clarify", "message":answer["text"], "answer":answer})
                 else:
                     frames.extend([{"type":"gen_token", "text":answer["text"]},
-                                   {"type":"gen_done", "citations":list(dict.fromkeys(re.findall(r"\[S\d+\]", answer["text"])))}])
+                                   {"type":"gen_done", "citations":list(dict.fromkeys(re.findall(r"\[S\d+\]", answer["text"]))), "answer":answer}])
                 for frame in frames:
                     yield "data: " + json.dumps(frame) + "\n\n"
         return StreamingResponse(stream(), media_type="text/event-stream")
@@ -452,6 +454,20 @@ def chat(q: Question, w: Owned):
 
 
 def chat_events(q, w, streaming=True):
+    # Serialize workspace turns so retries cannot double-submit to a provider.
+    with w.chat_lock:
+        key=(q.conversation,q.turn_id)
+        if q.turn_id and key in w.turns:
+            yield {"messages":w.turns[key]}
+            return
+        for event in _chat_events(q,w,streaming):
+            if q.turn_id and "messages" in event:
+                w.turns[key]=event["messages"]
+                if len(w.turns)>64:w.turns.pop(next(iter(w.turns)))
+            yield event
+
+
+def _chat_events(q, w, streaming=True):
     from .intelligence import Options, intelligence
     from .session_search import MODEL_LOCK
     from .failures import diagnose
@@ -467,9 +483,18 @@ def chat_events(q, w, streaming=True):
             previous = con.execute("SELECT json_extract(trace,'$.rewritten') FROM messages WHERE chat=? AND role='assistant' ORDER BY rowid DESC LIMIT 1",
                                    (q.conversation,)).fetchone()
     previous = (previous[0] or "")[-1500:] if previous else ""
-    options = Options(k=q.top_k, constant=q.fusion_constant, parent=q.parent, rerank=q.rerank, experimental=q.experimental, recency=q.recency)
-    hosted = enabled("GENERATION_FREE_VERIFIED") and provider_ready()
-    cacheable = not hosted and not q.retry
+    with w.history() as con:
+        recent = con.execute("SELECT id,trace FROM messages WHERE chat=? AND role='assistant' ORDER BY rowid DESC LIMIT 6", (q.conversation,)).fetchall()
+    last_memory = json.loads(recent[0][1] or "{}").get("memory", {}) if recent else {}
+    if last_memory.get("scope") != q.scope:
+        previous = ""
+    elif last_memory.get("last_entity") and re.search(r"\b(his|her|their|he|she)\b|^(profession|occupation|projects|education|experience|skills)[.!?]*$",q.text,re.I):
+        previous = "Who is " + last_memory["last_entity"] + "?"
+    options = Options(k=q.top_k, constant=q.fusion_constant, parent=q.parent, rerank=q.rerank, experimental=q.experimental, recency=q.recency, general=q.general)
+    from .ollama import ready as ollama_ready
+    hosted = (enabled("GENERATION_FREE_VERIFIED") and provider_ready()) or ollama_ready()
+    from .conversation import intent as conversation_operation
+    cacheable = not hosted and not q.retry and not conversation_operation(q.text)
     search = w.search
     with search.lock:
         search.refresh()
@@ -477,7 +502,7 @@ def chat_events(q, w, streaming=True):
         corpus = [c for c in index.chunks if not q.scope or c.metadata.get("document_id")==q.scope
                   or c.id.startswith(q.scope[:16]+":")]
         mode = "hybrid" if index.dense else "bm25"
-        key = (w.runtime,w.owner,q.conversation,q.scope,version,"local-extractive-v3",mode,options,q.text,previous)
+        key = (w.runtime,w.owner,q.conversation,q.scope,version,"v9-intent-coverage",mode,options,q.text,previous)
         cached = search.answers.get(key) if cacheable else None
         if cached:
             search.cache_hits += 1
@@ -492,7 +517,11 @@ def chat_events(q, w, streaming=True):
         result,sources,details = cached
         details = {**details,"cache":"hit","timings":{}, "llm_context":[]}
     else:
-        result, sources, details = yield from intelligence(q.text,previous,corpus,retrieve,options,hosted,streaming)
+        with w.history() as con:
+            recent_history=[]
+            for row in con.execute("SELECT role,text,sources,trace FROM messages WHERE chat=? ORDER BY rowid DESC LIMIT 24",(q.conversation,)).fetchall()[::-1]:
+                recent_history.append({**dict(row),"sources":[{**s,"available":any(c.id==s["id"] for c in index.chunks)} for s in json.loads(row["sources"])],"trace":json.loads(row["trace"] or "{}")})
+        result, sources, details = yield from intelligence(q.text,previous,corpus,retrieve,options,hosted,streaming,conversation=recent_history)
         details["k"] = options.k
         if cacheable:
             with search.lock:
@@ -500,6 +529,9 @@ def chat_events(q, w, streaming=True):
                     search.answers[key] = result,sources,details
                     if len(search.answers)>64:
                         search.answers.popitem(last=False)
+    subject = next((c.metadata.get("primary_subject") for c in corpus if c.id in details.get("context",[]) and c.metadata.get("primary_subject")), "")
+    details["embedding_status"] = "available" if index.dense else "unavailable; lexical retrieval"
+    details["memory"] = {"last_entity":subject if details.get("intent") in {"document_question","document_comparison","document_summary"} else last_memory.get("last_entity", "") if details.get("intent") in {"small_talk","application_identity","previous_answer_citations","previous_answer_simplification","previous_answer_expansion","conversation_summary"} else "", "last_document":q.scope, "last_topic":details["rewritten"][-300:], "scope":q.scope, "recent_turn_ids":[row[0] for row in recent]}
     details["timings"]={**details["timings"],"request_ms":round((perf_counter()-started)*1000,3)}
     details["diagnosis"] = diagnose(details,result)
     modality = "voice" if q.voice else "text"

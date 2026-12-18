@@ -13,6 +13,8 @@ from .store import Store
 
 class Workspace:
     def __init__(self, runtime):
+        self.chat_lock=RLock()
+        self.turns={}
         self.owner = uuid4().hex
         self.session = uuid4().hex
         self.runtime = runtime.path.name

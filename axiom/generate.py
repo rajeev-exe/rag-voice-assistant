@@ -11,6 +11,7 @@ If evidence does not support the answer, return the exact refusal: I couldn’t 
 For a question using I, my, or me, treat those words as referring to the person described in the uploaded resume.
 Every factual claim must cite one or more evidence IDs as [S1], [S2], etc.
 Do not invent citations or rely on outside knowledge. Answer only what the question asks.
+For a comparison, use one concise bullet per requested subject, followed by one difference bullet. Every bullet and every sentence MUST end with its own supporting [S#] citations. Cite both sides in the difference bullet. Do not write separate headings or uncited closing remarks. If only one side is documented, explicitly say which side is missing. Never combine different phases into one claim.
 For a profile question, give a short profile; for an experience question, list only experience.
 Do not mention phone numbers or email addresses unless the question asks for them.
 Use plain language. Prefer two or three short sentences unless the question needs a list.
@@ -40,9 +41,10 @@ def generate(question, hits, provider="groq", api_key=None, model=None):
         headers = {"Authorization": f"Bearer {key}"}
         body = {"model": model or os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b"), "messages": messages, "max_completion_tokens": 800}
     elif provider == "ollama":
-        url = "http://127.0.0.1:11434/v1/chat/completions"
-        headers = {}
-        body = {"model": model or "qwen2.5:1.5b", "messages": messages, "max_tokens": 400}
+        from .ollama import complete
+        text, _ = complete(messages)
+        ids = re.findall(r"\[S(\d+)\]", text)
+        return text if text.strip() == REFUSAL or (ids and all(1<=int(i)<=len(evidence) for i in ids)) else REFUSAL
     else:
         raise ValueError("Unknown provider")
     response = requests.post(url, headers=headers, json=body, timeout=60)

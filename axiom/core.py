@@ -1,5 +1,6 @@
 """PDF ingestion, lexical retrieval, optional semantic retrieval and rank fusion."""
 import hashlib
+import os
 import math
 from time import perf_counter
 import re
@@ -8,7 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 import json
 
-ANSWER_CONTEXT_CHARS = 12000
+ANSWER_CONTEXT_CHARS = max(2000, min(16000, int(os.getenv("RAG_CONTEXT_CHARS", "12000"))))
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,7 @@ class Chunk:
 
     @property
     def index_text(self):
-        return f"{self.source} / {self.section}\n{self.text}" if self.section else self.text
+        return f"{self.source} / {self.metadata.get('primary_subject', '')} / {self.section} / {' '.join(self.metadata.get('page_headings', []))}\n{self.text}"
 
 
 def tokenize(text):
@@ -95,6 +96,7 @@ def ingest(path, size=180, overlap=35, on_progress=None):
             on_progress({'stage':'extraction', 'page':page, 'total_pages':total, 'chunks':len(chunks)})
         section = ""
         section_number = 0
+        page_headings = []
         index = 0
         for block_no, block in enumerate(blocks):
             kind, text = block[:2]
@@ -105,6 +107,7 @@ def ingest(path, size=180, overlap=35, on_progress=None):
                 text = " | ".join(f"{k}: {v}" for k,v in text.items())
             if kind == "heading":
                 section = text
+                page_headings.append(text)
                 section_number += 1
                 if on_progress:
                     on_progress({'stage':'detecting_sections','page':page,'section_id':f"{digest}:{page}:section{section_number}",'section_title':text})
@@ -131,7 +134,7 @@ def ingest(path, size=180, overlap=35, on_progress=None):
                         shared = length
                         break
                 chunk_type = "table" if kind == "row" else "bullet-list" if re.search(r"(?:^|\n)\s*(?:[-*•]|\d+[.)])\s+", part) else "sentence-split" if len(spans) > 1 else "paragraph"
-                chunk_meta = {**metadata, "chunk_index": index, "parent_section_id": parent,
+                chunk_meta = {**metadata, "page_headings": list(page_headings), "chunk_index": index, "parent_section_id": parent,
                               "chunk_type": chunk_type}
                 chunk_meta.update(char_start=char_start, char_end=char_end)
                 chunk = Chunk(f"{digest}:{page}:{index}", path.name, page, part, section, parent, chunk_meta)
